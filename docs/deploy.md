@@ -5,8 +5,8 @@ Three Cloudflare Workers, all static or near-static, in the account that holds t
 | Worker | Config | Serves | Custom domains |
 |--------|--------|--------|----------------|
 | `p2pmfa-app` | `wrangler.app.toml` | `app/` (static assets, `app/_headers`) | app.p2pmfa.org |
-| `p2pmfa-site` | `wrangler.site.toml` | `site/` (static assets, `site/_headers`) | p2pmfa.org, www.p2pmfa.org |
-| `p2pmfa-redirect` | `wrangler.redirect.toml` | `workers/redirect/index.js`, 301 to p2pmfa.org | p2pmfa.com, www.p2pmfa.com, p2pmfa.net, www.p2pmfa.net |
+| `p2pmfa-site` | `wrangler.site.toml` | `site/` (static assets, `site/_headers`) | p2pmfa.org |
+| `p2pmfa-redirect` | `wrangler.redirect.toml` | `workers/redirect/index.js`, 301 to p2pmfa.org | www.p2pmfa.org, p2pmfa.com, www.p2pmfa.com, p2pmfa.net, www.p2pmfa.net |
 
 `*.test.js` files are kept out of the uploads by each root's `.assetsignore`.
 
