@@ -43,3 +43,9 @@ gh variable set P2PMFA_DEPLOY_ENABLED --body true
 ## Before every deploy that changes app files
 
 Bump `VERSION` in `app/sw.js` so installed copies pick up the new files.
+
+`npm run verify:production` checks that the live service worker exactly matches this checkout,
+that both home pages and the guides load, that private test files are excluded and redirects
+are correct. Run it before the owner tests in [`owner-checks.md`](owner-checks.md).
+Keep Workers' default HTML handling: `html_handling = "none"` causes `/` to return 404 even
+when `index.html` is uploaded. The two roots are checked explicitly after every deploy.

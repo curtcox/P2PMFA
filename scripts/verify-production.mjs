@@ -24,7 +24,7 @@ export async function checks() {
     }
   };
   const get = async (url, opts) => {
-    const res = await fetch(url, { redirect: 'manual', ...opts });
+    const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15000), ...opts });
     return { res, text: res.status === 200 ? await res.text() : '' };
   };
   const expect = (cond, msg) => {
@@ -37,9 +37,13 @@ export async function checks() {
     expect(/script-src 'self'/.test(res.headers.get('content-security-policy') || ''), 'missing CSP');
     expect(text.includes(summary('id-app')), 'disclosure summary missing from index.html');
   });
-  for (const path of ['/sw.js', '/js/core/protocol.js', '/vendor/jsQR.js', '/manifest.webmanifest']) {
+  for (const path of ['/sw.js', '/js/core/protocol.js', '/vendor/jsQR.js', '/manifest.webmanifest', '/js/device-unlock.js', '/js/safety-guides.js', '/js/screens/limits.js', '/js/screens/response.js']) {
     await check(`${APP}${path} is published`, async () => expect((await get(`${APP}${path}`)).res.status === 200, 'not 200'));
   }
+  await check(`${APP}/sw.js matches this checkout`, async () => {
+    const { text } = await get(`${APP}/sw.js`);
+    expect(text === readFileSync('app/sw.js', 'utf8'), 'different build: deploy this checkout before running owner checks');
+  });
   await check(`${APP} does not publish tests`, async () => expect((await get(`${APP}/js/core/protocol.test.js`)).res.status === 404, 'test file is public'));
   await check(`${SITE}/ serves the site`, async () => {
     const { res, text } = await get(`${SITE}/`);
@@ -47,7 +51,9 @@ export async function checks() {
     expect(/connect-src 'none'/.test(res.headers.get('content-security-policy') || ''), 'missing CSP');
     expect(text.replace(/\s+/g, ' ').includes(summary('site')), 'disclosure summary missing');
   });
-  await check(`${SITE}/procedures/money-rule.html is published`, async () => expect((await get(`${SITE}/procedures/money-rule.html`)).res.status === 200, 'not 200'));
+  for (const path of ['/procedures/money-rule.html', '/procedures/limits-checkup.html', '/procedures/after-a-scam.html']) {
+    await check(`${SITE}${path} is published`, async () => expect((await get(`${SITE}${path}`)).res.status === 200, 'not 200'));
+  }
   for (const origin of REDIRECTS) {
     await check(`${origin}/x redirects to the site`, async () => {
       const { res } = await get(`${origin}/x`);
