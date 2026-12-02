@@ -18,7 +18,7 @@ safely and durably on iOS and Android?
 |--------|--------|------------------------------------|--------------------|------------|
 | Chromium (Playwright 1.57) | yes | yes | yes (offline reload via service worker) | `tests/e2e/` |
 | WebKit (Playwright 1.57, macOS build) | yes | **no: the page process crashes when a CryptoKey is written to IndexedDB** | not reached | probe, 2026-12-02 |
-| WebKit (Playwright 1.57, Linux build, iPhone 13 profile) | see CI | see CI | all steps with the network off (Playwright cannot reload WebKit offline) | `tests/e2e/` in CI |
+| WebKit (Playwright 1.57, Linux build, iPhone 13 profile) | yes | yes | all steps with the network off (Playwright cannot reload WebKit offline) | `tests/e2e/` in CI, 2026-12-02 |
 | Node 22 WebCrypto | yes | n/a | n/a | `app/js/core/protocol.test.js` |
 
 The macOS WebKit crash is in Playwright's WebKit build, which lacks the system keychain Safari

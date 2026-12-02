@@ -44,7 +44,7 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 | Trust levels, drill mode with history, calm slow-down screen | ✅ | code | |
 | H2 paper code grid (print, check, give, used cells) | ✅ | code | |
 | Offline: service worker, no network after load | ✅ | code | e2e asserts no outside requests; Chromium reloads offline. |
-| WebKit e2e | 🟨 | code | Runs in CI on Linux; Playwright's macOS WebKit crashes storing CryptoKeys (spike doc). |
+| WebKit e2e | ✅ | code | All e2e tests pass in CI on Linux WebKit. Playwright's macOS WebKit build crashes storing CryptoKeys, so it is skipped locally on macOS (spike doc). |
 | Biometric unlock before showing codes (A8, stolen phone) | ⬜ | code | Optional WebAuthn user-verification gate. |
 | Exit: two real phones in airplane mode pair and verify both ways | ⬜ | ops | Needs a deployed HTTPS origin and two phones. |
 | Exit: five people over 65 complete a check in < 30 s | ⬜ | owner | Usability session. |
