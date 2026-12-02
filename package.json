@@ -1,0 +1,33 @@
+{
+  "name": "p2pmfa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "serve": "node scripts/serve.mjs",
+    "lint": "eslint app/js site/js scripts tests --ext .js,.mjs --no-error-on-unmatched-pattern",
+    "check:file-sizes": "node scripts/check-file-sizes.mjs",
+    "check:disclosures": "node scripts/check-disclosures.mjs",
+    "check:vendor": "node scripts/vendor.mjs --check",
+    "vendor": "node scripts/vendor.mjs",
+    "vectors": "python3 spec/reference/p2pmfa_ref.py --check spec/test-vectors.json",
+    "vectors:write": "python3 spec/reference/p2pmfa_ref.py --write spec/test-vectors.json",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
+    "prepare": "node scripts/install-git-hooks.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "eslint": "^8.57.1",
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^2.0.4",
+    "vitest": "^5.0.3",
+    "wrangler": "^4.153.0"
+  }
+}

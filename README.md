@@ -5,4 +5,19 @@ Tools, procedures and off-the-shelf hardware that let two people who already kno
 prove who they are, expose an impersonator before harm is done, and cap the harm when the
 deception is found late.
 
-Nothing is built yet. The plan is in [todo/master_plan.md](todo/master_plan.md).
+- **Procedures pack** (no software needed): [`site/`](site/) — hang up and call back, whoever
+  made contact proves first, the money rule, a family safe word, permission to be rude.
+- **ID app** (offline web app): [`app/`](app/) — pair in person by QR, rotating word codes per
+  pair and per direction, request-bound checks, practice drills, a paper code grid for people
+  without a smartphone.
+- **Open protocol**: [`spec/protocol-v0.md`](spec/protocol-v0.md) with test vectors and an
+  independent Python reference.
+
+Status: [`STATUS.md`](STATUS.md). Plan: [`todo/master_plan.md`](todo/master_plan.md).
+Contributing: [`AGENTS.md`](AGENTS.md). License: MIT.
+
+```bash
+npm install
+npm run serve      # app on :8710, site on :8711
+npm test
+```
