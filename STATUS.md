@@ -4,9 +4,9 @@
 with it, this file wins.
 
 - **Last updated:** 2026-12-02
-- **Overall:** Phase 0 and Phase 1 code is built and tested. Domains confirmed (D4). Deploy
-  configs and a gated CI deploy job exist (`docs/deploy.md`); the first deploy has not been
-  run. Phase 1's exit tests with real phones and with people over 65 are owner work.
+- **Overall:** Phase 0 and Phase 1 code is built and tested. Domains confirmed (D4). First
+  deploy done 2026-12-02 by hand: app.p2pmfa.org, p2pmfa.org, and .com/.net redirects are live.
+  CI deploys are off until a token is added (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).
 
@@ -25,7 +25,7 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 |------|-------|-------|-------|
 | Repo skeleton (AGENTS, STATUS, spec, app, site, docs, CI, file-size check, pre-push hook) | ✅ | code | `.github/workflows/ci.yml` |
 | Threat model and scenario scripts | ✅ | code | `docs/threat-model.md`, `docs/scenarios/` (10 scripts) |
-| Procedures pack v1 (P1–P4, P8) and printables | 🟨 | ops | `site/`. Built; publishes to p2pmfa.org with the first `npm run deploy`. |
+| Procedures pack v1 (P1–P4, P8) and printables | ✅ | ops | Live at https://p2pmfa.org (2026-12-02). |
 | Protocol spec v0 for A1–A3 (+A8 ratchet, H2 grid) with vectors | ✅ | code | Python reference and WebCrypto agree on every vector (`npm run vectors`, `npm test`). Exit criterion "two independent implementations" met. |
 | Disclosure statement format and CI check | ✅ | code | `disclosures/`, `npm run check:disclosures`; the app shows its statement word for word. |
 | Spike: web key storage | 🟨 | ops | `docs/spikes/web-key-storage.md`. Desktop engines done; iOS and Android devices pending. |
@@ -48,7 +48,7 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 | Biometric unlock before showing codes (A8, stolen phone) | ⬜ | code | Optional WebAuthn user-verification gate. |
 | Exit: two real phones in airplane mode pair and verify both ways | ⬜ | ops | Needs a deployed HTTPS origin and two phones. |
 | Exit: five people over 65 complete a check in < 30 s | ⬜ | owner | Usability session. |
-| Deploy: app.p2pmfa.org, p2pmfa.org, .com/.net redirects | 🟨 | ops | Configs, `npm run deploy` and `npm run verify:production` ready. First deploy and CI token (`docs/deploy.md`) pending. |
+| Deploy: app.p2pmfa.org, p2pmfa.org, .com/.net redirects | 🟨 | ops | Live 2026-12-02. Pending: redeploy for `html_handling` and www.p2pmfa.org → apex (commit 428975b), then CI token and `P2PMFA_DEPLOY_ENABLED`. |
 | Publish builds by hash on hashbin (§8) | ⬜ | ops | After the first deploy. |
 
 ## Later phases
