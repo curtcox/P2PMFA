@@ -50,7 +50,7 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 | Device unlock before showing codes (A8, stolen phone) | 🟨 | code/ops | Optional WebAuthn platform gate with required user verification; offline Chromium virtual-authenticator test passes. Real-phone checks in `docs/owner-checks.md` pending. UI lock, not encryption of stored keys. |
 | Exit: two real phones in airplane mode pair and verify both ways | ⬜ | ops | Needs a deployed HTTPS origin and two phones. |
 | Exit: five people over 65 complete a check in < 30 s | ⬜ | owner | Usability session. |
-| Deploy: app.p2pmfa.org, p2pmfa.org, .com/.net redirects | 🟨 | ops | Manual release 8a8ab89 live 2026-12-02; both homepage 404s fixed, canonical procedure links and www redirects verified. Two fresh Chromium contexts paired and checked offline against the deployed app. CI token and `P2PMFA_DEPLOY_ENABLED` remain. |
+| Deploy: app.p2pmfa.org, p2pmfa.org, .com/.net redirects | 🟨 | ops | Approved follow-up e54dc24 live 2026-12-02; both homepage 404s fixed, canonical procedure links and www redirects verified. Two fresh Chromium contexts paired and checked offline against the deployed app. CI token and `P2PMFA_DEPLOY_ENABLED` remain. |
 | Publish builds by hash on hashbin (§8) | ⬜ | ops | After the first deploy. |
 
 ## Phase 2: slow down, circle, limits
@@ -59,8 +59,8 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 |------|-------|-------|-------|
 | P5 limits checkup | ✅ | code | Seven provider-guidance topics, saved local choices, printable public checklist. No bank settings are changed by this app. |
 | S5/P6 golden-hour runbook | 🟨 | code/ops | Offline steps, payment-method guidance, private timeline and explicit unencrypted file/print export built. Official US guidance linked. Encrypted hashbin evidence publishing remains. |
-| D9 sibling dependency plans | ✅ | code | DBA `todo/p2pmfa_circle.md` (B19), Cronly `todo/one_shot_runs.md` (B5), SubEtha `docs/p2pmfa-dependencies.md`; committed and pushed in each repository. Runtime enhancements are unbuilt. |
-| S2/S3/S4/S6 circle alerts, side-channel checks, approvals/waits and network disclosure panel | ⬜ | code | Sibling runtime implementation authorized in this chat. Cronly one-shots built on `codex/p2pmfa-one-shots` (2635ca3; 1,323 unit/integration and 51 browser tests). DBA mandatory waits built; circle/weakening work underway on `codex/p2pmfa-circle-waits`. No P2PMFA network feature is enabled. |
+| D9 sibling dependency plans | ✅ | code | DBA `todo/p2pmfa_circle.md` (B19), Cronly `todo/one_shot_runs.md` (B5), SubEtha `docs/p2pmfa-dependencies.md`; committed and pushed in each repository. Runtime checkpoints are built on isolated branches; integration and production deployment remain. |
+| S2/S3/S4/S6 circle alerts, side-channel checks, approvals/waits and network disclosure panel | ⬜ | code | Sibling runtime implementation authorized in this chat. Cronly one-shots built on `codex/p2pmfa-one-shots` (2635ca3; 1,323 unit/integration and 51 browser tests). DBA waits, consented circle roster, announced 24-hour weakening and local dashboard built on `codex/p2pmfa-circle-waits` (778f537; 1,483 passing unit/integration tests, five skipped; ten related browser tests). Recovery/service-binding checks and joined integration remain. No P2PMFA network feature is enabled. |
 | Exit: circle reached within two minutes; waits and approver removal enforced | ⬜ | code/ops | Staged acceptance after real integration; D3, D5 and D9 accepted. |
 
 ## Later phases
