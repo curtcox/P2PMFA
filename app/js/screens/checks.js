@@ -174,6 +174,7 @@ function verified(pair, drill) {
 function slowDown(pair, drill, result) {
   mount('Slow down', practiceBanner(drill),
     h('h1', { testid: 'slow-down' }, 'Slow down'),
+    !drill && link('I may have paid or shared something: get help now', '#/response', 'primary', 'response'),
     h('p', { class: 'big' }, result === 'unanswered' ? 'They could not give the words.' : 'The words did not match.'),
     h('p', {}, 'That does not prove anything bad. Phones get lost and people get flustered. But for now:'),
     h('ol', { class: 'rules' },

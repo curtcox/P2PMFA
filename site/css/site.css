@@ -132,6 +132,7 @@ li { margin: 0.35rem 0; }
 .practice h2 { margin-top: 0.5rem; }
 
 .note { color: var(--muted); }
+.write-line { display: block; min-height: 1.6rem; border-bottom: 1px solid var(--rule); }
 
 .cards {
   list-style: none;

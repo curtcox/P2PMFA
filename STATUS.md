@@ -51,17 +51,26 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 | Deploy: app.p2pmfa.org, p2pmfa.org, .com/.net redirects | 🟨 | ops | Live 2026-12-02. Pending: redeploy for `html_handling` and www.p2pmfa.org → apex (commit 428975b), then CI token and `P2PMFA_DEPLOY_ENABLED`. |
 | Publish builds by hash on hashbin (§8) | ⬜ | ops | After the first deploy. |
 
+## Phase 2: slow down, circle, limits
+
+| Item | State | Owner | Notes |
+|------|-------|-------|-------|
+| P5 limits checkup | ✅ | code | Seven provider-guidance topics, saved local choices, printable public checklist. No bank settings are changed by this app. |
+| S5/P6 golden-hour runbook | 🟨 | code/ops | Offline steps, payment-method guidance, private timeline and explicit unencrypted file/print export built. Official US guidance linked. Encrypted hashbin evidence publishing remains. |
+| D9 sibling dependency plans | ✅ | code | DBA `todo/p2pmfa_circle.md` (B19), Cronly `todo/one_shot_runs.md` (B5), SubEtha `docs/p2pmfa-dependencies.md`; committed and pushed in each repository. Runtime enhancements are unbuilt. |
+| S2/S3/S4/S6 circle alerts, side-channel checks, approvals/waits and network disclosure panel | ⬜ | code | Needs DBA circle/minimum-wait/delayed-weakening APIs and Cronly one-shot runs. Reuse SubEtha E2EE alerts; no network feature is enabled or simulated as protection. |
+| Exit: circle reached within two minutes; waits and approver removal enforced | ⬜ | code/ops | Staged acceptance after real integration; D3, D5 and D9 accepted. |
+
 ## Later phases
 
-Phase 2 (slow-down with circle alerts, side-channel check, circle approvals, disclosure panel,
-limits checkup, golden-hour runbook) depends on DBA `circle`/minimum-wait gates, SubEtha alerts
-and cronly one-shot runs (master plan §8). D3, D5 and D9 are accepted. Dependency review underway.
+Phases 3–6 remain in master plan §10. Phase 2 online enforcement must be built and tested
+before dependent protection is claimed.
 
 ## Open owner decisions
 
 See master plan §12. Taken as proposed so far: D2 (MIT), D3 (free local core; metered
 services at cost through users' accounts), D5 (no accounts in Phase 1), D6 (duress deferred),
-and D9 (sibling enhancements accepted; matching plan items to be added).
+and D9 (sibling enhancement plans added and pushed).
 D4 confirmed 2026-12-02 (all three registered; split as §9). Still open: D1 (Signet), D7, D8.
 Instructions for the owner-run device, usability, relay and external-review work:
 [`docs/owner-checks.md`](docs/owner-checks.md). No live test or external review is claimed yet.

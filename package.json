@@ -13,6 +13,8 @@
     "check:file-sizes": "node scripts/check-file-sizes.mjs",
     "check:disclosures": "node scripts/check-disclosures.mjs",
     "check:vendor": "node scripts/vendor.mjs --check",
+    "check:guides": "node scripts/build-guides.mjs --check",
+    "guides:write": "node scripts/build-guides.mjs",
     "vendor": "node scripts/vendor.mjs",
     "vectors": "python3 spec/reference/p2pmfa_ref.py --check spec/test-vectors.json",
     "vectors:write": "python3 spec/reference/p2pmfa_ref.py --write spec/test-vectors.json",

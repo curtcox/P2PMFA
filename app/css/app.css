@@ -105,7 +105,7 @@ table.grid td.used { color: var(--muted); text-decoration: line-through; }
 @media print {
   html { font-size: 14px; }
   body { background: #fff; color: #000; }
-  .top, .no-print { display: none; }
+  .top, .no-print, .btn, .back, select, textarea, .error { display: none; }
   main { max-width: none; padding: 0; }
   table.grid { font-size: 13pt; }
   table.grid th, table.grid td { border-color: #000; padding: 0.6rem 0.2rem; }

@@ -43,9 +43,12 @@ export async function homeScreen() {
       link('Pair with someone', '#/pair', 'primary', 'pair-new'),
       link(grids.length ? 'Paper code sheets' : 'Paper sheet for someone without a smartphone', '#/grid', '', 'grids')),
     h('h2', {}, 'If a call or message feels wrong'),
+    link('I may have paid or shared something: get help now', '#/response', 'primary', 'response'),
     h('ol', { class: 'rules' },
       h('li', {}, 'Hang up and call back on the number you already have.'),
       h('li', {}, 'Whoever made contact proves who they are first.'),
       h('li', {}, 'Any request for money, a code or a secret means: check, and wait.')),
+    h('h2', {}, 'Plan on a quiet day'),
+    link('Limits checkup', '#/limits', '', 'limits'),
     h('footer', {}, h('a', { href: '#/about', testid: 'about' }, 'About this app and what it sends'), ' · ', h('a', { href: '#/setup' }, 'Change your name')));
 }

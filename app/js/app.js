@@ -8,8 +8,12 @@ import { checkScreen } from './screens/checks.js';
 import { gridScreen } from './screens/grid.js';
 import { aboutScreen } from './screens/about.js';
 import { initializeUnlock, lockDevice, requireUnlock, unlockSettingsScreen } from './screens/unlock.js';
+import { limitsScreen } from './screens/limits.js';
+import { responseScreen } from './screens/response.js';
 
 const routes = [
+  [/^#\/limits(?:\/([0-6]))?$/, (m) => limitsScreen(m[1] === undefined ? null : Number(m[1]))],
+  [/^#\/response$/, () => responseScreen()],
   [/^#\/unlock-settings$/, () => unlockSettingsScreen()],
   [/^#\/pair\/(start|join)$/, (m) => pairScreen(m[1])],
   [/^#\/pair$/, () => pairScreen(null)],
