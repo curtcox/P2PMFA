@@ -74,7 +74,8 @@ See master plan §12. Taken as proposed so far: D2 (MIT), D3 (free local core; m
 services at cost through users' accounts), D5 (no accounts in Phase 1), D6 (duress deferred),
 and D9 (sibling enhancement plans added and pushed).
 Delayed weakening accepted 2026-12-02: automatic after an announced 24-hour wait, without
-old-circle approval; disclosure stops immediately. Runtime implementation in sibling repos
+old-circle approval; disclosure stops immediately. An authenticated DBA dashboard device may start
+the full 24-hour exit without fresh sign-in (accepted 2026-12-02). Runtime implementation in sibling repos
 is authorized; their production merges/deployments are pending.
 D4 confirmed 2026-12-02 (all three registered; split as §9). Still open: D1 (Signet), D7, D8.
 Instructions for the owner-run device, usability, relay and external-review work:
