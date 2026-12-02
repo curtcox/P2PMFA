@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { encode } from './messages.js';
-import { qrMatrix } from './qr.js';
+import { qrMatrix, startScanner } from './qr.js';
 
 // The vendored file is a UMD script (loaded by a <script> tag in the app), so run it as one.
 const umd = { exports: {} };
@@ -37,5 +37,33 @@ describe('QR', () => {
       const { data, size } = render(qrMatrix(text));
       expect(jsQR(data, size, size).data).toBe(text);
     }
+  });
+});
+
+describe('camera cleanup', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('stops tracks when camera setup fails after permission was granted', async () => {
+    const stop = vi.fn();
+    const stream = { getTracks: () => [{ stop }] };
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => stream } });
+    const video = { setAttribute() {}, play: async () => { throw new Error('Playback failed'); } };
+    await expect(startScanner(video, () => {})).rejects.toThrow('Playback failed');
+    expect(stop).toHaveBeenCalled();
+    expect(video.srcObject).toBeNull();
+  });
+
+  it('stops a late permission response after leaving the pairing screen', async () => {
+    const stop = vi.fn();
+    let grant;
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: () => new Promise((resolve) => { grant = resolve; }) } });
+    const controller = new AbortController();
+    const video = { setAttribute: vi.fn(), play: vi.fn() };
+    const pending = startScanner(video, () => {}, { signal: controller.signal });
+    controller.abort();
+    grant({ getTracks: () => [{ stop }] });
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    expect(stop).toHaveBeenCalled();
+    expect(video.play).not.toHaveBeenCalled();
   });
 });

@@ -83,29 +83,42 @@ async function makeDetector() {
  * Starts the camera in `video` and calls onText for each QR code until stopped.
  * Returns a stop function. Throws with a plain message if there is no camera.
  */
-export async function startScanner(video, onText) {
+export async function startScanner(video, onText, { signal } = {}) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser cannot use the camera here.');
   const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-  video.srcObject = stream;
-  video.setAttribute('playsinline', '');
-  video.muted = true;
-  await video.play();
-  const detect = await makeDetector();
   let stopped = false;
-  const tick = async () => {
+  const stop = () => {
     if (stopped) return;
-    try {
-      const text = await detect(video);
-      if (text && !stopped) onText(text);
-    } catch {
-      // A frame that fails to decode is normal.
-    }
-    if (!stopped) setTimeout(tick, 150);
-  };
-  tick();
-  return () => {
     stopped = true;
+    signal?.removeEventListener('abort', stop);
     for (const track of stream.getTracks()) track.stop();
-    video.srcObject = null;
+    if (video.srcObject === stream) video.srcObject = null;
   };
+  const checkAbort = () => { if (stopped || signal?.aborted) throw new DOMException('The camera was stopped.', 'AbortError'); };
+  try {
+    checkAbort();
+    signal?.addEventListener('abort', stop, { once: true });
+    video.srcObject = stream;
+    video.setAttribute('playsinline', '');
+    video.muted = true;
+    await video.play();
+    checkAbort();
+    const detect = await makeDetector();
+    checkAbort();
+    const tick = async () => {
+      if (stopped) return;
+      try {
+        const text = await detect(video);
+        if (text && !stopped) onText(text);
+      } catch {
+        // A frame that fails to decode is normal.
+      }
+      if (!stopped) setTimeout(tick, 150);
+    };
+    tick();
+    return stop;
+  } catch (error) {
+    stop();
+    throw error;
+  }
 }

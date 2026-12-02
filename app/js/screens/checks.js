@@ -80,12 +80,14 @@ async function mine(pair) {
     countdown.textContent = `These words change in ${Math.ceil(left / 60)} minute${left > 60 ? 's' : ''}. They will still work for a while after that.`;
   };
   await draw();
-  const timer = setInterval(draw, 5000);
-  onLeave(() => clearInterval(timer));
-  mount('My words', back(`#/p/${pair.id}`),
+  const shown = mount('My words', back(`#/p/${pair.id}`),
     h('h1', {}, `Read these to ${pair.name}`),
     words, countdown,
     note('Only read your words when you made the call or sent the message. If they contacted you, they prove themselves first.'));
+  if (shown) {
+    const timer = setInterval(draw, 5000);
+    onLeave(() => clearInterval(timer));
+  }
 }
 
 async function ask(pair, drill) {

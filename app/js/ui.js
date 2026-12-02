@@ -41,8 +41,8 @@ export const startRoute = () => { routeHash = location.hash || '#/'; };
 
 /** Replaces the main area with a screen. The first heading receives focus for screen readers. */
 export function mount(title, ...nodes) {
-  if (screensLocked) return;
-  if (routeHash !== null && (location.hash || '#/') !== routeHash) return;
+  if (screensLocked) return false;
+  if (routeHash !== null && (location.hash || '#/') !== routeHash) return false;
   for (const fn of cleanup.splice(0)) {
     try {
       fn();
@@ -59,6 +59,7 @@ export function mount(title, ...nodes) {
     heading.focus({ preventScroll: true });
   }
   window.scrollTo(0, 0);
+  return true;
 }
 
 export const go = (hash) => {

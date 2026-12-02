@@ -75,9 +75,16 @@ function scanCode(expected, onMessage, testid, state) {
     }
   };
   const cameraNote = h('p', { class: 'note' }, 'Point this phone at the code on their screen.');
-  startScanner(video, (text) => accept(text, false)).then((stop) => onLeave(stop)).catch(() => {
-    video.remove();
-    cameraNote.textContent = 'The camera is not available. You can paste their code below instead.';
+  // scanCode builds its node before mount. Register cleanup only after that mount finishes.
+  queueMicrotask(() => {
+    if (!video.isConnected) return;
+    const controller = new AbortController();
+    onLeave(() => { done = true; controller.abort(); });
+    startScanner(video, (text) => accept(text, false), { signal: controller.signal }).catch(() => {
+      if (!video.isConnected || controller.signal.aborted) return;
+      video.remove();
+      cameraNote.textContent = 'The camera is not available. You can paste their code below instead.';
+    });
   });
   const input = h('textarea', { rows: '3', testid: `${testid}-paste`, 'aria-label': 'Paste their code' });
   return h('div', { class: 'scan-code' }, video, cameraNote, error,

@@ -1,6 +1,47 @@
 import { expect, test } from '@playwright/test';
 import { offlineDevice, pairByText, words } from './helpers.js';
 
+test('leaving pairing stops a camera stream whose permission resolves late', async ({ browser }) => {
+  const { context, page } = await offlineDevice(browser, 'Pat');
+  await page.evaluate(() => {
+    window.stoppedTracks = 0;
+    navigator.mediaDevices.getUserMedia = () => new Promise((resolve) => {
+      window.grantCamera = () => {
+        const stream = new MediaStream();
+        stream.getTracks = () => [{ stop: () => { window.stoppedTracks++; } }];
+        resolve(stream);
+      };
+    });
+  });
+  await page.getByTestId('pair-new').click();
+  await page.getByTestId('pair-join').click();
+  await expect.poll(() => page.evaluate(() => typeof window.grantCamera)).toBe('function');
+  await page.getByTestId('back').click();
+  await page.evaluate(() => window.grantCamera());
+  await expect.poll(() => page.evaluate(() => window.stoppedTracks)).toBe(1);
+  await expect(page.getByTestId('pair-start')).toBeVisible();
+  await context.close();
+});
+
+test('displayed words rotate across a time window while the screen stays open', async ({ browser }) => {
+  const a = (await offlineDevice(browser, 'Ann')).page;
+  const b = (await offlineDevice(browser, 'Ben')).page;
+  await pairByText(a, b);
+  await a.clock.install({ time: new Date('2026-12-02T12:04:55Z') });
+  await b.clock.install({ time: new Date('2026-12-02T12:05:05Z') });
+  await a.getByTestId('go-mine').click();
+  const before = await words(a, 'my-words');
+  await a.clock.runFor(10000);
+  await b.getByTestId('go-check').click();
+  const expected = await words(b, 'expected-words');
+  expect(expected).not.toEqual(before);
+  await expect.poll(() => words(a, 'my-words')).toEqual(expected);
+  await a.getByTestId('back').click();
+  await a.clock.runFor(300000);
+  await expect(a.getByTestId('pair-title')).toBeVisible();
+  await expect(a.getByTestId('my-words')).toHaveCount(0);
+});
+
 test('two offline devices pair and verify each other both ways (Phase 1 exit)', async ({ browser }) => {
   const alice = await offlineDevice(browser, 'Alice');
   const bob = await offlineDevice(browser, 'Bob');

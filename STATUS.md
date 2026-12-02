@@ -39,7 +39,7 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 | Item | State | Owner | Notes |
 |------|-------|-------|-------|
 | A1 in-person pairing by QR with commitment and confirmation words | ✅ | code | Text fallback marks the pair "remote" (lower trust). |
-| A2 per-pair, per-direction rotating word codes | ✅ | code | 5-minute windows, ±1 window accepted. |
+| A2 per-pair, per-direction rotating word codes | ✅ | code | 5-minute windows, ±1 window accepted; live window-transition regression test covers the screen timer. |
 | A3 request-bound challenge, kind shown to the prover first | ✅ | code | Relay scenario covered in e2e. |
 | A8 non-extractable key storage, refresh-together ratchet, one-step undo | ✅ | code | Automatic ratchet needs a network channel (Phase 2). |
 | Trust levels, drill mode with history, calm slow-down screen | ✅ | code | |
