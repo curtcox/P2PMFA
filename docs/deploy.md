@@ -1,0 +1,45 @@
+# Deploying
+
+Three Cloudflare Workers, all static or near-static, in the account that holds the p2pmfa zones:
+
+| Worker | Config | Serves | Custom domains |
+|--------|--------|--------|----------------|
+| `p2pmfa-app` | `wrangler.app.toml` | `app/` (static assets, `app/_headers`) | app.p2pmfa.org |
+| `p2pmfa-site` | `wrangler.site.toml` | `site/` (static assets, `site/_headers`) | p2pmfa.org, www.p2pmfa.org |
+| `p2pmfa-redirect` | `wrangler.redirect.toml` | `workers/redirect/index.js`, 301 to p2pmfa.org | p2pmfa.com, www.p2pmfa.com, p2pmfa.net, www.p2pmfa.net |
+
+`*.test.js` files are kept out of the uploads by each root's `.assetsignore`.
+
+The app's origin, `https://app.p2pmfa.org`, must never change: pair secrets are stored per
+origin, so moving it would strand every pair.
+
+## By hand
+
+```bash
+npx wrangler login
+npm run deploy
+npm run verify:production
+```
+
+`npm run deploy` deploys the app, then the site, then the redirect. Custom domains are created
+on first deploy if the zone is in the account.
+
+## From CI
+
+The `deploy` job in `.github/workflows/ci.yml` runs on pushes to `main` after every check
+passes. It stays off until all of these are set:
+
+1. A Cloudflare API token with **Workers Scripts: Edit**, **Workers Routes: Edit** and
+   **Zone: Read** for the three p2pmfa zones (template "Edit Cloudflare Workers" works).
+2. Repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+3. Repository variable `P2PMFA_DEPLOY_ENABLED` set to `true`.
+
+```bash
+gh secret set CLOUDFLARE_API_TOKEN
+gh secret set CLOUDFLARE_ACCOUNT_ID
+gh variable set P2PMFA_DEPLOY_ENABLED --body true
+```
+
+## Before every deploy that changes app files
+
+Bump `VERSION` in `app/sw.js` so installed copies pick up the new files.

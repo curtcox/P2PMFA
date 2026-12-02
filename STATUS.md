@@ -4,9 +4,9 @@
 with it, this file wins.
 
 - **Last updated:** 2026-12-02
-- **Overall:** Phase 0 and Phase 1 code is built and tested locally. Nothing is deployed:
-  the domains (D4) are not confirmed and there is no deploy workflow yet. Phase 1's exit tests
-  with real phones and with people over 65 are owner work.
+- **Overall:** Phase 0 and Phase 1 code is built and tested. Domains confirmed (D4). Deploy
+  configs and a gated CI deploy job exist (`docs/deploy.md`); the first deploy has not been
+  run. Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).
 
@@ -25,7 +25,7 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 |------|-------|-------|-------|
 | Repo skeleton (AGENTS, STATUS, spec, app, site, docs, CI, file-size check, pre-push hook) | ✅ | code | `.github/workflows/ci.yml` |
 | Threat model and scenario scripts | ✅ | code | `docs/threat-model.md`, `docs/scenarios/` (10 scripts) |
-| Procedures pack v1 (P1–P4, P8) and printables | 🟨 | ops | `site/`. Built, not published (needs D4 and a deploy). |
+| Procedures pack v1 (P1–P4, P8) and printables | 🟨 | ops | `site/`. Built; publishes to p2pmfa.org with the first `npm run deploy`. |
 | Protocol spec v0 for A1–A3 (+A8 ratchet, H2 grid) with vectors | ✅ | code | Python reference and WebCrypto agree on every vector (`npm run vectors`, `npm test`). Exit criterion "two independent implementations" met. |
 | Disclosure statement format and CI check | ✅ | code | `disclosures/`, `npm run check:disclosures`; the app shows its statement word for word. |
 | Spike: web key storage | 🟨 | ops | `docs/spikes/web-key-storage.md`. Desktop engines done; iOS and Android devices pending. |
@@ -48,7 +48,8 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 | Biometric unlock before showing codes (A8, stolen phone) | ⬜ | code | Optional WebAuthn user-verification gate. |
 | Exit: two real phones in airplane mode pair and verify both ways | ⬜ | ops | Needs a deployed HTTPS origin and two phones. |
 | Exit: five people over 65 complete a check in < 30 s | ⬜ | owner | Usability session. |
-| Publish builds by hash on hashbin (§8) | ⬜ | ops | After deploy exists. |
+| Deploy: app.p2pmfa.org, p2pmfa.org, .com/.net redirects | 🟨 | ops | Configs, `npm run deploy` and `npm run verify:production` ready. First deploy and CI token (`docs/deploy.md`) pending. |
+| Publish builds by hash on hashbin (§8) | ⬜ | ops | After the first deploy. |
 
 ## Later phases
 
@@ -59,4 +60,4 @@ and cronly one-shot runs (master plan §8), and on decisions D3, D5, D9. Not sta
 ## Open owner decisions
 
 See master plan §12. Taken as proposed so far: D2 (MIT), D5 (no accounts in Phase 1), D6
-(duress deferred). Still open: D1 (Signet), D3 (money), D4 (domains), D7, D8, D9.
+(duress deferred). D4 confirmed 2026-12-02 (all three registered; split as §9). Still open: D1 (Signet), D3 (money), D7, D8, D9.

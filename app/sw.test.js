@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
-const SKIP = /(\.test\.js|^_headers|^sw\.js|VENDOR\.json)$/;
+const SKIP = /(\.test\.js|^_headers|^\.assetsignore|^sw\.js|VENDOR\.json)$/;
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {

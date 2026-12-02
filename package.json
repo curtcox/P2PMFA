@@ -8,9 +8,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "wrangler dev",
     "serve": "node scripts/serve.mjs",
-    "lint": "eslint app/js site/js scripts tests --ext .js,.mjs --no-error-on-unmatched-pattern",
+    "lint": "eslint app/js site/js scripts tests workers --ext .js,.mjs --no-error-on-unmatched-pattern",
     "check:file-sizes": "node scripts/check-file-sizes.mjs",
     "check:disclosures": "node scripts/check-disclosures.mjs",
     "check:vendor": "node scripts/vendor.mjs --check",
@@ -20,7 +19,9 @@
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
-    "prepare": "node scripts/install-git-hooks.mjs"
+    "prepare": "node scripts/install-git-hooks.mjs",
+    "deploy": "wrangler deploy -c wrangler.app.toml && wrangler deploy -c wrangler.site.toml && wrangler deploy -c wrangler.redirect.toml",
+    "verify:production": "node scripts/verify-production.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",

@@ -1,0 +1,12 @@
+# p2pmfa.com and p2pmfa.net redirect to p2pmfa.org until they have their own use (master plan §9):
+# .com for paid hosted services, .net for relay endpoints and untrusted content.
+name = "p2pmfa-redirect"
+main = "workers/redirect/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+routes = [
+  { pattern = "p2pmfa.com", custom_domain = true },
+  { pattern = "www.p2pmfa.com", custom_domain = true },
+  { pattern = "p2pmfa.net", custom_domain = true },
+  { pattern = "www.p2pmfa.net", custom_domain = true },
+]

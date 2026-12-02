@@ -1,0 +1,9 @@
+# The ID app on its own fixed origin. Keys in a web app belong to the origin, so this address
+# is chosen once and never moved (master plan §9). Static files only; no server code.
+name = "p2pmfa-app"
+compatibility_date = "2026-11-01"
+workers_dev = false
+routes = [{ pattern = "app.p2pmfa.org", custom_domain = true }]
+
+[assets]
+directory = "./app"

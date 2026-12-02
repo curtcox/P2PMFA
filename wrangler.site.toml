@@ -1,0 +1,12 @@
+# The public site: procedures, printables, spec pointer. Static files only.
+name = "p2pmfa-site"
+compatibility_date = "2026-11-01"
+workers_dev = false
+routes = [
+  { pattern = "p2pmfa.org", custom_domain = true },
+  { pattern = "www.p2pmfa.org", custom_domain = true },
+]
+
+[assets]
+directory = "./site"
+not_found_handling = "404-page"
