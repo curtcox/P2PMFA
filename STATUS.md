@@ -6,7 +6,8 @@ with it, this file wins.
 - **Last updated:** 2026-12-02
 - **Overall:** Phase 0 and Phase 1 code is built and tested. Domains confirmed (D4). First
   deploy done 2026-12-02 by hand: app.p2pmfa.org, p2pmfa.org, and .com/.net redirects are live.
-  Device unlock, local limits checkup and response runbook deployed 2026-12-02 (8a8ab89).
+  Device unlock, local limits checkup and response runbook deployed 2026-12-02; follow-up
+  e54dc24 fixes live code rotation and late camera cleanup. Its CI and production checks pass.
   CI deploys are off until a token is added (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).
@@ -59,7 +60,7 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 | P5 limits checkup | ✅ | code | Seven provider-guidance topics, saved local choices, printable public checklist. No bank settings are changed by this app. |
 | S5/P6 golden-hour runbook | 🟨 | code/ops | Offline steps, payment-method guidance, private timeline and explicit unencrypted file/print export built. Official US guidance linked. Encrypted hashbin evidence publishing remains. |
 | D9 sibling dependency plans | ✅ | code | DBA `todo/p2pmfa_circle.md` (B19), Cronly `todo/one_shot_runs.md` (B5), SubEtha `docs/p2pmfa-dependencies.md`; committed and pushed in each repository. Runtime enhancements are unbuilt. |
-| S2/S3/S4/S6 circle alerts, side-channel checks, approvals/waits and network disclosure panel | ⬜ | code | Needs DBA circle/minimum-wait/delayed-weakening APIs and Cronly one-shot runs. Reuse SubEtha E2EE alerts; no network feature is enabled or simulated as protection. |
+| S2/S3/S4/S6 circle alerts, side-channel checks, approvals/waits and network disclosure panel | ⬜ | code | Sibling runtime implementation authorized in this chat. Cronly one-shots built on `codex/p2pmfa-one-shots` (2635ca3; 1,323 unit/integration and 51 browser tests). DBA mandatory waits built; circle/weakening work underway on `codex/p2pmfa-circle-waits`. No P2PMFA network feature is enabled. |
 | Exit: circle reached within two minutes; waits and approver removal enforced | ⬜ | code/ops | Staged acceptance after real integration; D3, D5 and D9 accepted. |
 
 ## Later phases
@@ -72,6 +73,9 @@ before dependent protection is claimed.
 See master plan §12. Taken as proposed so far: D2 (MIT), D3 (free local core; metered
 services at cost through users' accounts), D5 (no accounts in Phase 1), D6 (duress deferred),
 and D9 (sibling enhancement plans added and pushed).
+Delayed weakening accepted 2026-12-02: automatic after an announced 24-hour wait, without
+old-circle approval; disclosure stops immediately. Runtime implementation in sibling repos
+is authorized; their production merges/deployments are pending.
 D4 confirmed 2026-12-02 (all three registered; split as §9). Still open: D1 (Signet), D7, D8.
 Instructions for the owner-run device, usability, relay and external-review work:
 [`docs/owner-checks.md`](docs/owner-checks.md). No live test or external review is claimed yet.

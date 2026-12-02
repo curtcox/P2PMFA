@@ -19,6 +19,7 @@ track.
 | Hardware | **Off-the-shelf only.** No custom electronics. |
 | Phase 2 money (D3) | **Accepted 2026-12-02.** Free local core; metered alerts and voice at cost through users' own accounts. |
 | Sibling enhancements (D9) | **Accepted 2026-12-02.** Add matching plan items in the sibling repos for §8 dependencies. |
+| Delayed weakening | **Accepted 2026-12-02.** Announce a change, wait 24 hours, then apply automatically. The old circle cannot veto its own removal. Stopping disclosure is immediate. New approval authority that weakens an existing quorum gets the same delay. |
 
 Open decisions are listed in §12.
 
