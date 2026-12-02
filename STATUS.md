@@ -59,5 +59,9 @@ and cronly one-shot runs (master plan §8), and on decisions D3, D5, D9. Not sta
 
 ## Open owner decisions
 
-See master plan §12. Taken as proposed so far: D2 (MIT), D5 (no accounts in Phase 1), D6
-(duress deferred). D4 confirmed 2026-12-02 (all three registered; split as §9). Still open: D1 (Signet), D3 (money), D7, D8, D9.
+See master plan §12. Taken as proposed so far: D2 (MIT), D3 (free local core; metered
+services at cost through users' accounts), D5 (no accounts in Phase 1), D6 (duress deferred),
+and D9 (sibling enhancements accepted; matching plan items to be added).
+D4 confirmed 2026-12-02 (all three registered; split as §9). Still open: D1 (Signet), D7, D8.
+Instructions for the owner-run device, usability, relay and external-review work:
+[`docs/owner-checks.md`](docs/owner-checks.md). No live test or external review is claimed yet.

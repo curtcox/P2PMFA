@@ -17,6 +17,8 @@ track.
 | First client | **Web app first, native later.** Same Cloudflare Workers + vanilla JS stack as the siblings. |
 | How far monitoring may go | **Each user decides.** Everything is open source and transparent. Every feature must state plainly what is disclosed to whom, and users can change their minds. Users may route calls through services such as Twilio or ElevenLabs if they choose. |
 | Hardware | **Off-the-shelf only.** No custom electronics. |
+| Phase 2 money (D3) | **Accepted 2026-12-02.** Free local core; metered alerts and voice at cost through users' own accounts. |
+| Sibling enhancements (D9) | **Accepted 2026-12-02.** Add matching plan items in the sibling repos for §8 dependencies. |
 
 Open decisions are listed in §12.
 
