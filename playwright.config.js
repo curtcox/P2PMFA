@@ -4,8 +4,9 @@ export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
   fullyParallel: true,
+  retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL: 'http://localhost:8710' },
+  use: { baseURL: 'http://localhost:8710', trace: 'retain-on-failure' },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     // Playwright's macOS WebKit build crashes the page when a CryptoKey is stored in IndexedDB

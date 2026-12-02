@@ -30,6 +30,12 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7
 
   # Deploys main after every check above passes. Off until the repository variable
   # P2PMFA_DEPLOY_ENABLED is 'true' and the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID

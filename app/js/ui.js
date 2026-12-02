@@ -26,8 +26,13 @@ let cleanup = [];
 /** Registers a function to run when the screen changes (stop camera, timers). */
 export const onLeave = (fn) => cleanup.push(fn);
 
+let routeHash = null;
+/** Called by the router before each route, so a slow screen for an old address cannot draw over a newer one. */
+export const startRoute = () => { routeHash = location.hash || '#/'; };
+
 /** Replaces the main area with a screen. The first heading receives focus for screen readers. */
 export function mount(title, ...nodes) {
+  if (routeHash !== null && (location.hash || '#/') !== routeHash) return;
   for (const fn of cleanup.splice(0)) {
     try {
       fn();

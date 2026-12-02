@@ -1,6 +1,6 @@
 /** Router and start-up for the ID app. Everything runs in this browser; nothing is sent. */
 import { getSetting, requestPersistence } from './store.js';
-import { mount, h } from './ui.js';
+import { mount, h, startRoute } from './ui.js';
 import { homeScreen, setupScreen } from './screens/home.js';
 import { pairScreen } from './screens/pair.js';
 import { pairViewScreen } from './screens/pairview.js';
@@ -20,6 +20,7 @@ const routes = [
 
 async function route() {
   const hash = location.hash || '#/';
+  startRoute();
   try {
     if (!(await getSetting('myName')) && hash !== '#/setup' && hash !== '#/about') return setupScreen();
     for (const [re, fn] of routes) {
