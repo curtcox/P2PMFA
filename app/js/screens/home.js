@@ -1,0 +1,51 @@
+import { cleanName } from '../messages.js';
+import { allHistory, getSetting, listGrids, listPairs, setSetting } from '../store.js';
+import { button, go, h, link, mount, note, trustBadge } from '../ui.js';
+
+export async function setupScreen() {
+  const current = (await getSetting('myName')) || '';
+  const input = h('input', { type: 'text', value: current, maxlength: '40', autocomplete: 'given-name', testid: 'my-name', 'aria-describedby': 'name-help' });
+  const save = async () => {
+    const name = cleanName(input.value);
+    if (!name) return input.focus();
+    await setSetting('myName', name);
+    go('#/');
+  };
+  input.addEventListener('keydown', (e) => e.key === 'Enter' && save());
+  mount('Welcome',
+    h('h1', {}, current ? 'Your name' : 'Welcome'),
+    !current && h('p', {}, 'This app helps you and the people you trust prove it is really you, on any call or message.'),
+    h('label', {}, 'What do the people you will pair with call you?', input),
+    h('p', { id: 'name-help', class: 'note' }, 'For example "Grandma" or "Sam". It is shown only to the people you pair with.'),
+    button('Save', save, 'primary', 'save-name'),
+    note('Nothing you do in this app leaves this device. There is no account and no server.'));
+}
+
+const lastCheck = (history, pairId) => history.filter((x) => x.pairId === pairId).sort((a, b) => b.at - a.at)[0];
+const DAY = 24 * 3600 * 1000;
+
+export async function homeScreen() {
+  const [pairs, grids, history, myName] = await Promise.all([listPairs(), listGrids(), allHistory(), getSetting('myName')]);
+  const items = pairs.map((p) => {
+    const last = lastCheck(history, p.id);
+    const stale = !last || Date.now() - last.at > 30 * DAY;
+    return h('li', {},
+      h('a', { href: `#/p/${p.id}`, class: 'pair-link', testid: `pair-${p.name}` },
+        h('strong', {}, p.name), ' ', trustBadge(p.trust),
+        h('small', {}, stale ? 'No practice in the last month' : 'Practised recently')));
+  });
+  mount('',
+    h('h1', {}, `Hello, ${myName}`),
+    pairs.length
+      ? [h('h2', {}, 'Your people'), h('p', { class: 'note' }, 'Tap a name to check them, or to show your words.'), h('ul', { class: 'pairs', testid: 'pairs' }, ...items)]
+      : h('p', {}, 'You have not paired with anyone yet. Pair with each person you want to be able to check, ideally in person.'),
+    h('div', { class: 'actions' },
+      link('Pair with someone', '#/pair', 'primary', 'pair-new'),
+      link(grids.length ? 'Paper code sheets' : 'Paper sheet for someone without a smartphone', '#/grid', '', 'grids')),
+    h('h2', {}, 'If a call or message feels wrong'),
+    h('ol', { class: 'rules' },
+      h('li', {}, 'Hang up and call back on the number you already have.'),
+      h('li', {}, 'Whoever made contact proves who they are first.'),
+      h('li', {}, 'Any request for money, a code or a secret means: check, and wait.')),
+    h('footer', {}, h('a', { href: '#/about', testid: 'about' }, 'About this app and what it sends'), ' · ', h('a', { href: '#/setup' }, 'Change your name')));
+}

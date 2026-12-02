@@ -1,0 +1,19 @@
+{
+  "comment": "Written by scripts/vendor.mjs. Do not edit vendored files.",
+  "files": [
+    {
+      "file": "qrcode.mjs",
+      "package": "qrcode-generator",
+      "version": "2.0.4",
+      "license": "MIT",
+      "sha256": "ea91d7118a5395289170da848b7c6758b996163bfbccf312591ab65a4911b7c0"
+    },
+    {
+      "file": "jsQR.js",
+      "package": "jsqr",
+      "version": "1.4.0",
+      "license": "Apache-2.0",
+      "sha256": "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859"
+    }
+  ]
+}

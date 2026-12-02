@@ -1,0 +1,46 @@
+/**
+ * Offline cache for the app's own files. Same-origin only; no data is sent anywhere
+ * (disclosures/id-app.json). Bump VERSION whenever a file in FILES changes.
+ */
+const VERSION = 'p2pmfa-app-0.1.0-1';
+const FILES = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/app.css',
+  'icons/icon.svg',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'js/app.js',
+  'js/messages.js',
+  'js/qr.js',
+  'js/store.js',
+  'js/ui.js',
+  'js/core/bytes.js',
+  'js/core/protocol.js',
+  'js/core/words.js',
+  'js/screens/about.js',
+  'js/screens/checks.js',
+  'js/screens/grid.js',
+  'js/screens/home.js',
+  'js/screens/pair.js',
+  'js/screens/pairview.js',
+  'vendor/jsQR.js',
+  'vendor/qrcode.mjs',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  event.respondWith(caches.match(event.request, { ignoreSearch: true }).then((hit) => hit || fetch(event.request)));
+});

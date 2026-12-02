@@ -1,0 +1,36 @@
+import { wipe } from '../store.js';
+import { back, button, go, h, mount } from '../ui.js';
+
+export const APP_VERSION = '0.1.0';
+
+export async function aboutScreen() {
+  const persisted = navigator.storage?.persisted ? await navigator.storage.persisted().catch(() => false) : false;
+  let armed = false;
+  const wipeButton = button('Delete everything on this device', async () => {
+    if (!armed) {
+      armed = true;
+      wipeButton.textContent = 'Tap again to delete every pair and sheet. This cannot be undone.';
+      wipeButton.classList.add('danger');
+      return;
+    }
+    await wipe();
+    go('#/setup');
+  }, '', 'wipe');
+  mount('About',
+    back(),
+    h('h1', {}, 'About this app'),
+    h('h2', {}, 'What this app sends'),
+    h('p', { class: 'disclosure', testid: 'disclosure' }, 'Nothing you do in this app leaves this device. There is no account and no server.'),
+    h('p', {}, 'Your pairs, their secret keys, your check history and your paper sheets are kept in this browser on this device. The keys are stored so that they cannot be copied out of the browser.'),
+    h('p', {}, 'Once loaded, the app works with no internet connection. It only goes online to update its own files.'),
+    h('h2', {}, 'Keeping your pairs safe'),
+    h('p', { testid: 'persisted' }, persisted
+      ? 'This browser has agreed to keep the app\'s data.'
+      : 'This browser may clear the app\'s data if the phone runs low on space or the app is not used for a while. Add the app to your home screen to keep it. If your pairs are lost, simply pair again in person.'),
+    h('p', {}, 'If your phone is lost or stolen, tell the people you paired with. They should delete the pair and pair again with your new phone, in person.'),
+    h('h2', {}, 'Open and checkable'),
+    h('p', {}, `Version ${APP_VERSION}. The app, its protocol and its test vectors are open source (MIT).`),
+    h('p', {}, h('a', { href: 'https://github.com/curtcox/P2PMFA', rel: 'noopener' }, 'Source code and protocol')),
+    h('h2', {}, 'Start over'),
+    wipeButton);
+}

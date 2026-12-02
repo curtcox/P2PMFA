@@ -1,0 +1,27 @@
+import { getPair, historyFor } from '../store.js';
+import { back, formatDate, h, link, mount, trustBadge } from '../ui.js';
+
+export async function pairViewScreen(id) {
+  const pair = await getPair(id);
+  if (!pair) return mount('Not found', back(), h('h1', {}, 'That pair is not on this device'), link('Go to the start', '#/', 'primary'));
+  const history = (await historyFor(id)).sort((a, b) => b.at - a.at);
+  const lastDrill = history.find((x) => x.drill);
+  mount(pair.name,
+    back(),
+    h('h1', { testid: 'pair-title' }, pair.name),
+    h('p', {}, trustBadge(pair.trust)),
+    h('h2', {}, 'Who made contact?'),
+    h('div', { class: 'actions' },
+      link(`${pair.name} called or messaged me: check them`, `#/p/${id}/check`, 'primary', 'go-check'),
+      link(`I called or messaged ${pair.name}: show my words`, `#/p/${id}/mine`, '', 'go-mine')),
+    h('h2', {}, 'Money, a code, or "come and get me"?'),
+    h('div', { class: 'actions' },
+      link('They are asking for something: ask the special question', `#/p/${id}/ask`, 'primary', 'go-ask'),
+      link('They gave me two words to answer', `#/p/${id}/answer`, '', 'go-answer')),
+    h('h2', {}, 'Practice'),
+    h('p', { class: 'note' }, lastDrill ? `Last practice: ${formatDate(lastDrill.at)}.` : 'You have not practised with them yet. A short practice each month makes it easy when it matters.'),
+    h('div', { class: 'actions' },
+      link('Practise checking them', `#/p/${id}/check?drill`, '', 'drill-check'),
+      link('Practise the special question', `#/p/${id}/ask?drill`, '', 'drill-ask'),
+      link('Details, refresh, delete', `#/p/${id}/details`, 'quiet', 'go-details')));
+}

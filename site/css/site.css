@@ -1,0 +1,262 @@
+/* P2PMFA public site. One stylesheet, no external fonts or images.
+   Large type, high contrast, phone first, light and dark, prints cleanly. */
+
+:root {
+  --bg: #ffffff;
+  --fg: #111111;
+  --muted: #3d3d3d;
+  --link: #0645ad;
+  --link-visited: #4b2a8a;
+  --rule: #767676;
+  --box-bg: #f2f6fb;
+  --box-border: #0b4f9c;
+  --say-bg: #fff8e1;
+  --say-border: #8a5a00;
+  --practice-bg: #eef7ee;
+  --practice-border: #1d6b2a;
+  --focus: #b35c00;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121212;
+    --fg: #f2f2f2;
+    --muted: #cfcfcf;
+    --link: #9cc7ff;
+    --link-visited: #d1b8ff;
+    --rule: #8a8a8a;
+    --box-bg: #16253a;
+    --box-border: #7fb2f0;
+    --say-bg: #2e2410;
+    --say-border: #e0b450;
+    --practice-bg: #142a18;
+    --practice-border: #7fcf8c;
+    --focus: #ffb35c;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  font-size: 125%; /* 20px base when the browser default is 16px */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.55;
+}
+
+.wrap {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+a { color: var(--link); text-underline-offset: 0.15em; }
+a:visited { color: var(--link-visited); }
+a:focus-visible, button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  background: var(--bg);
+  padding: 0.5rem;
+  z-index: 10;
+}
+
+header.site {
+  border-bottom: 2px solid var(--rule);
+  padding: 0.75rem 0;
+}
+header.site .brand {
+  font-weight: 700;
+  font-size: 1.1rem;
+  text-decoration: none;
+  color: var(--fg);
+}
+header.site nav ul {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+main { padding: 1rem 0 2rem; }
+
+h1 { font-size: 1.75rem; line-height: 1.25; margin: 1rem 0 0.75rem; }
+h2 { font-size: 1.3rem; line-height: 1.3; margin: 2rem 0 0.5rem; }
+h3 { font-size: 1.1rem; margin: 1.25rem 0 0.25rem; }
+p, li { max-width: 36em; }
+li { margin: 0.35rem 0; }
+
+.rule {
+  font-size: 1.3rem;
+  font-weight: 700;
+  border-left: 6px solid var(--box-border);
+  background: var(--box-bg);
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+}
+
+.say {
+  background: var(--say-bg);
+  border-left: 6px solid var(--say-border);
+  padding: 0.6rem 1rem;
+  margin: 0.75rem 0;
+  font-size: 1.1rem;
+}
+.say p { margin: 0.25rem 0; }
+
+.practice {
+  background: var(--practice-bg);
+  border: 2px solid var(--practice-border);
+  border-radius: 8px;
+  padding: 0.5rem 1rem 1rem;
+  margin: 2rem 0 1rem;
+}
+.practice h2 { margin-top: 0.5rem; }
+
+.note { color: var(--muted); }
+
+.cards {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+.cards li {
+  border: 2px solid var(--rule);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin: 0.75rem 0;
+  max-width: none;
+}
+.cards a { font-weight: 700; font-size: 1.1rem; }
+.cards p { margin: 0.25rem 0 0; }
+
+.big-link {
+  display: inline-block;
+  font-weight: 700;
+  font-size: 1.15rem;
+  padding: 0.6rem 1rem;
+  border: 2px solid var(--box-border);
+  border-radius: 8px;
+  text-decoration: none;
+  margin: 0.25rem 0;
+}
+
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+th, td { border: 1px solid var(--rule); padding: 0.4rem 0.5rem; text-align: left; vertical-align: top; }
+
+footer.site {
+  border-top: 2px solid var(--rule);
+  padding: 1rem 0 2rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* ---------- Printables ---------- */
+
+.print-help { margin-bottom: 1.5rem; }
+
+/* Wallet cards: ISO/IEC 7810 ID-1, 85.6 mm x 54 mm. */
+.card-sheet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+}
+.wallet-card {
+  width: 85.6mm;
+  height: 54mm;
+  border: 1px dashed var(--fg);
+  padding: 2.5mm 3mm;
+  overflow: hidden;
+  font-size: 8pt;
+  line-height: 1.25;
+  background: var(--bg);
+  color: var(--fg);
+}
+.wallet-card h2 {
+  font-size: 9pt;
+  margin: 0 0 1mm;
+  line-height: 1.15;
+}
+.wallet-card ol, .wallet-card ul {
+  margin: 0;
+  padding-left: 4mm;
+}
+.wallet-card li { margin: 0.4mm 0; max-width: none; }
+.wallet-card p { margin: 0.5mm 0; max-width: none; }
+.wallet-card .line {
+  display: block;
+  border-bottom: 1px solid var(--fg);
+  height: 4.5mm;
+  margin-bottom: 0.5mm;
+}
+
+/* Fridge sheet: fits one A4 or US Letter page. */
+.fridge {
+  max-width: 180mm;
+  margin: 0 auto;
+}
+.fridge h1 { font-size: 1.6rem; margin-top: 0.5rem; }
+.fridge .rules {
+  font-size: 1.05rem;
+  padding-left: 1.5rem;
+}
+.fridge .rules li { margin: 0.5rem 0; }
+.fridge .fill {
+  display: block;
+  border-bottom: 1px solid var(--fg);
+  min-height: 1.6rem;
+  margin: 0.15rem 0 0.6rem;
+}
+.fridge table td:first-child { width: 45%; }
+
+@media (max-width: 30rem) {
+  h1 { font-size: 1.5rem; }
+  .card-sheet { justify-content: center; }
+}
+
+@media print {
+  :root {
+    --bg: #ffffff;
+    --fg: #000000;
+    --muted: #000000;
+    --link: #000000;
+    --link-visited: #000000;
+    --rule: #000000;
+    --box-bg: #ffffff;
+    --say-bg: #ffffff;
+    --practice-bg: #ffffff;
+  }
+  html { font-size: 12pt; }
+  body { background: #ffffff; color: #000000; }
+  header.site nav, footer.site, .skip, .no-print { display: none; }
+  header.site { border: 0; padding: 0; }
+  .wrap { max-width: none; padding: 0; }
+  a { text-decoration: none; }
+  .rule, .say, .practice { break-inside: avoid; }
+  .wallet-card { break-inside: avoid; }
+  .fridge { max-width: none; }
+  .fridge h1 { font-size: 18pt; margin-top: 0; }
+  .fridge .rules { font-size: 12.5pt; }
+  .fridge .rules li { margin: 1.5mm 0; }
+  .fridge table { font-size: 11pt; }
+}
+
+@page { margin: 12mm; }

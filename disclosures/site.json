@@ -1,0 +1,11 @@
+{
+  "feature": "site",
+  "title": "Public site: procedures and printables",
+  "files": ["site/"],
+  "summary": "These pages send nothing about you. No cookies, no trackers, no outside scripts or fonts.",
+  "shown_on": "site/index.html",
+  "sends": [
+    { "what": "Nothing beyond the normal page request your browser makes to load each page.", "to": "nobody", "kept": "not applicable", "stop": "nothing to stop" }
+  ],
+  "network": []
+}

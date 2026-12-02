@@ -1,0 +1,62 @@
+# P2PMFA status
+
+**This file is the single source of truth for project status.** If another document disagrees
+with it, this file wins.
+
+- **Last updated:** 2026-12-02
+- **Overall:** Phase 0 and Phase 1 code is built and tested locally. Nothing is deployed:
+  the domains (D4) are not confirmed and there is no deploy workflow yet. Phase 1's exit tests
+  with real phones and with people over 65 are owner work.
+
+Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).
+
+| Symbol | Meaning |
+|--------|---------|
+| ✅ | Done and verified |
+| 🟨 | Built; a live or owner step remains |
+| ⬜ | Not started |
+| ❓ | Needs an owner decision |
+
+Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision or a person).
+
+## Phase 0: foundations
+
+| Item | State | Owner | Notes |
+|------|-------|-------|-------|
+| Repo skeleton (AGENTS, STATUS, spec, app, site, docs, CI, file-size check, pre-push hook) | ✅ | code | `.github/workflows/ci.yml` |
+| Threat model and scenario scripts | ✅ | code | `docs/threat-model.md`, `docs/scenarios/` (10 scripts) |
+| Procedures pack v1 (P1–P4, P8) and printables | 🟨 | ops | `site/`. Built, not published (needs D4 and a deploy). |
+| Protocol spec v0 for A1–A3 (+A8 ratchet, H2 grid) with vectors | ✅ | code | Python reference and WebCrypto agree on every vector (`npm run vectors`, `npm test`). Exit criterion "two independent implementations" met. |
+| Disclosure statement format and CI check | ✅ | code | `disclosures/`, `npm run check:disclosures`; the app shows its statement word for word. |
+| Spike: web key storage | 🟨 | ops | `docs/spikes/web-key-storage.md`. Desktop engines done; iOS and Android devices pending. |
+| Spike: X25519 and word codes in browsers | ✅ | code | WebCrypto X25519 in Chromium, WebKit, Node 22. |
+| Spike: CPace | ✅ | code | `docs/spikes/cpace.md`: no audited library; A6 stays out of the core. |
+| External review of the spec | ⬜ | owner | D8. Questions listed in spec §8. |
+
+## Phase 1: ID app (`app/`)
+
+| Item | State | Owner | Notes |
+|------|-------|-------|-------|
+| A1 in-person pairing by QR with commitment and confirmation words | ✅ | code | Text fallback marks the pair "remote" (lower trust). |
+| A2 per-pair, per-direction rotating word codes | ✅ | code | 5-minute windows, ±1 window accepted. |
+| A3 request-bound challenge, kind shown to the prover first | ✅ | code | Relay scenario covered in e2e. |
+| A8 non-extractable key storage, refresh-together ratchet, one-step undo | ✅ | code | Automatic ratchet needs a network channel (Phase 2). |
+| Trust levels, drill mode with history, calm slow-down screen | ✅ | code | |
+| H2 paper code grid (print, check, give, used cells) | ✅ | code | |
+| Offline: service worker, no network after load | ✅ | code | e2e asserts no outside requests; Chromium reloads offline. |
+| WebKit e2e | 🟨 | code | Runs in CI on Linux; Playwright's macOS WebKit crashes storing CryptoKeys (spike doc). |
+| Biometric unlock before showing codes (A8, stolen phone) | ⬜ | code | Optional WebAuthn user-verification gate. |
+| Exit: two real phones in airplane mode pair and verify both ways | ⬜ | ops | Needs a deployed HTTPS origin and two phones. |
+| Exit: five people over 65 complete a check in < 30 s | ⬜ | owner | Usability session. |
+| Publish builds by hash on hashbin (§8) | ⬜ | ops | After deploy exists. |
+
+## Later phases
+
+Phase 2 (slow-down with circle alerts, side-channel check, circle approvals, disclosure panel,
+limits checkup, golden-hour runbook) depends on DBA `circle`/minimum-wait gates, SubEtha alerts
+and cronly one-shot runs (master plan §8), and on decisions D3, D5, D9. Not started.
+
+## Open owner decisions
+
+See master plan §12. Taken as proposed so far: D2 (MIT), D5 (no accounts in Phase 1), D6
+(duress deferred). Still open: D1 (Signet), D3 (money), D4 (domains), D7, D8, D9.

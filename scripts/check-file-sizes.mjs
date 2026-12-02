@@ -32,6 +32,8 @@ export const EXCLUDED = [];
  * `extensions` the lowercase extension.
  */
 export const RULES = [
+  // Third-party browser code copied unchanged by scripts/vendor.mjs and pinned by hash.
+  { label: 'vendored library', limit: 320 * KIB, paths: ['app/vendor/jsQR.js', 'app/vendor/qrcode.mjs'] },
   // Generated from API_ROUTES by `npm run docs:generate`; it grows with every route, so it gets
   // room of its own instead of a ratchet that would block new routes. Still catches runaway output.
   { label: 'lockfile', limit: 1 * MIB, names: ['package-lock.json', 'pubspec.lock', 'yarn.lock', 'pnpm-lock.yaml'] },

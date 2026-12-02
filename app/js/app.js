@@ -1,0 +1,55 @@
+/** Router and start-up for the ID app. Everything runs in this browser; nothing is sent. */
+import { getSetting, requestPersistence } from './store.js';
+import { mount, h } from './ui.js';
+import { homeScreen, setupScreen } from './screens/home.js';
+import { pairScreen } from './screens/pair.js';
+import { pairViewScreen } from './screens/pairview.js';
+import { checkScreen } from './screens/checks.js';
+import { gridScreen } from './screens/grid.js';
+import { aboutScreen } from './screens/about.js';
+
+const routes = [
+  [/^#\/pair\/(start|join)$/, (m) => pairScreen(m[1])],
+  [/^#\/pair$/, () => pairScreen(null)],
+  [/^#\/p\/([0-9a-f]{32})$/, (m) => pairViewScreen(m[1])],
+  [/^#\/p\/([0-9a-f]{32})\/(\w+)(?:\?(drill))?$/, (m) => checkScreen(m[1], m[2], m[3] === 'drill')],
+  [/^#\/grid(?:\/([0-9a-f]{8}))?(?:\/(\w+))?$/, (m) => gridScreen(m[1], m[2])],
+  [/^#\/about$/, () => aboutScreen()],
+  [/^#\/setup$/, () => setupScreen()],
+];
+
+async function route() {
+  const hash = location.hash || '#/';
+  try {
+    if (!(await getSetting('myName')) && hash !== '#/setup' && hash !== '#/about') return setupScreen();
+    for (const [re, fn] of routes) {
+      const m = re.exec(hash);
+      if (m) return await fn(m);
+    }
+    return await homeScreen();
+  } catch (error) {
+    console.error(error);
+    mount('Problem', h('h1', {}, 'Something went wrong'), h('p', {}, String(error.message || error)), h('a', { href: '#/', class: 'btn' }, 'Go to the start'));
+  }
+}
+
+function checkSupport() {
+  const missing = [];
+  if (!globalThis.crypto?.subtle) missing.push('secure cryptography');
+  if (!globalThis.indexedDB) missing.push('local storage');
+  return missing;
+}
+
+async function start() {
+  const missing = checkSupport();
+  if (missing.length) {
+    mount('Not supported', h('h1', {}, 'This browser cannot run the app'), h('p', {}, `It is missing: ${missing.join(', ')}. Please update your browser, or open this page in Safari, Chrome, Edge or Firefox.`));
+    return;
+  }
+  window.addEventListener('hashchange', route);
+  await route();
+  requestPersistence().catch(() => {});
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+start();

@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+/**
+ * Local static server: the app on :8710 and the site on :8711 (separate origins, as in
+ * production). Applies each root's _headers so CSP problems show up locally.
+ *   node scripts/serve.mjs [appPort] [sitePort]
+ */
+import { createServer } from 'node:http';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { extname, join, normalize } from 'node:path';
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8',
+};
+
+/** Parses a Cloudflare-style _headers file into [pattern, headers] pairs. */
+export function parseHeaders(text) {
+  const rules = [];
+  let current = null;
+  for (const line of text.split('\n')) {
+    if (!line.trim() || line.trim().startsWith('#')) continue;
+    if (!/^\s/.test(line)) {
+      current = { pattern: line.trim(), headers: {} };
+      rules.push(current);
+    } else if (current) {
+      const i = line.indexOf(':');
+      current.headers[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+    }
+  }
+  return rules;
+}
+
+function serve(root, port) {
+  const headersFile = join(root, '_headers');
+  const rules = existsSync(headersFile) ? parseHeaders(readFileSync(headersFile, 'utf8')) : [];
+  createServer((req, res) => {
+    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    let file = normalize(join(root, path));
+    if (!file.startsWith(normalize(root))) return res.writeHead(403).end();
+    if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
+    if (!existsSync(file) && !extname(file) && existsSync(`${file}.html`)) file = `${file}.html`;
+    const found = existsSync(file);
+    if (!found) file = join(root, '404.html');
+    const headers = { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' };
+    for (const rule of rules) {
+      const prefix = rule.pattern.replace(/\*$/, '');
+      if (rule.pattern.endsWith('*') ? path.startsWith(prefix) : path === rule.pattern) Object.assign(headers, rule.headers);
+    }
+    if (!existsSync(file)) return res.writeHead(404, headers).end('Not found');
+    res.writeHead(found ? 200 : 404, headers).end(readFileSync(file));
+  }).listen(port, '127.0.0.1', () => console.log(`${root}/ on http://localhost:${port}`));
+}
+
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
+  serve('app', Number(process.argv[2]) || 8710);
+  serve('site', Number(process.argv[3]) || 8711);
+}

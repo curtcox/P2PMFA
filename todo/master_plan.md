@@ -4,7 +4,7 @@ Person-to-person multi-factor authentication: tools, algorithms, procedures and 
 hardware that let two people who already know each other prove who they are, expose an
 impersonator before harm is done, and cap the harm when the deception is found late.
 
-Status: **plan, nothing built** (written 2026-12-02). Written to be picked up cold. It follows
+Status: written 2026-12-02; Phases 0–1 built (see `STATUS.md`). Written to be picked up cold. It follows
 the conventions of the sibling repos (`device-based-auth`, `hashbin.org`, `cronly`, `subetha`):
 design in `todo/`, finished work moves to `done/`, one `STATUS.md` once there is something to
 track.
