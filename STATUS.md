@@ -6,6 +6,7 @@ with it, this file wins.
 - **Last updated:** 2026-12-02
 - **Overall:** Phase 0 and Phase 1 code is built and tested. Domains confirmed (D4). First
   deploy done 2026-12-02 by hand: app.p2pmfa.org, p2pmfa.org, and .com/.net redirects are live.
+  Device unlock, local limits checkup and response runbook deployed 2026-12-02 (8a8ab89).
   CI deploys are off until a token is added (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).
@@ -48,7 +49,7 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 | Device unlock before showing codes (A8, stolen phone) | 🟨 | code/ops | Optional WebAuthn platform gate with required user verification; offline Chromium virtual-authenticator test passes. Real-phone checks in `docs/owner-checks.md` pending. UI lock, not encryption of stored keys. |
 | Exit: two real phones in airplane mode pair and verify both ways | ⬜ | ops | Needs a deployed HTTPS origin and two phones. |
 | Exit: five people over 65 complete a check in < 30 s | ⬜ | owner | Usability session. |
-| Deploy: app.p2pmfa.org, p2pmfa.org, .com/.net redirects | 🟨 | ops | Live 2026-12-02. Pending: redeploy for `html_handling` and www.p2pmfa.org → apex (commit 428975b), then CI token and `P2PMFA_DEPLOY_ENABLED`. |
+| Deploy: app.p2pmfa.org, p2pmfa.org, .com/.net redirects | 🟨 | ops | Manual release 8a8ab89 live 2026-12-02; both homepage 404s fixed, canonical procedure links and www redirects verified. Two fresh Chromium contexts paired and checked offline against the deployed app. CI token and `P2PMFA_DEPLOY_ENABLED` remain. |
 | Publish builds by hash on hashbin (§8) | ⬜ | ops | After the first deploy. |
 
 ## Phase 2: slow down, circle, limits

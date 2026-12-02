@@ -52,7 +52,15 @@ export async function checks() {
     expect(text.replace(/\s+/g, ' ').includes(summary('site')), 'disclosure summary missing');
   });
   for (const path of ['/procedures/money-rule.html', '/procedures/limits-checkup.html', '/procedures/after-a-scam.html']) {
-    await check(`${SITE}${path} is published`, async () => expect((await get(`${SITE}${path}`)).res.status === 200, 'not 200'));
+    await check(`${SITE}${path} is published`, async () => {
+      let { res } = await get(`${SITE}${path}`);
+      if ([301, 302, 307, 308].includes(res.status)) {
+        const canonical = `${SITE}${path.replace(/\.html$/, '')}`;
+        expect(new URL(res.headers.get('location') || '', `${SITE}${path}`).href === canonical, 'unexpected HTML redirect');
+        ({ res } = await get(canonical));
+      }
+      expect(res.status === 200, `status ${res.status}`);
+    });
   }
   for (const origin of REDIRECTS) {
     await check(`${origin}/x redirects to the site`, async () => {

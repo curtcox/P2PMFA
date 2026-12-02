@@ -47,5 +47,7 @@ Bump `VERSION` in `app/sw.js` so installed copies pick up the new files.
 `npm run verify:production` checks that the live service worker exactly matches this checkout,
 that both home pages and the guides load, that private test files are excluded and redirects
 are correct. Run it before the owner tests in [`owner-checks.md`](owner-checks.md).
+Procedure `.html` links may redirect once to the same path without `.html`; the verifier
+requires that exact same-origin destination and checks it loads successfully.
 Keep Workers' default HTML handling: `html_handling = "none"` causes `/` to return 404 even
 when `index.html` is uploaded. The two roots are checked explicitly after every deploy.
