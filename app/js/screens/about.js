@@ -1,5 +1,6 @@
 import { wipe } from '../store.js';
-import { back, button, go, h, mount } from '../ui.js';
+import { back, button, go, h, link, mount } from '../ui.js';
+import { initializeUnlock } from './unlock.js';
 
 export const APP_VERSION = '0.1.0';
 
@@ -14,6 +15,7 @@ export async function aboutScreen() {
       return;
     }
     await wipe();
+    await initializeUnlock();
     go('#/setup');
   }, '', 'wipe');
   mount('About',
@@ -24,6 +26,7 @@ export async function aboutScreen() {
     h('p', {}, 'Your pairs, their secret keys, your check history and your paper sheets are kept in this browser on this device. The keys are stored so that they cannot be copied out of the browser.'),
     h('p', {}, 'Once loaded, the app works with no internet connection. It only goes online to update its own files.'),
     h('h2', {}, 'Keeping your pairs safe'),
+    link('Device unlock', '#/unlock-settings', '', 'unlock-settings'),
     h('p', { testid: 'persisted' }, persisted
       ? 'This browser has agreed to keep the app\'s data.'
       : 'This browser may clear the app\'s data if the phone runs low on space or the app is not used for a while. Add the app to your home screen to keep it. If your pairs are lost, simply pair again in person.'),

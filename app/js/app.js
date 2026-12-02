@@ -7,8 +7,10 @@ import { pairViewScreen } from './screens/pairview.js';
 import { checkScreen } from './screens/checks.js';
 import { gridScreen } from './screens/grid.js';
 import { aboutScreen } from './screens/about.js';
+import { initializeUnlock, lockDevice, requireUnlock, unlockSettingsScreen } from './screens/unlock.js';
 
 const routes = [
+  [/^#\/unlock-settings$/, () => unlockSettingsScreen()],
   [/^#\/pair\/(start|join)$/, (m) => pairScreen(m[1])],
   [/^#\/pair$/, () => pairScreen(null)],
   [/^#\/p\/([0-9a-f]{32})$/, (m) => pairViewScreen(m[1])],
@@ -22,6 +24,7 @@ async function route() {
   const hash = location.hash || '#/';
   startRoute();
   try {
+    if (requireUnlock()) return;
     if (!(await getSetting('myName')) && hash !== '#/setup' && hash !== '#/about') return setupScreen();
     for (const [re, fn] of routes) {
       const m = re.exec(hash);
@@ -48,6 +51,10 @@ async function start() {
     return;
   }
   window.addEventListener('hashchange', route);
+  await initializeUnlock();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) lockDevice(); });
+  window.addEventListener('pagehide', lockDevice);
+  window.addEventListener('pageshow', (event) => { if (event.persisted) lockDevice(); });
   await route();
   requestPersistence().catch(() => {});
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(() => {});

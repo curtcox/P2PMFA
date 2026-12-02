@@ -45,7 +45,7 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 | H2 paper code grid (print, check, give, used cells) | ✅ | code | |
 | Offline: service worker, no network after load | ✅ | code | e2e asserts no outside requests; Chromium reloads offline. |
 | WebKit e2e | ✅ | code | All e2e tests pass in CI on Linux WebKit. Playwright's macOS WebKit build crashes storing CryptoKeys, so it is skipped locally on macOS (spike doc). |
-| Biometric unlock before showing codes (A8, stolen phone) | ⬜ | code | Optional WebAuthn user-verification gate. |
+| Device unlock before showing codes (A8, stolen phone) | 🟨 | code/ops | Optional WebAuthn platform gate with required user verification; offline Chromium virtual-authenticator test passes. Real-phone checks in `docs/owner-checks.md` pending. UI lock, not encryption of stored keys. |
 | Exit: two real phones in airplane mode pair and verify both ways | ⬜ | ops | Needs a deployed HTTPS origin and two phones. |
 | Exit: five people over 65 complete a check in < 30 s | ⬜ | owner | Usability session. |
 | Deploy: app.p2pmfa.org, p2pmfa.org, .com/.net redirects | 🟨 | ops | Live 2026-12-02. Pending: redeploy for `html_handling` and www.p2pmfa.org → apex (commit 428975b), then CI token and `P2PMFA_DEPLOY_ENABLED`. |
@@ -55,7 +55,7 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 
 Phase 2 (slow-down with circle alerts, side-channel check, circle approvals, disclosure panel,
 limits checkup, golden-hour runbook) depends on DBA `circle`/minimum-wait gates, SubEtha alerts
-and cronly one-shot runs (master plan §8), and on decisions D3, D5, D9. Not started.
+and cronly one-shot runs (master plan §8). D3, D5 and D9 are accepted. Dependency review underway.
 
 ## Open owner decisions
 

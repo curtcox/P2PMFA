@@ -27,11 +27,21 @@ let cleanup = [];
 export const onLeave = (fn) => cleanup.push(fn);
 
 let routeHash = null;
+let screensLocked = false;
+export const resumeScreens = () => { screensLocked = false; };
+/** Lock immediately and block late async screen renders until authentication succeeds. */
+export function mountLocked(title, ...nodes) {
+  screensLocked = false;
+  routeHash = location.hash || '#/';
+  mount(title, ...nodes);
+  screensLocked = true;
+}
 /** Called by the router before each route, so a slow screen for an old address cannot draw over a newer one. */
 export const startRoute = () => { routeHash = location.hash || '#/'; };
 
 /** Replaces the main area with a screen. The first heading receives focus for screen readers. */
 export function mount(title, ...nodes) {
+  if (screensLocked) return;
   if (routeHash !== null && (location.hash || '#/') !== routeHash) return;
   for (const fn of cleanup.splice(0)) {
     try {

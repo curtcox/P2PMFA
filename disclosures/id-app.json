@@ -1,11 +1,11 @@
 {
   "feature": "id-app",
-  "title": "ID app: pairing, word checks, drills and paper grid",
+  "title": "ID app: pairing, word checks, drills, paper grid and device unlock",
   "files": ["app/"],
   "summary": "Nothing you do in this app leaves this device. There is no account and no server.",
   "shown_on": "app/index.html",
   "sends": [
-    { "what": "Nothing. Pair secrets, names, check history and grids stay in this browser's storage on this device.", "to": "nobody", "kept": "until you delete the pair or clear this site's data", "stop": "nothing to stop" }
+    { "what": "Nothing. Pair secrets, names, check history, grids and the optional device-unlock credential ID and public key stay in this browser's storage. The app receives no biometric data. A device or passkey provider may manage or sync the unlock credential under its own settings.", "to": "nobody from this app", "kept": "until you delete the pair or clear this site's data; device unlock can be turned off in About", "stop": "nothing to stop; device unlock is optional" }
   ],
   "network": [
     { "file": "app/sw.js", "api": "fetch", "target": "same-origin", "why": "The offline cache loads the app's own files from the address it was installed from. No data is sent." }
