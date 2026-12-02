@@ -7,5 +7,3 @@ routes = [{ pattern = "p2pmfa.org", custom_domain = true }]
 [assets]
 directory = "./site"
 not_found_handling = "404-page"
-# Links use explicit .html URLs; do not rewrite them.
-html_handling = "none"

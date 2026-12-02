@@ -7,4 +7,3 @@ routes = [{ pattern = "app.p2pmfa.org", custom_domain = true }]
 
 [assets]
 directory = "./app"
-html_handling = "none"
