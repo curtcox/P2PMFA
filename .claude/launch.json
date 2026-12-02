@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "app", "runtimeExecutable": "node", "runtimeArgs": ["scripts/serve.mjs", "8710", "8711"], "port": 8710 }
+  ]
+}
