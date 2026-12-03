@@ -22,6 +22,7 @@ export async function prepareEncryptedReminder() {
   const claim = async id => { if (seen.has(id)) return false; seen.add(id); return true; };
   return {
     envelope,
+    outgoing: { operationId: crypto.randomUUID(), queued: created, expires: event.expires, envelope },
     async verifyReceived(received) {
       assert.equal(received, envelope, 'The services must preserve the exact encrypted envelope');
       await assert.rejects(receiveCircleAlert(unrelated, context, received, { claim }));

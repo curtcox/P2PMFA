@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { localApi, linkLocal, until } from './phase2-api.mjs';
 import { prepareEncryptedReminder } from './phase2-alert.mjs';
+import { verifySubethaAdapter } from './phase2-adapters.mjs';
 
 export async function verifyPhase2(sites, dbaDir) {
   const api = localApi(sites);
@@ -125,4 +126,5 @@ export async function verifyPhase2(sites, dbaDir) {
   await api('dba', `/api/v1/circles/${gate}/changes/${change.id}`, { method: 'DELETE' });
   assert.equal((await api('dba', `/api/v1/circles/${gate}`)).n, 2);
   console.log('ok fresh-request veto, durable 24-hour removal announcement, immediate disclosure stop without shortened protection');
+  await verifySubethaAdapter(api, sites, pubAuth, readAuth, reader.account_id);
 }

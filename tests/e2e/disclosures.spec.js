@@ -16,7 +16,7 @@ test('the disclosure panel works offline before setup and shows every reviewed s
   for (const statement of DISCLOSURES) {
     const card = page.getByTestId(`sharing-${statement.feature}`);
     await expect(card).toContainText(statement.summary);
-    await expect(card).toContainText('On this device');
+    await expect(card).toContainText(statement.panel.mode === 'off' ? 'Off' : 'On this device');
     await expect(card.locator('details')).not.toHaveAttribute('open', '');
     await card.locator('summary').click();
     for (const send of statement.sends) for (const text of Object.values(send)) await expect(card.getByText(text, { exact: true })).toBeVisible();

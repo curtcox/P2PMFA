@@ -5,12 +5,13 @@ mode, a stop button and the latest 100 sharing requests on this device. It is ac
 before name setup; an enabled device unlock still guards it. Its text is bundled from
 `disclosures/*.json` by `npm run disclosures:write`. CI checks that the bundle matches.
 
-**This build has no online feature or supported online mode.** All five features run on the
-device. The panel does not connect a provider, send alerts, start an enforced wait, upload
+**This build has no online feature or supported online mode.** Five features run on the
+device; dormant circle-alert adapters have an Off statement. The panel does not connect a provider, send alerts, start an enforced wait, upload
 evidence or turn on monitoring. Do not mark the Phase 2 integration or exit tests complete.
 The stop guard and journal are infrastructure for those features, tested with synthetic
-adapters that make no network calls. The generator rejects online modes until a real feature
-and its consent flow are implemented and reviewed together.
+adapters that make no network calls. Provider adapters have separate real local service tests.
+The generator accepts device features and explicitly disabled features with no remote modes.
+It rejects online modes until a real feature and its consent flow are reviewed together.
 
 ## Stop behavior
 

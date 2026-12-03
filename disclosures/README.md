@@ -46,6 +46,8 @@ Every statement covering app files has a `panel` entry, for example:
 Run `npm run disclosures:write` after editing a statement. It generates
 `app/js/disclosures.js`, cached with the app; showing the panel makes no network request.
 `npm run check:disclosures` also verifies that this generated text matches the JSON sources.
-All current features work on the device. The generator rejects other modes until an online
-feature, its consent controls and its transport are implemented and reviewed together.
+Current features work on the device; dormant provider adapters have mode `off` with an empty
+`modes` array. The generator rejects supported remote modes until an online feature, its
+consent controls and its transport are implemented and reviewed together. A shared transport
+may declare multiple target hosts; declarations are not a runtime allowlist.
 The public site's statement is separate and is not part of the app panel.

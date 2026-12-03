@@ -32,7 +32,7 @@ describe('disclosed sharing controls', () => {
     expect(controls.state().stopped).toBe(true);
     const action = vi.fn();
     for (const feature of DISCLOSURES) {
-      expect(controls.mode(feature.feature)).toBe('device');
+      expect(controls.mode(feature.feature)).toBe(feature.panel.mode);
       expect(() => controls.allow(feature.feature, 'own-account', 'initial')).toThrow('no supported online mode');
       await expect(controls.run(feature.feature, action)).rejects.toMatchObject({ name: 'AbortError' });
     }

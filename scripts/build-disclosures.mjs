@@ -7,7 +7,8 @@ const statements = readdirSync('disclosures').filter((name) => name.endsWith('.j
   .filter((statement) => statement.files.some((path) => path.startsWith('app/')));
 for (const statement of statements) {
   const { label, route, mode } = statement.panel || {};
-  if (!label || !/^#\/[a-z0-9/-]*$/.test(route) || mode !== 'device' ||
+  const disabled = mode === 'off' && Array.isArray(statement.panel.modes) && statement.panel.modes.length === 0;
+  if (!label || !/^#\/[a-z0-9/-]*$/.test(route) || mode !== 'device' && !disabled ||
       !statement.files.some((path) => path.startsWith('app/')) ||
       !statement.sends.every((entry) => ['what', 'to', 'kept', 'stop'].every((key) => typeof entry[key] === 'string' && entry[key]))) {
     throw new Error(`Invalid panel statement: ${statement.feature}`);

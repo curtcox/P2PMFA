@@ -26,4 +26,10 @@ describe('check-disclosures', () => {
     expect(problems.join('\n')).toMatch(/connect-src api.example/);
     expect(connectHosts("connect-src 'none'; img-src 'self'")).toEqual([]);
   });
+
+  it('supports multiple declared destinations in a shared transport', () => {
+    const files = new Map([['app/index.html', '<p>Nothing leaves.</p>'], ['app/http.js', 'fetch(url)']]);
+    const network = ['first.example', 'second.example'].map(target => ({ file: 'app/http.js', api: 'fetch', target }));
+    expect(check(files, [statement({ network })])).toEqual([]);
+  });
 });

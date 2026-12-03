@@ -1,0 +1,59 @@
+/** Real local provider contracts. Test consent and loopback mapping never enable the app. */
+import assert from 'node:assert/strict';
+import { createSharingControls } from '../app/js/sharing.js';
+import { DISCLOSURES } from '../app/js/disclosures.js';
+import { createSubethaAdapter } from '../app/js/providers/subetha.js';
+import { prepareEncryptedReminder } from './phase2-alert.mjs';
+
+export function localProviderOptions(sites, authorization) {
+  const values = new Map();
+  const statement = structuredClone(DISCLOSURES.find(item => item.feature === 'circle-alerts'));
+  statement.panel.modes = ['own-account']; // Explicit invented local test consent only.
+  const controls = createSharingControls({ statements: [statement], events: new EventTarget(),
+    storage: { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) }, record: async () => {},
+  });
+  controls.allow('circle-alerts', 'own-account', controls.state().revision);
+  return {
+    controls, authorize: async () => authorization,
+    transport: async (url, options) => {
+      const target = new URL(url), site = { 'subetha.us': 'subetha', 'cronly.org': 'cronly' }[target.hostname];
+      assert(site && target.protocol === 'https:' && target.origin === `https://${target.hostname}`);
+      const local = new URL(sites[site]); assert.equal(local.protocol, 'http:'); assert.equal(local.hostname, 'localhost');
+      const response = await fetch(`${local.origin}${target.pathname}${target.search}`, options);
+      // Adapt URL metadata for this explicit canonical-host-to-loopback test mapping only.
+      return new Response(response.body, { status: response.status, headers: response.headers });
+    },
+  };
+}
+
+export async function verifySubethaAdapter(api, sites, pubAuth, readAuth, readerAccount) {
+  const topic = '@phase2owner/adapter_alert';
+  await api('subetha', `/v1/topics/${encodeURIComponent(topic)}`, { method: 'PUT', auth: pubAuth,
+    body: { policy: { public_read: false, allowed_readers: [readerAccount], deny_transports: ['sms', 'voice', 'email'] } }, expected: 201 });
+  const reminder = await prepareEncryptedReminder(), row = reminder.outgoing;
+  const options = localProviderOptions(sites, pubAuth), realTransport = options.transport;
+  let lost = false;
+  options.transport = async (url, init) => {
+    const response = await realTransport(url, init);
+    if (init.method === 'POST' && !lost) {
+      assert.equal(response.status, 200, 'Local adapter publish must succeed before its reply is deliberately lost');
+      lost = true; await response.body?.cancel(); throw new Error('Invented lost publish reply');
+    }
+    return response;
+  };
+  const adapter = createSubethaAdapter({ topic, actorHandle: 'phase2owner' }, options);
+  const signal = new AbortController().signal;
+  await assert.rejects(adapter.publish(row, { signal }), /lost publish reply/);
+  const recovered = await adapter.reconcile(row, { signal });
+  assert.equal(recovered.outcome, 'delivered');
+  assert.deepEqual(await adapter.publish(row, { signal }), recovered, 'Explicit same-key replay must return the same verified receipt');
+  const response = await fetch(`${sites.subetha}/${topic}/json?poll=1`, { headers: { Authorization: readAuth }, redirect: 'error', signal: AbortSignal.timeout(10000) });
+  assert.equal(response.status, 200);
+  const messages = (await response.text()).trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
+  assert.equal(messages.length, 1, 'Lost-reply recovery and explicit replay must not publish another message');
+  assert.equal(messages[0].id, recovered.receiptId);
+  await reminder.verifyReceived(messages[0].message);
+  const different = await prepareEncryptedReminder();
+  await assert.rejects(adapter.publish({ ...row, envelope: different.envelope }, { signal }));
+  console.log('ok actual SubEtha adapter: lost POST reply reconciled by exact stored ciphertext, same-key replay has one message, conflicting payload refused');
+}

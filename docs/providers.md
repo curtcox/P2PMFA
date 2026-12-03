@@ -1,0 +1,43 @@
+# Phase 2 provider adapters
+
+The adapters are disabled in the app: `circle-alerts` has no supported remote mode, its panel
+says Off, and the app's CSP still permits connections only to its own origin. No setup,
+credentials, subscription or real account is configured. Local integration tests explicitly
+supply invented consent and map canonical service URLs to isolated local Workers. Never use
+those test controls as a production consent flow.
+
+## HTTP boundary
+
+`providers/http.js` permits only the fixed HTTPS SubEtha and Cronly origins. Each request runs
+through the sharing guard and journal; authorization is acquired per request and never saved.
+Requests omit ambient cookies and referrers, reject redirects, disable caching and stop at ten
+seconds. Abort signals cover authorization, fetch and bounded body reads. The reader rejects
+oversized, malformed and non-JSON replies; errors omit provider response text and credentials.
+No request is retried automatically. A stop cannot recall an accepted request.
+
+## SubEtha acceptance receipts
+
+The adapter pins the named account handle and one namespaced topic. It checks `/v1/whoami`
+before an operation and refuses an account change. Only the topic owner may publish through
+this adapter. Private-topic policy and the paired recipient's authorization must be verified
+by future setup; the adapter never creates a topic, adds a reader or enables a transport.
+Its message route permits only live browser transports, excluding SMS and voice.
+
+The message contains the exact encrypted S2 envelope, public queue/expiry times, topic and a
+deterministic ULID. The ULID encodes queue milliseconds in 48 bits and the first 80 bits of
+SHA-256 of the ASCII random operation UUID. It is an identifier, not a signature or secret.
+The operation UUID is also the `Idempotency-Key`; retries must retain the exact stored
+envelope and metadata. Actions, links, attachments and titles are not allowed.
+
+`publish` verifies the exact POST response and independently reads the stored message through
+the authenticated topic inbox. `reconcile` performs only account and inbox reads. Both match
+topic, identity, ciphertext, times, event type and route. Duplicate or conflicting receipts
+fail closed. A lost reply can be reconciled by exact stored readback. A missing message, empty
+inbox, expiry, 404, network error or HTTP success alone never proves absence. No automatic
+retry or `absent` result is offered by this adapter.
+
+A receipt establishes service acceptance into retained topic storage, not a human read,
+push delivery, approval, DBA gate decision or enforced wait. SubEtha is trusted to report
+storage honestly; this is authenticated API evidence, not a signed public receipt. The S2
+ciphertext separately authenticates to its paired recipient. Retention, deletion and bounded
+reads can make a real acceptance impossible to confirm; leave it unconfirmed.

@@ -60,8 +60,8 @@ export function check(files, statements) {
       continue;
     }
     for (const use of scan(path, text)) {
-      const entry = owners.flatMap((s) => s.network).find((n) => n.file === path && n.api === use.api && (!use.target || n.target === use.target));
-      if (entry) used.add(entry);
+      const entries = owners.flatMap((s) => s.network).filter((n) => n.file === path && n.api === use.api && (!use.target || n.target === use.target));
+      if (entries.length) entries.forEach(entry => used.add(entry));
       else problems.push(`${path} uses ${use.api}${use.target ? ` to ${use.target}` : ''} but no statement in disclosures/ declares it`);
     }
     if (path.endsWith('_headers')) {
