@@ -12,6 +12,7 @@ import { limitsScreen } from './screens/limits.js';
 import { responseScreen } from './screens/response.js';
 import { evidenceExportScreen, evidenceOpenScreen } from './screens/evidence.js';
 import { disclosuresScreen } from './screens/disclosures.js';
+import { promptsScreen } from './screens/prompts.js';
 import { slowDownScreen } from './screens/slowdown.js';
 
 const routes = [
@@ -25,6 +26,7 @@ const routes = [
   [/^#\/pair\/(start|join)$/, (m) => pairScreen(m[1])],
   [/^#\/pair$/, () => pairScreen(null)],
   [/^#\/p\/([0-9a-f]{32})$/, (m) => pairViewScreen(m[1])],
+  [/^#\/p\/([0-9a-f]{32})\/prompts$/, (m) => promptsScreen(m[1])],
   [/^#\/p\/([0-9a-f]{32})\/(\w+)(?:\?(drill))?$/, (m) => checkScreen(m[1], m[2], m[3] === 'drill')],
   [/^#\/grid(?:\/([0-9a-f]{8}))?(?:\/(\w+))?$/, (m) => gridScreen(m[1], m[2])],
   [/^#\/about$/, () => aboutScreen()],

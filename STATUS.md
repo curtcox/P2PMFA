@@ -84,6 +84,10 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 Phases 3–6 remain in master plan §10. Phase 2 online enforcement must be built and tested
 before dependent protection is claimed.
 
+| Item | State | Owner | Notes |
+|------|-------|-------|-------|
+| A5 relationship-knowledge prompts (Phase 3) | ✅ | code | Private single-use question cues stored per pair on this device (`#/p/<id>/prompts`) with improvised-question coaching. Never acts as a sole gate for risky requests; wrong answers lead calmly to rotating words or slow-down. |
+
 ## Open owner decisions
 
 See master plan §12. Taken as proposed so far: D2 (MIT), D3 (free local core; metered
