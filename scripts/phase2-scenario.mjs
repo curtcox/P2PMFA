@@ -5,6 +5,7 @@ import { localApi, linkLocal, until } from './phase2-api.mjs';
 import { prepareEncryptedReminder } from './phase2-alert.mjs';
 import { verifyDeviceAlerts } from './phase2-device.mjs';
 import { verifyCronlyAdapter, verifySubethaAdapter } from './phase2-adapters.mjs';
+import { verifyReminderSetup } from './phase2-reminders.mjs';
 
 export async function verifyPhase2(sites, dbaDir) {
   const api = localApi(sites);
@@ -77,6 +78,7 @@ export async function verifyPhase2(sites, dbaDir) {
 
   // Quote before the live run starts Cronly's per-job one-minute cooldown.
   await verifyCronlyAdapter(api, sites, job);
+  await verifyReminderSetup(api, sites, dbaDir, pubAuth, readAuth, reader.account_id);
 
   const first = await ask(); assert.equal(first.code, 'gate_pending');
   const requestId = first.gate_request.id;

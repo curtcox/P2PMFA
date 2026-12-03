@@ -1,9 +1,16 @@
 /** Read-only review of a dedicated encrypted browser-reminder job. Never writes definitions. */
 import { createProviderHttp } from './http.js';
 import { cronlyBinding, verifyQuote } from './cronly.js';
+import { toBase64Url, utf8 } from '../core/bytes.js';
 
 export const REMINDER_CAP = 10000; // One cent, per quoted Cronly scheduling/execution operation.
 const NAME = /^[a-z0-9-]{1,64}$/;
+// The pinned Cronly definition fingerprint: recursively sorted JSON, SHA-256, base64url.
+export async function reminderDefinitionHash(job, action) {
+  const canonical = value => Array.isArray(value) ? `[${value.map(canonical).join(',')}]` : value && typeof value === 'object'
+    ? `{${Object.keys(value).sort().map(k => `${JSON.stringify(k)}:${canonical(value[k])}`).join(',')}}` : JSON.stringify(value);
+  return toBase64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', utf8(canonical({ job, action })))));
+}
 export function reminderDefinitions(job) {
   if (typeof job !== 'string' || !NAME.test(job)) throw new Error('Use a Cronly job name with lowercase letters, numbers and hyphens.');
   return {
@@ -59,10 +66,12 @@ export function createCronlySetup(job, options) {
     async check({ signal }) {
       const j = await request(`/api/jobs/${job}`, { signal });
       const a = await request(`/api/actions/${job}`, { signal });
-      return verifyReminderDefinitions(job, j, a);
+      verifyReminderDefinitions(job, j, a);
+      return Object.freeze({ job, definitionHash: await reminderDefinitionHash(j.value, a.value) });
     },
-    async quote({ at, input }, { signal }) {
+    async quote({ at, input }, { signal, definitionHash }) {
       const value = await request(`/api/jobs/${job}/once?dry_run=1`, { method: 'POST', body: { at, input }, signal });
+      if (definitionHash && value?.definition_hash !== definitionHash) throw new Error('The Cronly definition changed. Review a fresh reminder price.');
       return Object.freeze({ ...verifyQuote(value, binding), schedulingFeeMicrodollars: verifyReminderFee(value?.quote_microdollars) });
     },
     async quoteCancellation(onceId, { signal }) {

@@ -67,6 +67,11 @@ continue to run independently and need no sibling checkouts.
    rejects changed input, leaves an unknown intent uncreated, preserves one identity on
    explicit replay, and confirms cancellation by readback. The Cronly adapter scenario runs
    before the reminder executes to respect the service's per-job one-minute cooldown.
+   A separate dedicated app reminder job uses the exact setup template and scoped DBA
+   account-summary/job/action read and job run permissions. Its independently computed
+   definition fingerprint must match the service quote. Lost scheduling replies recover
+   without another create; its real alarm/queue publishes the exact encrypted JSON input,
+   and the separate paired reader authenticates the message. Another job is refused.
 5. Actual scoped DBA devices read owned policy without admin, exchange an encrypted alert
    through a receiver-owned inbox, quote/register/reuse an owned Web Push endpoint, reject
    another device’s deletion, and confirm removal by readback. The endpoint is deleted before
@@ -89,8 +94,9 @@ for removal activation; DBA's own boundary/restart tests cover that transition.
 The app separately provides explicit own-account consent, tab-only SubEtha setup, DBA device
 sign-in, verified subscription binding and optional browser background alerts. Its sharing
 stop guard and [durable mailbox layer](alert-mailboxes.md) are joined to those app flows;
-Chromium and unit tests cover their receipt recovery and stop races. Cronly remains a dormant
-adapter with no supported app setup. This Node API checkpoint uses disposable consent and
+Chromium and unit tests cover their receipt recovery and stop races. Cronly practice reminders
+now have their own consent, scoped DBA setup and durable intent ledger; see
+[reminders](reminders.md). This Node API checkpoint uses disposable consent and
 in-memory replay claims, so it does not replace browser storage or real-device acceptance.
 
 The reminder uses the draft per-pair S2 encrypted alert format in

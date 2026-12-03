@@ -39,7 +39,7 @@ describe('Cronly reminder setup', () => {
     const setup = createCronlySetup(job, f);
     expect(await setup.identity(null, { signal: signal() })).toBe('test-account');
     await expect(setup.identity('other-account', { signal: signal() })).rejects.toThrow('account');
-    expect(await setup.check({ signal: signal() })).toEqual({ job });
+    expect(await setup.check({ signal: signal() })).toMatchObject({ job, definitionHash: expect.any(String) });
     expect(await setup.quote({ at, input: {} }, { signal: signal() })).toEqual({ definitionHash: definition, executionQuoteMicrodollars: 100, schedulingFeeMicrodollars: 100 });
     expect(await setup.quoteCancellation('opaque_service_receipt', { signal: signal() })).toBe(100);
     expect(f.transport.mock.calls.every(([url, opts]) => opts.method === 'GET' || url.endsWith('dry_run=1'))).toBe(true);
@@ -47,6 +47,8 @@ describe('Cronly reminder setup', () => {
       f.transport.mockImplementation(() => Response.json(bad));
       await expect(setup.quote({ at, input: {} }, { signal: signal() })).rejects.toThrow();
     }
+    f.transport.mockImplementation(() => Response.json({ definition_hash: 'sha256:changed', execution_quote_microdollars: 100, quote_microdollars: 100 }));
+    await expect(setup.quote({ at, input: {} }, { signal: signal(), definitionHash: definition })).rejects.toThrow('definition changed');
   });
 
   it('allows a bounded encrypted publication while keeping unrelated input small and pins later status', async () => {
@@ -60,5 +62,16 @@ describe('Cronly reminder setup', () => {
     once.state = 'dispatched';
     await expect(adapter.cancel(once.id, { signal: signal() })).rejects.toThrow('dispatch may have started');
     expect(f.transport.mock.calls.at(-1)[1].method).toBe('GET');
+  });
+
+  it('keeps a paid action unconfirmed when its charge receipt exceeds the reviewed cap or is missing', async () => {
+    const once = { id: 'opaque_service_receipt', at: Date.parse(at), definition_hash: definition, execution_limit_microdollars: 100, state: 'scheduled' };
+    for (const cost_microdollars of [undefined, 10001, -1]) {
+      const f = providerFixture(() => Response.json({ once, cost_microdollars }));
+      const adapter = createCronlyAdapter({ job, maxOperationMicrodollars: 10000 }, f);
+      await expect(adapter.schedule({ operationId: crypto.randomUUID(), at, definitionHash: definition, executionLimitMicrodollars: 100 }, { signal: signal() }))
+        .rejects.toThrow('operation charge was not confirmed');
+      expect(f.transport).toHaveBeenCalledTimes(1);
+    }
   });
 });

@@ -76,12 +76,6 @@ export const DISCLOSURES = [
         "why": "Explicitly consented account/private-topic checks, encrypted alert publishing and bounded receipt/inbox reads."
       },
       {
-        "file": "app/js/providers/http.js",
-        "api": "fetch",
-        "target": "cronly.org",
-        "why": "Dormant Cronly adapter only; this setup supplies no Cronly token or online reminder controls."
-      },
-      {
         "file": "app/index.html",
         "api": "<iframe src>",
         "target": "devicebasedauth.org",
@@ -261,6 +255,51 @@ export const DISCLOSURES = [
       }
     ],
     "network": []
+  },
+  {
+    "feature": "reminders",
+    "title": "Optional encrypted practice reminders through your Cronly account",
+    "panel": {
+      "label": "Cronly practice reminders",
+      "route": "#/reminders",
+      "mode": "off",
+      "modes": [
+        "own-account"
+      ]
+    },
+    "files": [
+      "app/js/reminders.js",
+      "app/js/reminder-storage.js",
+      "app/js/screens/reminders.js",
+      "app/js/providers/cronly",
+      "app/js/providers/http.js",
+      "app/js/providers/dba-frame.js",
+      "app/index.html"
+    ],
+    "summary": "Cronly reminders use your own account only after you agree. Only encrypted practice alerts and scheduling details leave this device.",
+    "shown_on": "app/js/screens/reminders.js",
+    "sends": [
+      {
+        "what": "After you agree and sign in with DBA: this app's origin, the named Cronly job and action, requested account-summary and job read/run permissions, and their monthly limits go to DBA. Cronly receives authenticated account and definition checks, price checks, an encrypted practice message for a verified paired route, its SubEtha topic, random message and operation IDs, reminder time, expiry and reviewed definition and execution limit. Pair names, private keys and readable alert contents stay on this device. No private notes or bank information are sent. Cancellation and saved-status checks are separate explicit requests. DBA signs requests on its own origin; credentials and device keys never enter this app.",
+        "to": "devicebasedauth.org and your linked cronly.org account. Cronly's job publishes the encrypted message to subetha.us and the paired reader on the selected private topic. Only browser transports are permitted by the message route. A separately enabled receiving browser push service may carry that encrypted message. No text or telephone call is requested.",
+        "kept": "This device keeps at most fifty reminder records, including encrypted messages, account/job/topic metadata, exact scheduling requests, receipt IDs and uncertain outcomes. Active and uncertain reminders are not evicted. Cronly retains the encrypted input while pending and one-shot metadata for thirty days after completion under the pinned contract; its account, audit and run logs follow its terms. SubEtha topic retention follows the verified route. The paired message expires ten minutes after the chosen time. This page's signing connection clears when you leave, hide, lock, reload or stop sharing; DBA manages its own revocable device credential.",
+        "stop": "Stop all app sharing aborts requests and prevents old prepared reminders from being scheduled. It cannot cancel a reminder already accepted by Cronly, recall an encrypted message, stop provider charges, or change any DBA wait or approval. To cancel a scheduled reminder, reopen this page, agree again, sign in to its saved account and job, check its receipt, review the cancellation price, then request cancellation. Only matching stored cancellation readback confirms cancellation; dispatch may already have started. Revoke the app device in DBA and review the Cronly job and SubEtha endpoints to end service access and charges. No automatic polling or scheduling retry runs."
+      }
+    ],
+    "network": [
+      {
+        "file": "app/js/providers/http.js",
+        "api": "fetch",
+        "target": "cronly.org",
+        "why": "Reminder account/job review, encrypted-input dry-run quotes, one-shot scheduling, explicit status/recovery and readback-confirmed cancellation. The joined browser flow uses DBA signed transport instead of an app-held credential."
+      },
+      {
+        "file": "app/index.html",
+        "api": "<iframe src>",
+        "target": "devicebasedauth.org",
+        "why": "Explicitly consented scoped Cronly sign-in in the pinned DBA frame; its device credentials stay on DBA's origin."
+      }
+    ]
   },
   {
     "feature": "response-notes",

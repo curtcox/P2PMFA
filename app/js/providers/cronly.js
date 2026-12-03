@@ -10,12 +10,19 @@ const ISO_UTC = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{3}))?Z
 const STATES = ['scheduled', 'dispatching', 'dispatched', 'cancelled', 'refused', 'needs_attention'];
 const MAX_CAP = 10_000_000;
 
-export function cronlyBinding({ job, maxLimitMicrodollars = 1_000_000 } = {}) {
+export function cronlyBinding({ job, maxLimitMicrodollars = 1_000_000, maxOperationMicrodollars } = {}) {
   if (typeof job !== 'string' || !JOB.test(job) ||
-      !Number.isSafeInteger(maxLimitMicrodollars) || maxLimitMicrodollars < 0 || maxLimitMicrodollars > MAX_CAP) {
+      !Number.isSafeInteger(maxLimitMicrodollars) || maxLimitMicrodollars < 0 || maxLimitMicrodollars > MAX_CAP ||
+      maxOperationMicrodollars !== undefined && (!Number.isSafeInteger(maxOperationMicrodollars) || maxOperationMicrodollars < 0 || maxOperationMicrodollars > MAX_CAP)) {
     throw new Error('Invalid Cronly job or price limit');
   }
-  return Object.freeze({ provider: 'cronly', job, maxLimitMicrodollars });
+  return Object.freeze({ provider: 'cronly', job, maxLimitMicrodollars, ...(maxOperationMicrodollars === undefined ? {} : { maxOperationMicrodollars }) });
+}
+
+function verifyCost(value, binding) {
+  if (binding.maxOperationMicrodollars !== undefined && (!Number.isSafeInteger(value?.cost_microdollars) || value.cost_microdollars < 0 ||
+      value.cost_microdollars > binding.maxOperationMicrodollars)) throw new Error('Cronly operation charge was not confirmed within the reviewed limit.');
+  return value;
 }
 
 function parseUtc(at) {
@@ -107,7 +114,7 @@ export function createCronlyAdapter(config, options) {
     },
     async schedule(input, { signal }) {
       const { operationId, body, expected } = scheduleRequest(input, binding);
-      const created = verifyOnce(await request(oncePath, { method: 'POST', body, idempotencyKey: operationId, signal }), binding, expected);
+      const created = verifyOnce(verifyCost(await request(oncePath, { method: 'POST', body, idempotencyKey: operationId, signal }), binding), binding, expected);
       // Read back independently; a matching POST echo alone is not our persisted receipt.
       const stored = verifyOnce(await request(`${oncePath}/${created.onceId}`, { signal }), binding, { ...expected, onceId: created.onceId });
       return Object.freeze({ outcome: stored.state, ...stored });
@@ -143,7 +150,7 @@ export function createCronlyAdapter(config, options) {
       if (!['scheduled', 'cancelled'].includes(current.once.state)) throw new Error('Cronly cancellation is not confirmed; dispatch may have started.');
       const expected = { onceId, definitionHash: current.once.definition_hash, atMs: current.once.at,
         executionLimitMicrodollars: current.once.execution_limit_microdollars };
-      const cancelled = verifyOnce(await request(`${oncePath}/${onceId}`, { method: 'DELETE', signal }), binding, expected);
+      const cancelled = verifyOnce(verifyCost(await request(`${oncePath}/${onceId}`, { method: 'DELETE', signal }), binding), binding, expected);
       const stored = verifyOnce(await request(`${oncePath}/${onceId}`, { signal }), binding, expected);
       if (cancelled.state !== 'cancelled' || stored.state !== 'cancelled') throw new Error('Cronly cancellation is not confirmed');
       return Object.freeze({ outcome: 'cancelled', ...stored });

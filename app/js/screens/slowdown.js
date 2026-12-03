@@ -57,6 +57,7 @@ export async function slowDownScreen() {
     h('div', { class: 'actions' },
       link('I may have already paid or shared something: get help now', '#/response', 'primary', 'slow-down-response'),
       restart, end,
+      link('Set up a separate practice reminder', '#/reminders', '', 'slow-down-reminders'),
       link('Back to the start', '#/', 'quiet')));
 
   if (shown) {

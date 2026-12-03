@@ -3,9 +3,10 @@
 The app now offers explicit, tab-only SubEtha setup for each saved pair. See
 [online alert setup](online-alert-setup.md) for the token, private-topic, practice and stop
 contracts. No token or production account is configured by this repository. Opening a page
-sends nothing. Cronly remains a dormant adapter with no supported reminder setup; the app's
-CSP permits only its own origin and SubEtha. Local integration maps canonical service URLs to
-isolated Workers with invented credentials.
+sends nothing. Cronly practice reminders have separate setup and consent; see
+[reminders](reminders.md). The browser flow uses the pinned DBA signing frame rather than
+app-held Cronly tokens. Local integration maps canonical service URLs to isolated Workers
+with invented credentials.
 
 ## HTTP boundary
 
@@ -88,7 +89,10 @@ Only the encrypted `subetha_message` input can become its body. Scheduling and c
 quotes must include a fee of at most one cent. Later status/cancellation reads can be pinned
 to the original definition, price and execution time. The DBA frame now supports Cronly;
 requested permissions cover account summary and read/run on that exact job/action, with no
-definition changes, account session or secret access. No setup UI is enabled by this boundary.
+definition changes, account session or secret access. The separate reminder screen joins
+this boundary to durable intents, explicit price review, scheduling, status recovery and
+cancellation. The inspected job/action fingerprint must match the dry-run quote before
+scheduling; the service checks it again when scheduling and at execution.
 
 ## Private subscription checks
 

@@ -19,8 +19,10 @@ import { alertsScreen } from './screens/alerts.js';
 import { practiceScreen } from './screens/practice.js';
 import { presenceSetupScreen } from './screens/presence.js';
 import { slowDownScreen } from './screens/slowdown.js';
+import { remindersScreen } from './screens/reminders.js';
 
 const routes = [
+  [/^#\/reminders$/, () => remindersScreen()],
   [/^#\/practice-publish$/, () => practiceScreen()],
   [/^#\/p\/([0-9a-f]{32})\/presence-setup$/, m => presenceSetupScreen(m[1])],
   [/^#\/slow-down$/, () => slowDownScreen()],

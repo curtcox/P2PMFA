@@ -26,7 +26,7 @@ export async function disclosuresScreen() {
   const history = h('div', { testid: 'sharing-history', 'aria-live': 'polite' });
   const updateStatus = (state) => {
     status.textContent = state.saved
-      ? (state.stopped ? 'App sharing is off. Local checks and notes still work.' : 'Online alert requests are allowed. A token and verified route are also needed. Local checks and notes still work.')
+      ? (state.stopped ? 'App sharing is off. Local checks and notes still work.' : 'Agreed provider requests are allowed. Each feature also needs its own connection and setup. Local checks and notes still work.')
       : 'Sharing is stopped in this tab. The stop setting could not be saved. Close other app tabs too.';
     for (const badge of document.querySelectorAll('[data-sharing-feature]')) {
       const mode = sharing.mode(badge.dataset.sharingFeature, state);
@@ -59,7 +59,7 @@ export async function disclosuresScreen() {
   }, 'quiet', 'sharing-clear-history');
   active = mount('What this app sends', back(), h('h1', {}, 'What this app sends'),
     h('p', { class: 'disclosure' }, 'Pairing and code checks stay on this device. Online alerts need your separate consent.'),
-    h('p', {}, 'Local checks work offline. Optional SubEtha alerts require setup with each paired person. Signed side-channel checks need signing-key setup together. Service reminders are not available here.'),
+    h('p', {}, 'Local checks work offline. Optional SubEtha alerts require setup with each paired person. Signed side-channel checks need signing-key setup together. Separate Cronly practice reminders require their own consent, dedicated job and DBA sign-in.'),
     h('p', {}, 'Online alerts and signed identity checks use your SubEtha account only after you agree. Pair keys and readable messages stay on your devices.'),
     status, stop,
     note('Stopping app sharing cannot recall data already sent or stop files you share yourself. It does not remove a wait or approval set up with another service. App files can still load and update.'),

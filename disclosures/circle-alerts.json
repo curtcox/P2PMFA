@@ -33,12 +33,6 @@
       "why": "Explicitly consented account/private-topic checks, encrypted alert publishing and bounded receipt/inbox reads."
     },
     {
-      "file": "app/js/providers/http.js",
-      "api": "fetch",
-      "target": "cronly.org",
-      "why": "Dormant Cronly adapter only; this setup supplies no Cronly token or online reminder controls."
-    },
-    {
       "file": "app/index.html",
       "api": "<iframe src>",
       "target": "devicebasedauth.org",
