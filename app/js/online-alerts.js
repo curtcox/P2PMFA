@@ -1,7 +1,7 @@
 /** Explicit, tab-only signing sessions. Background receiving is separate; no credentials are saved here. */
 import { getPair } from './store.js';
 import { fromHex } from './core/bytes.js';
-import { openDbaFrame, subethaDeviceGrants } from './providers/dba-frame.js';
+import { openDbaFrame, subethaDeviceGrants, verifiesSubethaConnection } from './providers/dba-frame.js';
 import { pushTransaction } from './push-inbox.js';
 import { createProviderHttp } from './providers/http.js';
 import { sharing } from './sharing.js';
@@ -60,7 +60,8 @@ export async function connectAlertProvider(pairId, config, token, { revision, si
     const grants = subethaDeviceGrants([...new Set(receiving ? [...ownInboxes, binding.topic] : [binding.topic])], { receive: receiving && !foregroundOnly, readOnly: binding.purpose === 'receive', monthlyDollars });
     if (!receiving && ownInboxes.length) grants.push(...subethaDeviceGrants(ownInboxes, { receive: true, monthlyDollars }));
     frame = await sharing.run('circle-alerts', ({ signal: consentSignal }) => openDbaFrame(dbaContainer, grants,
-      { signal: AbortSignal.any([combined, consentSignal]) }));
+      { signal: AbortSignal.any([combined, consentSignal]),
+        ...(foregroundOnly ? { validateConnection: connection => verifiesSubethaConnection(connection, grants) } : {}) }));
     return { signedTransport: (url, init) => frame.request(url, init) };
   })() : { authorize: async ({ provider }) => {
     combined.throwIfAborted();

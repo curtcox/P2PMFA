@@ -12,6 +12,17 @@ export function subethaDeviceGrants(topics, { receive = false, readOnly = false,
     resources: [...new Set(topics)], limits: { spend_usd_per_month: monthlyDollars } }];
 }
 
+/** Foreground reconnects must not accept wider audiences, actions, routes or budgets. */
+export function verifiesSubethaConnection(connection, requested) {
+  if (JSON.stringify(connection?.audiences) !== '["subetha.us"]' || !Array.isArray(connection.grants) || connection.grants.length !== requested.length) return false;
+  return requested.every((grant, index) => {
+    const received = connection.grants[index], limit = received?.limits?.spend_usd_per_month;
+    return JSON.stringify(received?.actions) === JSON.stringify(grant.actions) &&
+      JSON.stringify(received?.resources) === JSON.stringify(grant.resources) &&
+      Number.isFinite(limit) && limit >= 0 && limit <= grant.limits.spend_usd_per_month;
+  });
+}
+
 /** Testable port boundary. No window messages after the exact-origin handshake. */
 export function createDbaPort(port, { embedder, audience = 'subetha.us', validateConnection = () => true,
   requestTimeout = 10000, onShow = () => {}, onHide = () => {}, onClose = () => {} }) {

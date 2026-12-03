@@ -22,8 +22,10 @@ import { slowDownScreen } from './screens/slowdown.js';
 import { remindersScreen } from './screens/reminders.js';
 import { callbackScreen } from './screens/callback.js';
 import { inboxScreen } from './screens/inbox.js';
+import { receiveScreen } from './screens/receive.js';
 
 const routes = [
+  [/^#\/p\/([0-9a-f]{32})\/receive$/, m => receiveScreen(m[1])],
   [/^#\/inbox$/, () => inboxScreen()],
   [/^#\/p\/([0-9a-f]{32})\/inbox$/, m => inboxScreen(m[1])],
   [/^#\/p\/([0-9a-f]{32})\/callback$/, m => callbackScreen(m[1])],

@@ -79,6 +79,10 @@ checks; this is not permanent account-wide service protection.
 
 ## Token, stop and recovery behavior
 
+Verified receiving routes can also use [the short receiving page](receiving.md), linked from
+the paired person's page and saved inbox. It separates consent, connection and a one-time
+inbox check, then points to the local inbox for explicit reading. Background setup stays here.
+
 Real callback requests share one durable intent on a route during its ten-minute lifetime.
 Repeated taps or concurrent tabs cannot publish that callback twice. A confirmed live request
 returns its saved receipt; uncertainty requires a separate read-only check, including after

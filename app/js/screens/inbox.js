@@ -78,8 +78,9 @@ export async function inboxScreen(pairId = null) {
   active = mount('Saved alerts', back(pairId ? `#/p/${pairId}` : '#/'), h('h1', {}, selected ? `Saved alerts from ${selected.name}` : 'Saved alerts'),
     note('Open an alert to read it. Read marks and dismissal stay on this device. They do not tell anyone you saw an alert or reached a person.'),
     status, count, items, refreshButton,
-    pairId ? link('Connect my account to check for new alerts', `#/p/${pairId}/alerts`, '', 'inbox-connect')
-      : note('To check a provider for new alerts, open a paired person’s full alert setup and connect there. This saved list makes no provider requests.'),
+    pairId ? link('Connect my account to check for new alerts', `#/p/${pairId}/receive`, '', 'inbox-connect')
+      : note('To check a provider for new alerts, open that person’s saved inbox and choose Connect my account. This saved list makes no provider requests.'),
+    ...(!pairId ? pairs.map(pair => link(`Check for new alerts from ${pair.name}`, `#/p/${pair.id}/receive`)) : []),
     link('Slow down', '#/slow-down'));
   if (!active) return;
   const expiryTimer = setInterval(render, 250);

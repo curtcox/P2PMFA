@@ -61,6 +61,7 @@ export const DISCLOSURES = [
       "app/js/screens/alerts.js",
       "app/js/screens/callback.js",
       "app/js/screens/inbox.js",
+      "app/js/screens/receive.js",
       "app/index.html"
     ],
     "summary": "Online alerts and signed identity checks use your SubEtha account only after you agree. Pair keys and readable messages stay on your devices.",

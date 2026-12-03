@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createDbaPort, subethaDeviceGrants } from '../../app/js/providers/dba-frame.js';
+import { createDbaPort, subethaDeviceGrants, verifiesSubethaConnection } from '../../app/js/providers/dba-frame.js';
 import { createProviderHttp } from '../../app/js/providers/http.js';
 import { providerFixture, signal } from './provider-helpers.js';
 
@@ -17,6 +17,21 @@ function fixture() {
 }
 
 describe('DBA frame boundary', () => {
+  it('refuses widened foreground reconnect grants and missing or increased spending caps', () => {
+    const requested = subethaDeviceGrants(['@person/inbox'], { readOnly: true, monthlyDollars: 0.10 });
+    const approved = { audiences: ['subetha.us'], grants: requested.map(({ audience: _a, ...g }) => structuredClone(g)) };
+    expect(verifiesSubethaConnection(approved, requested)).toBe(true);
+    for (const change of [
+      value => { value.audiences.push('cronly.org'); }, value => { value.grants.push(structuredClone(value.grants[0])); },
+      value => { value.grants[0].actions.push('subetha:publish'); }, value => { value.grants[0].actions.push('subetha:notify'); },
+      value => { value.grants[0].resources = ['*']; }, value => { value.grants[0].limits.spend_usd_per_month = 0.11; },
+      value => { delete value.grants[0].limits; }, value => { value.grants[0].limits.spend_usd_per_month = -1; },
+    ]) {
+      const value = structuredClone(approved); change(value); expect(verifiesSubethaConnection(value, requested)).toBe(false);
+    }
+    approved.grants[0].limits.spend_usd_per_month = 0.01;
+    expect(verifiesSubethaConnection(approved, requested)).toBe(true);
+  });
   it('asks for exact topics, limited actions and a bounded budget; no session/admin permission', () => {
     expect(subethaDeviceGrants(['@person/inbox'], { receive: true })).toEqual([{ audience: 'subetha.us',
       actions: ['subetha:subscribe', 'subetha:notify'], resources: ['@person/inbox'], limits: { spend_usd_per_month: 1 } }]);

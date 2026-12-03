@@ -38,7 +38,7 @@ Reopening the page requires another explicit Open action. No plaintext is saved 
 
 Only messages already committed to this device appear here. An empty list does not prove
 nobody sent an alert. To check for new messages, use **Connect my account to check for new
-alerts** on a person's inbox and explicitly reconnect in full alert setup. Browser background
+alerts** on a person's inbox and explicitly reconnect on the [short receiving page](receiving.md). Browser background
 delivery remains separately enabled and subject to network, device and provider limitations.
 
 ## Validation and remaining work

@@ -122,6 +122,9 @@ limited to that topic and ten cents per month per permission group. Receiving re
 subscribe permission only, without publishing or notification-management permission; background
 setup remains separate. A replaced device approval can still invalidate earlier background
 registrations, which the existing review marks locally for attention.
+Foreground connections also validate the approved audience, action/resource lists and budget
+against the exact request before making a provider request. Wider or missing scopes/caps fail
+closed, even if the signing frame reports a successful connection.
 
 `providers/dba-frame.js` implements the pinned v1.2 MessagePort client. The inert iframe
 template is activated only by a future explicit sign-in action, after consent. Exact origin,
