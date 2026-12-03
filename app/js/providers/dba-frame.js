@@ -15,7 +15,7 @@ export function subethaDeviceGrants(topics, { receive = false, readOnly = false,
 /** Testable port boundary. No window messages after the exact-origin handshake. */
 export function createDbaPort(port, { embedder, audience = 'subetha.us', validateConnection = () => true,
   requestTimeout = 10000, onShow = () => {}, onHide = () => {}, onClose = () => {} }) {
-  if (!['subetha.us', 'hashbin.org'].includes(audience) || requestTimeout < 10000 || requestTimeout > 310000) throw fail();
+  if (!['subetha.us', 'hashbin.org', 'cronly.org'].includes(audience) || requestTimeout < 10000 || requestTimeout > 310000) throw fail();
   const requests = new Map();
   let closed = false, ready = false, control = null;
   const post = value => { if (closed) throw fail(); port.postMessage(value); };

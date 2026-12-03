@@ -81,6 +81,15 @@ limit, and show `state === 'cancelled'` before reporting success. An unverifiabl
 record prevents a cancellation request.
 Scheduling or cancelling a Cronly reminder never starts, extends or cancels a DBA wait.
 
+`providers/cronly-setup.js` adds a read-only review boundary for a dedicated job/action with
+the same name. It requires a one-shot-only job, no retries, at most a one-cent monthly job
+budget, and a fixed non-redirecting JSON POST to SubEtha using the job's DBA credential.
+Only the encrypted `subetha_message` input can become its body. Scheduling and cancellation
+quotes must include a fee of at most one cent. Later status/cancellation reads can be pinned
+to the original definition, price and execution time. The DBA frame now supports Cronly;
+requested permissions cover account summary and read/run on that exact job/action, with no
+definition changes, account session or secret access. No setup UI is enabled by this boundary.
+
 ## Private subscription checks
 
 `providers/subetha-setup.js` reads the authenticated owner identity and authoritative topic

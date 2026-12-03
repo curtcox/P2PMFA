@@ -33,7 +33,8 @@ function cleanInput(input) {
   if (input === undefined) return {};
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Invalid Cronly input');
   const serialized = JSON.stringify(input);
-  if (typeof serialized !== 'string' || utf8(serialized).length > 512) throw new Error('Invalid Cronly input');
+  const limit = Object.keys(input).join(',') === 'subetha_message' && typeof input.subetha_message === 'string' ? 2048 : 512;
+  if (typeof serialized !== 'string' || utf8(serialized).length > limit) throw new Error('Invalid Cronly input');
   return JSON.parse(serialized);
 }
 
@@ -126,19 +127,20 @@ export function createCronlyAdapter(config, options) {
       const stored = verifyOnce(valueStored, binding, { ...expected, onceId: found.onceId });
       return Object.freeze({ outcome: stored.state, ...stored });
     },
-    async status(onceId, { signal }) {
+    async status(onceId, { signal, expected = {} }) {
       validId(onceId);
       const value = await request(`${oncePath}/${onceId}`, { signal, allowNotFound: true });
       // Absence from a status read never proves an earlier attempt did not run.
       if (value === null) return Object.freeze({ outcome: 'unknown', onceId });
-      return Object.freeze({ outcome: 'found', ...verifyOnce(value, binding, { onceId }) });
+      return Object.freeze({ outcome: 'found', ...verifyOnce(value, binding, { ...expected, onceId }) });
     },
-    async cancel(onceId, { signal }) {
+    async cancel(onceId, { signal, expected: original = {} }) {
       validId(onceId);
       // Pin the existing immutable receipt before requesting a change. A DELETE echo
       // and readback must describe the same reminder, not merely a cancelled id.
       const current = await request(`${oncePath}/${onceId}`, { signal });
-      verifyOnce(current, binding, { onceId });
+      verifyOnce(current, binding, { ...original, onceId });
+      if (!['scheduled', 'cancelled'].includes(current.once.state)) throw new Error('Cronly cancellation is not confirmed; dispatch may have started.');
       const expected = { onceId, definitionHash: current.once.definition_hash, atMs: current.once.at,
         executionLimitMicrodollars: current.once.execution_limit_microdollars };
       const cancelled = verifyOnce(await request(`${oncePath}/${onceId}`, { method: 'DELETE', signal }), binding, expected);

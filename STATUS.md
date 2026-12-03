@@ -20,6 +20,7 @@ with it, this file wins.
   stop-revision guards and atomic invalidation on pair deletion/key refresh. Disabled SubEtha
   dispatch, explicit own-account setup and encrypted practice verification are built.
   DBA device sign-in and opt-in browser background alerts are built; real-device and production acceptance remain. No text/call escalation is enabled.
+  Read-only Cronly reminder setup review and scoped DBA permissions are built; reminder UI integration is next.
   CI deploys are off until a token is added (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).
