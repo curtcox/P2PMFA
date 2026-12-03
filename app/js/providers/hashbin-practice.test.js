@@ -1,17 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { createHashbinPractice, newPracticeIntent, practiceApproval, practiceGrants, verifiesPracticeApproval, PRACTICE_UPLOAD } from './hashbin-practice.js';
+import { createHashbinPractice, newPracticeIntent, practiceApproval, practiceGrants, verifiesPracticeApproval, practiceUpload } from './hashbin-practice.js';
 
-const gate = 'gate_0123456789ABCDEF';
+const gate = 'gate_0123456789ABCDEF', cid = 'A'.repeat(94);
 const controls = { run: (_feature, work) => work({ signal: new AbortController().signal }) };
 const signal = new AbortController().signal;
-const connected = () => ({ audiences: ['hashbin.org'], grants: practiceApproval(gate) });
+const connected = () => ({ audiences: ['hashbin.org'], grants: practiceApproval(gate, cid) });
 
 describe('HashBin practice boundary', () => {
   it('refuses missing gates, owner alternatives, reused approvals, excess scope/budget and short waits', () => {
-    expect(practiceGrants()[0]).not.toHaveProperty('require'); // Person adds constraints at DBA.
-    expect(verifiesPracticeApproval(connected(), gate)).toBe(true);
+    expect(practiceGrants(cid)[0]).not.toHaveProperty('require'); // Person adds constraints at DBA.
+    expect(verifiesPracticeApproval(connected(), gate, cid)).toBe(true);
     const changes = [
       m => delete m.grants[0].require,
+      m => delete m.grants[0].resources,
+      m => { m.grants[0].resources = ['*']; },
+      m => { m.grants[0].resources = ['B'.repeat(94)]; },
+      m => m.grants[0].resources.push('B'.repeat(94)),
       m => m.grants[0].require.gates[0].any.push('owner'),
       m => { m.grants[0].require.gates[0].any = ['gate_OTHER123456']; },
       m => { m.grants[0].require.gates_reuse_s = 30; },
@@ -23,7 +27,7 @@ describe('HashBin practice boundary', () => {
       m => delete m.grants[0].limits.uses,
       m => m.audiences.push('subetha.us'),
     ];
-    for (const change of changes) { const value = connected(); change(value); expect(verifiesPracticeApproval(value, gate)).toBe(false); }
+    for (const change of changes) { const value = connected(); change(value); expect(verifiesPracticeApproval(value, gate, cid)).toBe(false); }
   });
 
   it('checks exact bytes independently and reconciles a lost successful reply with reads only', async () => {
@@ -31,7 +35,7 @@ describe('HashBin practice boundary', () => {
     const requests = [];
     const request = async (url, options) => {
       requests.push({ url, options });
-      expect(url).toBe(PRACTICE_UPLOAD); expect(options.body).toBe(intent.body);
+      expect(url).toBe(practiceUpload(intent.cid)); expect(options.body).toBe(intent.body);
       expect(new Headers(options.headers).has('Authorization')).toBe(false);
       throw new Error('lost reply');
     };

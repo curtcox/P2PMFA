@@ -137,9 +137,10 @@ The upload checkpoint covers HashBin's scoped DBA credential path under an opera
 audience policy. It does not bind every authentication method of the publishing account to
 that circle. Account sessions, native API keys, `hashbin:session`, OAuth, unlinking and account
 recovery still need a per-account service-binding design and bypass acceptance. Do not offer
-the checkpoint's credential restrictions as non-waivable account protection. It also does not
-bind an approval to a digest of uploaded bytes or reconcile a lost successful upload reply;
-those are requirements for a future app publishing flow, not guarantees of this test.
+the checkpoint's credential restrictions as non-waivable account protection. The original legacy-upload scenario does not bind the body digest or reconcile a lost
+successful upload reply. The separate app practice scenario below now uses a CID-bound
+endpoint and a single-CID grant with read-only receipt recovery. Neither supplies account-wide
+protection or a service-side idempotent paid-operation ledger.
 The companion reminder scenario still queries DBA authorization directly.
 Likewise, an inbox read is not an approval, a human acknowledgement,
 push delivery, SMS delivery or the plan's staged-call exit test. Do not mark Phase 2 complete
@@ -149,9 +150,11 @@ owner-run two-minute call exercise remain pending.
 
 The joined app practice adapter now has a separate real-service checkpoint; see
 [practice publishing](practice-publishing.md). It adds exact invented bytes, a one-use grant
-with a per-grant minimum wait, matching upload receipt, independent raw-byte verification,
+with a per-grant minimum wait and a single exact CID resource, matching upload receipt, independent raw-byte verification,
 a separate deliberately lost successful reply and read-only hash/byte recovery. A subsequent
 download is rate limited and remains unconfirmed without a repeated upload or charge.
-The HashBin pin includes its verifier compatibility branch. The scoped DBA/SubEtha
+The HashBin pin includes its verifier compatibility branch and the new CID-bound raw-upload
+endpoint. The app practice’s helper invitations must name its exact CID. The same credential
+is refused on another CID and on the legacy upload route before any publishing effect. The scoped DBA/SubEtha
 check also transports and verifies the larger independently signed A4 envelope. Earlier
 limits above still apply to the original reminder scenario and to account-wide protection.

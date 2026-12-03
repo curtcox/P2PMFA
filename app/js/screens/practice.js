@@ -10,7 +10,7 @@ import { back, button, h, mount, note, onLeave } from '../ui.js';
 export async function practiceScreen() {
   const revision = sharing.state().revision, controller = new AbortController(), approvalController = new AbortController();
   const signal = controller.signal;
-  let active = false, busy = false, frame = null, connectedGate = null, intent = null, connecting = false;
+  let active = false, busy = false, frame = null, connectedGate = null, connectedCid = null, intent = null, connecting = false;
   const gate = h('input', { type: 'text', autocomplete: 'off', spellcheck: false, testid: 'practice-gate' });
   const consent = h('input', { type: 'checkbox', testid: 'practice-consent' });
   const circle = h('input', { type: 'checkbox', testid: 'practice-circle' });
@@ -45,31 +45,31 @@ export async function practiceScreen() {
     }, '', testid);
   }
   const prepare = action('Prepare invented practice bytes', async () => {
-    practiceApproval(gate.value.trim());
     intent = await preparePractice(gate.value.trim(), revision);
-    if (active) { bytes.textContent = intent.body; example.value = JSON.stringify(practiceApproval(intent.gate), null, 2); status.textContent = 'Prepared locally. Review these exact public bytes.'; }
+    if (active) { bytes.textContent = intent.body; example.value = JSON.stringify(practiceApproval(intent.gate, intent.cid), null, 2); status.textContent = 'Prepared locally. Review these exact public bytes.'; }
   }, 'practice-prepare');
   const connect = action('Sign in with DBA for this practice', async () => {
     agree();
     const chosen = gate.value.trim();
     if (!circle.checked || !intent || intent.gate !== chosen) throw new Error('Check the active circle in DBA, then prepare this practice first.');
+    const prepared = { ...intent };
     // The pinned frame stores one credential per app origin. A new audience can replace it.
     await stopBackgroundAlerts(); disconnectAllAlertProviders();
-    frame?.disconnect(); frame = null; connectedGate = null; connecting = true;
+    frame?.disconnect(); frame = null; connectedGate = null; connectedCid = null; connecting = true;
     document.body.append(frameBox);
     try {
-      const client = await sharing.run('practice-publish', ({ signal: consentSignal }) => openDbaFrame(frameBox, practiceGrants(), {
+      const client = await sharing.run('practice-publish', ({ signal: consentSignal }) => openDbaFrame(frameBox, practiceGrants(prepared.cid), {
         signal: AbortSignal.any([approvalController.signal, consentSignal]), audience: 'hashbin.org', requestTimeout: 310000,
-        validateConnection: value => verifiesPracticeApproval(value, chosen),
+        validateConnection: value => verifiesPracticeApproval(value, chosen, prepared.cid),
       }));
-      if (!active || signal.aborted) { client.disconnect(); return; }
-      frame = client; connectedGate = chosen;
-      status.textContent = 'DBA permission checked: only content writing, one use, one-cent monthly cap, chosen gate and at least fifteen seconds. Review and publish the practice.';
+      if (!active || signal.aborted || intent?.id !== prepared.id || gate.value.trim() !== chosen) { client.disconnect(); return; }
+      frame = client; connectedGate = chosen; connectedCid = prepared.cid;
+      status.textContent = 'DBA permission checked: only these exact practice bytes, one use, one-cent monthly cap, chosen gate and at least fifteen seconds. Review and publish the practice.';
     } finally { connecting = false; if (!active) { approvalController.abort(); frameBox.remove(); } }
   }, 'practice-connect');
   const publish = action('Publish these PRACTICE bytes with DBA approvals and wait', async () => {
     agree();
-    if (!frame || connectedGate !== gate.value.trim() || !intent) throw new Error('Sign in for this prepared practice first.');
+    if (!frame || connectedGate !== gate.value.trim() || !intent || connectedCid !== intent.cid) throw new Error('Sign in for this prepared practice first.');
     const claimed = await claimPractice(intent.id, connectedGate, revision);
     status.textContent = 'Waiting for DBA. Helpers answer in their own DBA dashboard. A signed identity reply does not approve this publish. Leaving may leave the outcome unconfirmed.';
     const result = await adapter().publish(claimed, { signal });
@@ -97,7 +97,7 @@ export async function practiceScreen() {
     note('Only one publish is allowed by this device permission. Revoke the app device in DBA before setting up a later practice. App stops disconnect this page; they cannot recall public bytes or remove a service wait. A lost reply is checked by reading the saved hash, never by uploading again.'));
   if (!active) return;
   void refresh().catch(() => {});
-  gate.addEventListener('input', () => { frame?.disconnect(); frame = null; connectedGate = null; intent = null; example.value = ''; bytes.textContent = ''; circle.checked = false; });
+  gate.addEventListener('input', () => { frame?.disconnect(); frame = null; connectedGate = null; connectedCid = null; intent = null; example.value = ''; bytes.textContent = ''; circle.checked = false; });
   const unsubscribe = sharing.subscribe(state => {
     if (state.stopped || state.revision !== revision) { frame?.disconnect(); frame = null; approvalController.abort(); if (active) status.textContent = 'Sharing is stopped. Reopen this page to agree again and check any unconfirmed practice.'; }
   });

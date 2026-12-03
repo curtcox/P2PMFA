@@ -3,19 +3,26 @@ import { toBase64Url, utf8 } from '../core/bytes.js';
 import { boundedBytes, boundedText } from './http.js';
 import { sharing } from '../sharing.js';
 
-export const PRACTICE_UPLOAD = 'https://hashbin.org/api/content?retention_months=1&max_cost_cents=1';
-export const practiceGrants = () => [{ audience: 'hashbin.org', actions: ['hashbin:content:write'],
-  limits: { spend_usd_per_month: 0.01, uses: { count: 1, per: 'total' } } }];
+const validCid = cid => typeof cid === 'string' && /^[A-Za-z0-9_-]{94}$/.test(cid);
+export function practiceUpload(cid) {
+  if (!validCid(cid)) throw new Error('Prepare the exact practice bytes first.');
+  return `https://hashbin.org/api/content/${cid}/upload?retention_months=1&max_cost_cents=1`;
+}
+export function practiceGrants(cid) {
+  practiceUpload(cid);
+  return [{ audience: 'hashbin.org', actions: ['hashbin:content:write'], resources: [cid],
+    limits: { spend_usd_per_month: 0.01, uses: { count: 1, per: 'total' } } }];
+}
 const validGate = gate => typeof gate === 'string' && /^gate_[A-Za-z0-9]{8,64}$/.test(gate);
-export function practiceApproval(gate) {
+export function practiceApproval(gate, cid) {
   if (!validGate(gate)) throw new Error('Enter the circle gate ID from your DBA dashboard.');
-  const { audience: _audience, ...grant } = practiceGrants()[0];
+  const { audience: _audience, ...grant } = practiceGrants(cid)[0];
   return [{ ...grant, require: { gates: [{ any: [gate], timeout_s: 240, min_wait_s: 15, on_timeout: 'deny' }], gates_reuse_s: 0 } }];
 }
-export function verifiesPracticeApproval(connection, gate) {
-  if (!validGate(gate) || JSON.stringify(connection.audiences) !== '["hashbin.org"]' || connection.grants?.length !== 1) return false;
+export function verifiesPracticeApproval(connection, gate, cid) {
+  if (!validGate(gate) || !validCid(cid) || JSON.stringify(connection.audiences) !== '["hashbin.org"]' || connection.grants?.length !== 1) return false;
   const g = connection.grants[0], cap = g.limits?.spend_usd_per_month, entries = g.require?.gates;
-  return JSON.stringify(g.actions) === '["hashbin:content:write"]' && !g.resources &&
+  return JSON.stringify(g.actions) === '["hashbin:content:write"]' && JSON.stringify(g.resources) === JSON.stringify([cid]) &&
     Number.isFinite(cap) && cap >= 0 && cap <= 0.01 && g.limits?.uses?.count === 1 && g.limits.uses.per === 'total' &&
     !g.require?.step_up && (g.require?.gates_reuse_s === undefined || g.require.gates_reuse_s === 0) && entries?.length === 1 &&
     JSON.stringify(entries[0].any) === JSON.stringify([gate]) && entries[0].on_timeout === 'deny' &&
@@ -30,7 +37,7 @@ export async function practiceCid(body) {
   return toBase64Url(size) + toBase64Url(new Uint8Array(await crypto.subtle.digest('SHA-512', bytes)));
 }
 export async function newPracticeIntent(gate, revision) {
-  practiceApproval(gate);
+  if (!validGate(gate)) throw new Error('Enter the circle gate ID from your DBA dashboard.');
   const id = crypto.randomUUID();
   const body = `P2PMFA PRACTICE ONLY\nInvented approval and wait exercise. No private notes, money transfer or request for help.\nPractice ID: ${id}\n`;
   return { id, gate, revision, body, cid: await practiceCid(body), created: Date.now(), state: 'prepared' };
@@ -87,9 +94,10 @@ export function createHashbinPractice({ request, publicTransport = (url, options
       intent = { ...intent }; // Validate and dispatch the same immutable primitive fields.
       await requireIntent(intent);
       return run(signal, async combined => {
-        const response = await request(PRACTICE_UPLOAD, { method: 'POST', headers: { 'Content-Type': 'text/plain', Accept: 'application/json' }, body: intent.body,
+        const upload = practiceUpload(intent.cid);
+        const response = await request(upload, { method: 'POST', headers: { 'Content-Type': 'text/plain', Accept: 'application/json' }, body: intent.body,
           signal: combined, redirect: 'error', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
-        if (response.status !== 201 || response.redirected || response.url && response.url !== PRACTICE_UPLOAD) { await response.body?.cancel(); throw new Error('Practice publishing was not confirmed. Check saved bytes; do not publish again.'); }
+        if (response.status !== 201 || response.redirected || response.url && response.url !== upload) { await response.body?.cancel(); throw new Error('Practice publishing was not confirmed. Check saved bytes; do not publish again.'); }
         const receipt = await jsonReply(response, combined);
         if (receipt.cid !== intent.cid || receipt.size_bytes !== utf8(intent.body).length || !Number.isSafeInteger(receipt.cost_cents) || receipt.cost_cents < 0 || receipt.cost_cents > 1) throw new Error('Practice receipt did not match');
         const stored = await verify(intent, combined);

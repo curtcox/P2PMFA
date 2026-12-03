@@ -23,11 +23,11 @@ export async function verifyProtectedService(sites, dbaDir) {
 
   const { generateKeyPair, exportPublicJwk, signJws, createProof } = await import(pathToFileURL(`${dbaDir}/packages/verify/src/index.js`).href);
   const action = 'hashbin:content:write';
-  const enroll = async (require, limits) => {
+  const enroll = async (require, limits, resources) => {
     const pair = await generateKeyPair(false), publicJwk = await exportPublicJwk(pair.publicKey);
     const request = await signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, {
       iat: Math.floor(Date.now() / 1000), aud: ['hashbin.org'],
-      grants: [{ actions: [action], ...(require ? { require } : {}), ...(limits ? { limits } : {}) }],
+      grants: [{ actions: [action], ...(require ? { require } : {}), ...(limits ? { limits } : {}), ...(resources ? { resources } : {}) }],
       device: { name: 'Local protected publisher', kind: 'server' },
     }, pair.privateKey);
     const started = await api('dba', '/api/v1/enrollments', { method: 'POST', auth: '', body: { request } });

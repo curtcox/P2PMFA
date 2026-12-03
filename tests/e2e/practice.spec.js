@@ -7,6 +7,8 @@ async function setup(page, context, service) {
     if (m.type === 'connect') {
       service.connections++;
       const { audience: _audience, ...grant } = m.grants[0];
+      if (service.resources === null) delete grant.resources;
+      else if (service.resources !== undefined) grant.resources = service.resources;
       return { audiences: ['hashbin.org'], grants: [{ ...grant, require: { gates: [{ any: service.unsafe ? [gate, 'owner'] : [gate], timeout_s: 240, min_wait_s: 15, on_timeout: 'deny' }], gates_reuse_s: 0 } }] };
     }
     expect(new URL(m.url).origin).toBe('https://hashbin.org');
@@ -14,6 +16,7 @@ async function setup(page, context, service) {
     service.posts++; service.body = m.body;
     // The approved frame is simulated here; the separate four-Worker test verifies real enforcement.
     const cid = await page.evaluate(async body => (await import('/js/providers/hashbin-practice.js')).practiceCid(body), m.body);
+    expect(new URL(m.url).pathname).toBe(`/api/content/${cid}/upload`);
     service.cid = cid;
     if (service.pause) await service.pause();
     if (service.lose) throw new Error('lost successful reply');
@@ -93,4 +96,31 @@ test('practice claims are atomic across tabs and stop suppresses a late successf
   expect((await page.evaluate(async () => (await (await import('/js/practice-storage.js')).listPractices())[0])).state).toBe('unconfirmed');
   expect(service.posts).toBe(1);
   await other.close();
+});
+
+test('practice refuses missing, wildcard and substituted CID permissions and requires reconnecting for new bytes', async ({ page, context }) => {
+  const service = { connections: 0, posts: 0, unsafe: false, lose: false };
+  await setup(page, context, service); await prepare(page);
+  for (const resources of [null, ['*'], ['A'.repeat(94)]]) {
+    service.resources = resources;
+    await page.getByTestId('practice-connect').click();
+    await expect(page.getByTestId('practice-status')).toContainText('not confirmed');
+    expect(service.posts).toBe(0);
+  }
+  service.resources = undefined;
+  await page.getByTestId('practice-connect').click();
+  await expect(page.getByTestId('practice-status')).toContainText('DBA permission checked');
+  const before = JSON.parse(await page.getByTestId('practice-grants').inputValue())[0].resources[0];
+  await page.getByTestId('practice-prepare').click();
+  await expect(page.getByTestId('practice-status')).toContainText('Prepared locally');
+  const after = JSON.parse(await page.getByTestId('practice-grants').inputValue())[0].resources[0];
+  expect(after).not.toBe(before);
+  await page.getByTestId('practice-publish').click();
+  await expect(page.getByTestId('practice-status')).toContainText('Sign in');
+  expect(service.posts).toBe(0);
+  await page.getByTestId('practice-connect').click();
+  await expect(page.getByTestId('practice-status')).toContainText('DBA permission checked');
+  await page.getByTestId('practice-publish').click();
+  await expect(page.getByTestId('practice-ledger')).toContainText('Exact public practice bytes confirmed');
+  expect(service.posts).toBe(1); expect(service.cid).toBe(after);
 });
