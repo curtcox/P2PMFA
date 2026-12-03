@@ -160,6 +160,7 @@ test('DBA keeps credentials outside the app; verified encrypted pushes wake the 
 
 
 test('background quotes enforce the cap and lost registration/removal replies preserve uncertainty', async ({ browser }) => {
+  test.skip(browser.browserType().name() !== 'chromium', 'This browser fixture uses Chromium notification permissions; real WebKit device checks remain.');
   const remote = service(), a = await device(browser, 'a', 'sender', remote), b = await device(browser, 'b', 'receiver', remote);
   try {
     await a.page.getByTestId('alert-token').fill(token); await a.page.getByTestId('alert-connect').click();
