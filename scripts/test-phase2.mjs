@@ -8,9 +8,10 @@ import { verifyPhase2 } from './phase2-scenario.mjs';
 import { verifyProtectedService } from './phase2-protected-service.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const args = process.argv.slice(2);
+const input = process.argv.slice(2), browser = input.includes('--browser');
+const args = input.filter(arg => arg !== '--browser');
 if (args.includes('--help')) {
-  console.log('Usage: npm run test:phase2 -- [--port-base N]\nSibling checkouts: DBA_DIR, HASHBIN_DIR, CRONLY_DIR, SUBETHA_DIR (default: sibling directories).\nInstall their dependencies first; see docs/phase2-integration.md. No production services or accounts.');
+  console.log('Usage: npm run test:phase2 -- [--browser] [--port-base N]\nSibling checkouts: DBA_DIR, HASHBIN_DIR, CRONLY_DIR, SUBETHA_DIR (default: sibling directories).\n--browser also checks two real Chromium app stores; install P2PMFA dependencies and Chromium first.\nInstall sibling dependencies first; see docs/phase2-integration.md. No production services or accounts.');
 } else {
   const base = args.length ? Number(args[1]) : 18870;
   if (args.length && (args.length !== 2 || args[0] !== '--port-base') || !Number.isInteger(base) || base < 1024 || base > 65528) throw new Error('Use --help; port base must be 1024–65528');
@@ -26,7 +27,11 @@ if (args.includes('--help')) {
   try {
     // Configure audience policy before either service's first cached authorization lookup.
     await verifyProtectedService(stack.sites, repos.dba);
-    await verifyPhase2(stack.sites, repos.dba);
+    const browserCheck = browser ? async options => {
+      const { verifySignedBrowsers } = await import('./phase2-browser.mjs');
+      await verifySignedBrowsers(stack.sites, { ...options, ownCleanup: stack.ownCleanup });
+    } : null;
+    await verifyPhase2(stack.sites, repos.dba, { browserCheck });
   }
   finally { await stack.close(); }
 }

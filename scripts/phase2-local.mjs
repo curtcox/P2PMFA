@@ -9,10 +9,12 @@ import { localApi } from './phase2-api.mjs';
 /** Launch only owned process groups; an occupied port never causes another server to stop. */
 export async function startPhase2Stack({ repos, base }) {
   const children = [];
+  const cleanups = new Set();
   const secrets = new Set();
   const state = await mkdtemp(join(tmpdir(), 'p2pmfa-phase2-'));
   let closing;
   const close = () => closing ||= (async () => {
+    await Promise.allSettled([...cleanups].map(cleanup => cleanup()));
     for (const child of children) {
       try { process.kill(-child.pid, 'SIGTERM'); } catch { /* Already exited. */ }
     }
@@ -108,6 +110,6 @@ export async function startPhase2Stack({ repos, base }) {
     if (migrationCode !== 0) throw new Error('SubEtha migrations failed. Check its local dependencies.');
     await start('subetha', sub, 'wrangler.jsonc', 3, { DBA_ISSUER: sites.dba, BASE_URL: sites.subetha, DEV_BOOTSTRAP_SECRET: 'phase2-local-only' });
     console.log('Started four real local Workers with isolated state and no production environment files.');
-    return { sites, close: dispose };
+    return { sites, close: dispose, ownCleanup: cleanup => cleanups.add(cleanup) };
   } catch (error) { await dispose(); throw error; }
 }

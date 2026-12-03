@@ -7,7 +7,7 @@ import { verifyDeviceAlerts } from './phase2-device.mjs';
 import { verifyCronlyAdapter, verifySubethaAdapter } from './phase2-adapters.mjs';
 import { verifyReminderSetup } from './phase2-reminders.mjs';
 
-export async function verifyPhase2(sites, dbaDir) {
+export async function verifyPhase2(sites, dbaDir, { browserCheck = null } = {}) {
   const api = localApi(sites);
   const owner = 'phase2-owner', helpers = ['phase2-bob', 'phase2-carol'];
   for (const account of [owner, ...helpers, 'operator']) await api('dba', '/api/v1/dev/deposit', { method: 'POST', auth: `LocalDev ${account}`, body: { amount_microdollars: 5000000 } });
@@ -115,6 +115,8 @@ export async function verifyPhase2(sites, dbaDir) {
 
   // A fresh request can be vetoed. A previous approval or alert cannot carry it through.
   assert.equal((await ask()).code, 'gate_pending');
+  if (browserCheck) await browserCheck({ api, sender: publisher, receiver: reader,
+    checkProtection: async () => assert.equal((await ask()).code, 'gate_pending', 'Signed identity answers cannot satisfy DBA circle approvals') });
   const nextBob = await until(() => api('dba', '/api/v1/group-invites', { auth: `LocalDev ${helpers[0]}` }), value => value.items.some(item => item.id !== bob.id), 'fresh circle request');
   await answer(helpers[0], nextBob.items.find(item => item.id !== bob.id).id, 'deny');
   assert.equal((await ask()).code, 'gate_denied');

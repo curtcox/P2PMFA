@@ -51,6 +51,8 @@ jobs:
         with:
           version: 10.28.0
       - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm ci
         working-directory: .phase2-services/dba
       - run: npm ci
         working-directory: .phase2-services/hashbin
@@ -60,10 +62,10 @@ jobs:
         working-directory: .phase2-services/subetha
       - run: pnpm build
         working-directory: .phase2-services/subetha
-      - name: Check the actual service APIs, alarms and queue
+      - name: Check actual service APIs and two browser app stores
         env:
           DBA_DIR: ${{ github.workspace }}/.phase2-services/dba
           HASHBIN_DIR: ${{ github.workspace }}/.phase2-services/hashbin
           CRONLY_DIR: ${{ github.workspace }}/.phase2-services/cronly
           SUBETHA_DIR: ${{ github.workspace }}/.phase2-services/subetha
-        run: npm run test:phase2
+        run: npm run test:phase2:browser

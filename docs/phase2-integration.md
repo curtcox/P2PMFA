@@ -5,6 +5,12 @@ disposable prepaid test credit, actual authorization-code/PKCE account links, Du
 alarms and queues. It does not contact production services, send SMS, call anyone, or enable
 network features in the identity app. No production account or provider key is required.
 
+`npm run test:phase2:browser` adds two real Chromium app stores to the same checkpoint. It
+uses visible offline pairing, signing-key comparison, separately consented token setup,
+two-way practice verification and the short signed-check/receiving pages. The accounts are
+linked to local DBA; browser requests use short-lived, topic-limited SubEtha tokens. No
+production request, native notification, text or call is sent.
+
 ## Reproduce
 
 Use clean checkouts at the full commits in `scripts/phase2-revisions.json`. The runner checks
@@ -35,8 +41,17 @@ environment file. It never enters process arguments, printed output or the repos
 other Worker receives an empty file. Denied online decisions spend only disposable operator
 credit; the tests separately check that they do not charge the publishing account.
 
+For the browser variant, also run `npm ci` in P2PMFA and `npx playwright install chromium`
+(`--with-deps` on a Linux host that needs browser libraries). The app uses an additional
+ephemeral loopback port, separate from normal development servers. The runner owns and closes
+that server and Chromium on success, failure or handled interruption. Each browser has its
+own IndexedDB and offline service-worker cache. Canonical `https://subetha.us` requests are
+routed only to the pinned local Worker: response statuses, receipt bodies and ciphertext are
+unchanged; URL routing and local-origin CORS headers are adapted by the test harness. Other
+remote destinations are blocked. This does not test production DNS, TLS or browser CORS.
+
 The separate `Phase 2 local integration` CI workflow installs those exact pinned revisions and
-runs the same command. Updating a pin requires rerunning the scenario. The ordinary app tests
+runs the browser variant. Updating a pin requires rerunning the scenario. The ordinary app tests
 continue to run independently and need no sibling checkouts.
 
 ## What it verifies
@@ -84,6 +99,13 @@ continue to run independently and need no sibling checkouts.
    and a deadline at least 24 hours later. The old roster stays in force. Stopping disclosure
    is immediate without shortening that deadline or removing approval authority. Cancelling
    the weakening preserves the stronger policy.
+8. The browser variant pairs two independent stores offline, compares signing words, and
+   practices each direction through the real private topics. A signed question is explicitly
+   sent, received and answered Yes; a later signed not-me correction warns both local ends.
+   Exact service receipts remain separate from identity answers. Both browsers reload offline
+   with the saved not-me warning and no provider request. Two practice publications, one
+   question and two answers are the only sends. At each signed transition a real pending DBA
+   action still requires its circle approvals. No signed identity answer can approve it.
 
 The timed local inbox read is bounded at two minutes. This is automated API receipt evidence,
 not proof that a person was reached or read an alert. The scenario does not wait a real day
@@ -96,8 +118,10 @@ sign-in, verified subscription binding and optional browser background alerts. I
 stop guard and [durable mailbox layer](alert-mailboxes.md) are joined to those app flows;
 Chromium and unit tests cover their receipt recovery and stop races. Cronly practice reminders
 now have their own consent, scoped DBA setup and durable intent ledger; see
-[reminders](reminders.md). This Node API checkpoint uses disposable consent and
-in-memory replay claims, so it does not replace browser storage or real-device acceptance.
+[reminders](reminders.md). The default Node API checkpoint uses disposable consent and
+in-memory replay claims. The browser variant adds actual app consent, authenticated durable
+inbox/outbox state and offline reload through two separate stores. It still does not replace
+real-device acceptance, a real DBA frame approval in the browser or production contracts.
 
 The reminder uses the draft per-pair S2 encrypted alert format in
 [`spec/circle-alert-v1.md`](../spec/circle-alert-v1.md). Keys and plaintext remain in the test

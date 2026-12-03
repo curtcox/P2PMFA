@@ -47,6 +47,7 @@ Node 22+ and Python 3 with `cryptography`. Run `npm install` first.
 | `npm run check:vendor` | Vendored files match their recorded hashes and node_modules. |
 | `npm run serve` | App on http://localhost:8710, site on http://localhost:8711. |
 | `npm run test:e2e` | Playwright (Chromium and WebKit). Starts `serve` itself. |
+| `npm run test:phase2:browser` | Four pinned local sibling Workers and two Chromium app stores. See `docs/phase2-integration.md`. |
 | `npm run deploy` / `npm run verify:production` | Deploy the three Workers and check them live. See `docs/deploy.md`. |
 
 ## Rules

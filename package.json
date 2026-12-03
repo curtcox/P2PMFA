@@ -25,6 +25,7 @@
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "test:phase2": "node scripts/test-phase2.mjs",
+    "test:phase2:browser": "node scripts/test-phase2.mjs --browser",
     "prepare": "node scripts/install-git-hooks.mjs",
     "deploy": "wrangler deploy -c wrangler.app.toml && wrangler deploy -c wrangler.site.toml && wrangler deploy -c wrangler.redirect.toml",
     "verify:production": "node scripts/verify-production.mjs"

@@ -1,0 +1,87 @@
+/** Two independent durable app stores through actual local service receipts, never production. */
+import assert from 'node:assert/strict';
+import { expect } from '@playwright/test';
+import { pairByText, words } from '../tests/e2e/helpers.js';
+import { openBrowserCheckpoint, verifyBrowserDirection, connectSignedBrowser, receiveSignedBrowser } from './phase2-browser-fixture.mjs';
+
+export async function verifySignedBrowsers(sites, { api, sender, receiver, checkProtection, ownCleanup }) {
+  const harness = await openBrowserCheckpoint(sites, ownCleanup);
+  try {
+    const accounts = [{ ...sender, handle: 'phase2owner' }, { ...receiver, handle: 'phase2bob' }];
+    const topics = accounts.map(account => `@${account.handle}/browser_signed`);
+    const tokens = [];
+    for (let i = 0; i < accounts.length; i++) {
+      await api('subetha', `/v1/topics/${encodeURIComponent(topics[i])}`, { method: 'PUT', auth: `Bearer ${accounts[i].token}`, expected: 201,
+        body: { policy: { public_read: false, allowed_readers: [accounts[1 - i].account_id], allow_transports: ['poll'], retention_s: 600, max_cost_per_message_micros: 10000 } } });
+      const issued = await api('subetha', '/v1/tokens', { method: 'POST', auth: `Bearer ${accounts[i].token}`, expected: 201,
+        body: { scopes: ['topics', `publish:${topics[i]}`, ...topics.map(topic => `subscribe:${topic}`)], daily_cap_usd: 0.05, expires_in_s: 3600 } });
+      tokens.push({ ...accounts[i], token: issued.token });
+    }
+    const a = await harness.device('Pat', tokens[0]), b = await harness.device('Sam', tokens[1]);
+    await pairByText(a.page, b.page);
+    await expect(a.page.getByTestId('pair-title')).toHaveText('Sam');
+    await expect(b.page.getByTestId('pair-title')).toHaveText('Pat');
+    const pairId = new URL(a.page.url()).hash.split('/')[2];
+    assert.equal(new URL(b.page.url()).hash.split('/')[2], pairId);
+    await a.page.getByTestId('go-mine').click(); await b.page.getByTestId('go-check').click();
+    assert.deepEqual(await words(a.page, 'my-words'), await words(b.page, 'expected-words'));
+    // Independent signing keys are exchanged through the visible comparison ceremony.
+    for (const device of [a, b]) {
+      await device.page.goto(`/#/p/${pairId}/presence-setup`);
+      await device.page.getByTestId('presence-start').click();
+      await expect(device.page.getByTestId('presence-own')).not.toHaveValue('');
+    }
+    const offers = await Promise.all([a, b].map(device => device.page.getByTestId('presence-own').inputValue()));
+    for (const [i, device] of [a, b].entries()) {
+      await device.page.getByTestId('presence-peer').fill(offers[1 - i]); await device.page.getByTestId('presence-compare').click();
+      await expect(device.page.getByTestId('presence-words')).toBeVisible();
+    }
+    assert.deepEqual(await words(a.page, 'presence-words'), await words(b.page, 'presence-words'));
+    for (const device of [a, b]) {
+      await device.page.getByTestId('presence-agreed').check(); await device.page.getByTestId('presence-save').click();
+      await expect(device.page.getByTestId('presence-comparison')).toContainText('Signing keys saved');
+      await device.context.setOffline(false);
+    }
+    await verifyBrowserDirection(a, b, pairId, topics[0]);
+    await verifyBrowserDirection(b, a, pairId, topics[1]);
+    assert.equal(harness.publications.length, 2, 'Each route must have one real encrypted practice');
+    const list = device => device.page.getByTestId('presence-list');
+    const opened = harness.requests.length;
+    await a.page.goto(`/#/p/${pairId}/signed-check`); await expect(list(a)).toContainText('There are no signed checks');
+    assert.equal(harness.requests.length, opened, 'Opening the signed-check page must not connect or poll');
+    await connectSignedBrowser(a, pairId);
+    assert.equal(harness.publications.length, 2, 'Connecting must not publish a signed question');
+    await a.page.getByTestId('presence-ask').click();
+    await expect(list(a)).toContainText('Your question: stored by SubEtha');
+    await expect(list(a)).toContainText('Waiting for their signed answer');
+    await expect(a.page.getByTestId('presence-ask')).toBeDisabled();
+    await checkProtection();
+
+    await receiveSignedBrowser(b, pairId); await expect(list(b)).toContainText('PRACTICE. They ask about money');
+    await connectSignedBrowser(b, pairId); await b.page.getByTestId('presence-yes').click();
+    await expect(list(b)).toContainText('Your Yes answer: stored by SubEtha');
+    await receiveSignedBrowser(a, pairId);
+    await expect(list(a)).toContainText('Yes: the paired device signed this answer');
+    await expect(list(a)).toContainText('This does not approve a protected action.');
+    await checkProtection();
+
+    // A later signed correction must warn both local ends and supersede the earlier Yes.
+    await b.page.getByTestId('presence-not-me').click();
+    await expect(list(b)).toContainText('Your not-me answer: stored by SubEtha');
+    await expect(list(b)).toContainText('You chose That was not me.');
+    await receiveSignedBrowser(a, pairId);
+    await expect(list(a)).toContainText('They answered That was not me. Slow down and use another way.');
+    await checkProtection();
+    assert.equal(harness.publications.length, 5, 'Two practices, one question, one Yes and one correction must be the only publications');
+    assert.deepEqual(harness.failures, []);
+    for (const device of [a, b]) {
+      const count = harness.requests.length;
+      await device.context.setOffline(true); await device.page.reload();
+      await expect(list(device)).toContainText('That was not me.');
+      await expect(device.page.getByTestId('presence-yes')).toHaveCount(0);
+      assert.equal(harness.requests.length, count, 'Offline saved answers must not contact a provider');
+      assert(await device.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Signed-check page overflows a phone viewport');
+    }
+    console.log('ok actual Chromium app stores: offline pairing/signing comparison, separately consented two-way SubEtha practices, signed question/Yes/not-me, durable offline warnings; identity replies never satisfy DBA approvals');
+  } finally { await harness.close(); }
+}

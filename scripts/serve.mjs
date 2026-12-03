@@ -31,10 +31,11 @@ export function parseHeaders(text) {
   return rules;
 }
 
-function serve(root, port) {
+/** Build a server without choosing a port, so local acceptance can own an ephemeral listener. */
+export function createStaticServer(root) {
   const headersFile = join(root, '_headers');
   const rules = existsSync(headersFile) ? parseHeaders(readFileSync(headersFile, 'utf8')) : [];
-  createServer((req, res) => {
+  return createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     let file = normalize(join(root, path));
     if (!file.startsWith(normalize(root))) return res.writeHead(403).end();
@@ -49,10 +50,11 @@ function serve(root, port) {
     }
     if (!existsSync(file)) return res.writeHead(404, headers).end('Not found');
     res.writeHead(found ? 200 : 404, headers).end(readFileSync(file));
-  }).listen(port, '127.0.0.1', () => console.log(`${root}/ on http://localhost:${port}`));
+  });
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
-  serve('app', Number(process.argv[2]) || 8710);
-  serve('site', Number(process.argv[3]) || 8711);
+  for (const [root, port] of [['app', Number(process.argv[2]) || 8710], ['site', Number(process.argv[3]) || 8711]]) {
+    createStaticServer(root).listen(port, '127.0.0.1', () => console.log(`${root}/ on http://localhost:${port}`));
+  }
 }
