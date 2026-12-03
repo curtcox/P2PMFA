@@ -56,7 +56,10 @@ reads can make a real acceptance impossible to confirm; leave it unconfirmed.
 `providers/cronly.js` pins one named job and a bounded `maxLimitMicrodollars` price cap.
 `quote` requests a `dry_run=1` quote and refuses quotes above the cap. `schedule` sends the
 operation UUID as `Idempotency-Key` alongside the reviewed `definition_hash` and price limit,
-then independently reads back the created one-shot record. `status` maps 404 to `unknown`
+then independently reads back the created one-shot record. Both receipts must contain the
+reviewed definition hash, exact execution limit and numeric UTC milliseconds returned by the
+service; missing fields fail closed. Results preserve `dispatching`, `dispatched`, `refused`
+and `needs_attention` rather than presenting them as newly scheduled reminders. `status` maps 404 to `unknown`
 because absence never proves an earlier attempt did not run. `cancel` sends `DELETE` and
 requires an independent readback showing `state === 'cancelled'` before reporting success.
 Scheduling or cancelling a Cronly reminder never starts, extends or cancels a DBA wait.

@@ -6,7 +6,7 @@ const binding = { job: 'phase2-reminder', maxLimitMicrodollars: 50000 };
 const at = '2026-12-03T04:00:00.000Z';
 const operationId = '11111111-1111-4111-8111-111111111111';
 const quoteReply = { definition_hash: 'sha256:abcdef0123456789', execution_quote_microdollars: 1500 };
-const scheduledOnce = { id: 'once_01JTEST', job: 'phase2-reminder', at, definition_hash: quoteReply.definition_hash, state: 'scheduled', run_id: null };
+const scheduledOnce = { id: 'once_01JTEST', job: 'phase2-reminder', at: Date.parse(at), execution_limit_microdollars: 1500, definition_hash: quoteReply.definition_hash, state: 'scheduled', run_id: null };
 
 function cronlyTransport(once = scheduledOnce) {
   let current = once;
@@ -58,7 +58,7 @@ describe('Cronly provider adapter', () => {
     expect(() => cronlyBinding({ job: 'ok', maxLimitMicrodollars: -1 })).toThrow();
     expect(() => verifyQuote({ ...quoteReply, execution_quote_microdollars: 50001 }, cronlyBinding(binding))).toThrow('price limit');
     expect(() => verifyQuote({ ...quoteReply, definition_hash: 'short' }, cronlyBinding(binding))).toThrow();
-    for (const bad of [{ id: '../escape' }, { job: 'other-job' }, { state: 'magic' }, { definition_hash: 'sha256:999999999999' }, { at: '2026-12-03T04:01:00.000Z' }]) {
+    for (const bad of [{ id: '../escape' }, { job: 'other-job' }, { state: 'magic' }, { definition_hash: 'sha256:999999999999' }, { at: Date.parse(at) + 60000 }, { execution_limit_microdollars: 50001 }]) {
       expect(() => verifyOnce({ once: { ...scheduledOnce, ...bad } }, cronlyBinding(binding), { onceId: scheduledOnce.id, atMs: Date.parse(at), definitionHash: quoteReply.definition_hash })).toThrow();
     }
     const f = providerFixture(cronlyTransport()), adapter = createCronlyAdapter(binding, f);
@@ -69,6 +69,26 @@ describe('Cronly provider adapter', () => {
     await expect(adapter.schedule({ operationId, at, definitionHash: quoteReply.definition_hash, executionLimitMicrodollars: 50001 }, { signal: signal() })).rejects.toThrow();
     await expect(adapter.status('../other', { signal: signal() })).rejects.toThrow('reminder id');
     expect(f.transport).not.toHaveBeenCalled();
+  });
+
+  it('requires complete numeric receipts and preserves actual service lifecycle states', async () => {
+    const config = cronlyBinding(binding);
+    for (const field of ['at', 'definition_hash', 'execution_limit_microdollars']) {
+      const incomplete = { ...scheduledOnce }; delete incomplete[field];
+      expect(() => verifyOnce({ once: incomplete }, config)).toThrow();
+    }
+    for (const atValue of [at, null, -1, 1.5, 8640000000000001]) {
+      expect(() => verifyOnce({ once: { ...scheduledOnce, at: atValue } }, config)).toThrow();
+    }
+    const changedLimit = providerFixture(cronlyTransport({ ...scheduledOnce, execution_limit_microdollars: 1600 }));
+    await expect(createCronlyAdapter(binding, changedLimit).schedule({ operationId, at,
+      definitionHash: quoteReply.definition_hash, executionLimitMicrodollars: 1500 }, { signal: signal() })).rejects.toThrow('does not match');
+    for (const state of ['scheduled', 'dispatching', 'dispatched', 'cancelled', 'refused', 'needs_attention']) {
+      const f = providerFixture(cronlyTransport({ ...scheduledOnce, state }));
+      const result = await createCronlyAdapter(binding, f).schedule({ operationId, at,
+        definitionHash: quoteReply.definition_hash, executionLimitMicrodollars: 1500 }, { signal: signal() });
+      expect(result).toMatchObject({ outcome: state, state, at });
+    }
   });
 
   it('requires independent readback on schedule and cancel, and never treats 404 as absence', async () => {

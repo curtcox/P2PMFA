@@ -6,8 +6,8 @@ const JOB = /^[a-z0-9](?:[a-z0-9_-]{0,62}[a-z0-9])?$/;
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const TOKEN = /^[A-Za-z0-9._:-]{1,128}$/;
 const HASH = /^[A-Za-z0-9._:-]{8,128}$/;
-const ISO_UTC = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?Z$/;
-const STATES = ['scheduled', 'pending', 'dispatched', 'cancelled', 'failed'];
+const ISO_UTC = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{3}))?Z$/;
+const STATES = ['scheduled', 'dispatching', 'dispatched', 'cancelled', 'refused', 'needs_attention'];
 const MAX_CAP = 10_000_000;
 
 export function cronlyBinding({ job, maxLimitMicrodollars = 1_000_000 } = {}) {
@@ -58,12 +58,17 @@ export function verifyOnce(value, binding, expected = {}) {
   validId(once.id);
   if (expected.onceId && once.id !== expected.onceId) throw new Error('Cronly receipt does not match this reminder');
   if (once.job !== undefined && once.job !== binding.job) throw new Error('Cronly receipt does not match this reminder');
-  if (expected.definitionHash && once.definition_hash !== undefined && once.definition_hash !== expected.definitionHash) {
+  if (typeof once.definition_hash !== 'string' || !HASH.test(once.definition_hash) ||
+      expected.definitionHash && once.definition_hash !== expected.definitionHash) {
     throw new Error('Cronly receipt does not match this reminder');
   }
-  if (expected.atMs !== undefined && once.at !== undefined) {
-    const parsed = Date.parse(once.at);
-    if (!Number.isFinite(parsed) || parsed !== expected.atMs) throw new Error('Cronly receipt does not match this reminder');
+  // The service returns UTC epoch milliseconds, not the ISO string sent in the request.
+  if (!Number.isSafeInteger(once.at) || once.at < 0 || once.at > 8640000000000000 ||
+      expected.atMs !== undefined && once.at !== expected.atMs ||
+      !Number.isSafeInteger(once.execution_limit_microdollars) || once.execution_limit_microdollars < 0 ||
+      once.execution_limit_microdollars > binding.maxLimitMicrodollars ||
+      expected.executionLimitMicrodollars !== undefined && once.execution_limit_microdollars !== expected.executionLimitMicrodollars) {
+    throw new Error('Cronly receipt does not match this reminder');
   }
   if (!STATES.includes(once.state)) throw new Error('Invalid Cronly reminder state');
   if (once.run_id !== undefined && once.run_id !== null && (typeof once.run_id !== 'string' || !TOKEN.test(once.run_id))) {
@@ -72,7 +77,7 @@ export function verifyOnce(value, binding, expected = {}) {
   return Object.freeze({
     onceId: once.id,
     state: once.state,
-    at: typeof once.at === 'string' ? once.at : expected.at ?? null,
+    at: new Date(once.at).toISOString(),
     runId: once.run_id ?? null,
   });
 }
@@ -96,10 +101,10 @@ export function createCronlyAdapter(config, options) {
       }
       const atMs = parseUtc(at);
       const body = { at, input: cleanInput(input), definition_hash: definitionHash, execution_limit_microdollars: executionLimitMicrodollars };
-      const created = verifyOnce(await request(oncePath, { method: 'POST', body, idempotencyKey: operationId, signal }), binding, { at, atMs, definitionHash });
+      const created = verifyOnce(await request(oncePath, { method: 'POST', body, idempotencyKey: operationId, signal }), binding, { atMs, definitionHash, executionLimitMicrodollars });
       // Read back independently; a matching POST echo alone is not our persisted receipt.
-      const stored = verifyOnce(await request(`${oncePath}/${created.onceId}`, { signal }), binding, { onceId: created.onceId, at, atMs, definitionHash });
-      return Object.freeze({ outcome: stored.state === 'cancelled' ? 'cancelled' : 'scheduled', ...stored });
+      const stored = verifyOnce(await request(`${oncePath}/${created.onceId}`, { signal }), binding, { onceId: created.onceId, atMs, definitionHash, executionLimitMicrodollars });
+      return Object.freeze({ outcome: stored.state, ...stored });
     },
     async status(onceId, { signal }) {
       validId(onceId);
