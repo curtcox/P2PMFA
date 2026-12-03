@@ -1,14 +1,30 @@
 {
   "feature": "id-app",
   "title": "ID app: local checks, paper sheets and sharing controls",
-  "panel": { "label": "Pairing, code checks and paper sheets", "route": "#/", "mode": "device" },
-  "files": ["app/"],
-  "summary": "Nothing you do in this app leaves this device. There is no account and no server.",
+  "panel": {
+    "label": "Pairing, code checks and paper sheets",
+    "route": "#/",
+    "mode": "device"
+  },
+  "files": [
+    "app/"
+  ],
+  "summary": "Pairing and code checks stay on this device. Online alerts need your separate consent.",
   "shown_on": "app/index.html",
   "sends": [
-    { "what": "Nothing. Pair names, secret keys, check history and paper grids stay in this browser. Pairing messages and codes are shown for you to exchange with the other person. The app does not send them. Paper sheets leave its protection when you print or share them. The sharing stop setting and the latest 100 sharing-request records stay here too. No online feature is available in this build.", "to": "Nobody from this app. You choose whom to show a pairing message, code or paper sheet.", "kept": "Until you delete the pair or sheet, clear this site's data or delete everything in About. Sharing history keeps at most 100 requests and can be cleared separately. Printed and shared copies remain outside this app.", "stop": "You can delete a pair or paper sheet. Clear sharing history here or delete app data in About. Stop all app sharing leaves local checks working." }
+    {
+      "what": "Pair names, secret keys, check history and paper grids stay in this browser. Pairing messages and codes are shown for you to exchange. Optional online alerts have a separate disclosure and require your agreement. The app keeps a sharing stop setting and the latest 100 sharing-request records here.",
+      "to": "Nobody for local checks. You choose whom to show a pairing message, code or paper sheet. Optional online alerts go only through the separately agreed service.",
+      "kept": "Until you delete the pair or sheet, clear this site's data or delete everything in About. Sharing history keeps at most 100 requests and can be cleared separately. Printed and shared copies remain outside this app.",
+      "stop": "You can delete a pair or paper sheet. Clear sharing history here or delete app data in About. Stop all app sharing leaves local checks working."
+    }
   ],
   "network": [
-    { "file": "app/sw.js", "api": "fetch", "target": "same-origin", "why": "The offline cache loads the app's own files from the address it was installed from. No data is sent." }
+    {
+      "file": "app/sw.js",
+      "api": "fetch",
+      "target": "same-origin",
+      "why": "The offline cache loads the app's own files from the address it was installed from. No data is sent."
+    }
   ]
 }

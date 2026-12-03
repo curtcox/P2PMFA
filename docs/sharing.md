@@ -5,25 +5,24 @@ mode, a stop button and the latest 100 sharing requests on this device. It is ac
 before name setup; an enabled device unlock still guards it. Its text is bundled from
 `disclosures/*.json` by `npm run disclosures:write`. CI checks that the bundle matches.
 
-**This build has no online feature or supported online mode.** Six features run on the
-device; dormant circle-alert adapters have an Off statement. The panel does not connect a provider, send alerts, start an enforced wait, upload
-evidence or turn on monitoring. Do not mark the Phase 2 integration or exit tests complete.
-The stop guard and journal are infrastructure for those features, tested with synthetic
-adapters that make no network calls. Provider adapters have separate real local service tests.
-The generator accepts device features and explicitly disabled features with no remote modes.
-It rejects online modes until a real feature and its consent flow are reviewed together.
+Local checks stay on the device. Optional [online alerts](online-alert-setup.md) use an
+explicitly entered SubEtha token, private topic, trusted pair comparison and encrypted practice
+verification. No request is made merely by opening the panel or setup screen. The panel shows
+whether online requests are allowed; an allowed mode is not proof of a connected tab, active
+subscription or human reach. Cronly reminders and enforced waits have no setup here.
+The generator allows the reviewed `circle-alerts` own-account mode and keeps local features
+separate. It rejects unsupported online modes.
 
 ## Stop behavior
 
 `app/js/sharing.js` owns small stop and consent records in localStorage, separate from pair keys.
-Missing, unreadable or invalid settings permit no remote sharing. No current feature can be
-granted an online mode, even by calling `allow()` directly. Local features continue working
+Missing, unreadable or invalid settings permit no remote sharing. Only the reviewed circle-alert feature can be granted own-account mode. Local features continue working
 when sharing is stopped.
 
 Stopping invalidates every remote choice, changes the consent revision and aborts active guarded
 actions in this tab before writing storage. Other tabs react to the storage event; guarded
 actions also recheck the revision after the journal write and before dispatch. Reloading
-retains the stop. A future setup screen must show the disclosure again and obtain fresh
+retains the stop. The online setup screen must show the disclosure again and obtain fresh
 consent; it cannot resume all previous choices with one switch. A stale setup screen's
 revision is rejected.
 
@@ -90,4 +89,4 @@ Implement these together in the feature's change:
    through the service's idempotency/receipt mechanism before asking to try again.
 
 Production enablement, real-phone checks, abuse review and any service-enforced waits remain
-separate work. No provider credential, account or paid action was configured for this panel.
+separate work. No production provider credential, account or paid action is configured by the repository.

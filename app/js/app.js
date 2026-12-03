@@ -1,4 +1,4 @@
-/** Router and start-up for the ID app. Everything runs in this browser; nothing is sent. */
+/** Local ID app with optional, explicitly consented provider alerts. */
 import { getSetting, requestPersistence } from './store.js';
 import { mount, h, startRoute } from './ui.js';
 import { homeScreen, setupScreen } from './screens/home.js';
@@ -14,6 +14,7 @@ import { evidenceExportScreen, evidenceOpenScreen } from './screens/evidence.js'
 import { disclosuresScreen } from './screens/disclosures.js';
 import { promptsScreen } from './screens/prompts.js';
 import { redFlagsScreen } from './screens/redflags.js';
+import { alertsScreen } from './screens/alerts.js';
 import { slowDownScreen } from './screens/slowdown.js';
 
 const routes = [
@@ -28,6 +29,7 @@ const routes = [
   [/^#\/pair\/(start|join)$/, (m) => pairScreen(m[1])],
   [/^#\/pair$/, () => pairScreen(null)],
   [/^#\/p\/([0-9a-f]{32})$/, (m) => pairViewScreen(m[1])],
+  [/^#\/p\/([0-9a-f]{32})\/alerts$/, (m) => alertsScreen(m[1])],
   [/^#\/p\/([0-9a-f]{32})\/prompts$/, (m) => promptsScreen(m[1])],
   [/^#\/p\/([0-9a-f]{32})\/(\w+)(?:\?(drill))?$/, (m) => checkScreen(m[1], m[2], m[3] === 'drill')],
   [/^#\/grid(?:\/([0-9a-f]{8}))?(?:\/(\w+))?$/, (m) => gridScreen(m[1], m[2])],

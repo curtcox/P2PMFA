@@ -21,7 +21,7 @@ describe('verified private topic setup', () => {
     const binding = subscriptionBinding(config);
     for (const policy of [{ public_read: true }, { public_publish: true }, { allowed_readers: [] },
       { allowed_readers: [reader, 'other'] }, { allowed_publishers: ['*'] }, { email_senders: ['*'] },
-      { allow_transports: ['poll', 'sms'] }, { allow_transports: undefined }, { paused: true },
+      { allow_transports: ['poll', 'sms'] }, { allow_transports: undefined }, { deny_transports: ['poll'] }, { paused: true },
       { retention_s: 601 }, { max_cost_per_message_micros: undefined }, { max_cost_per_message_micros: 10001 }]) {
       expect(() => verifyPrivateTopic({ ...meta, policy: { ...meta.policy, ...policy } }, binding)).toThrow();
     }

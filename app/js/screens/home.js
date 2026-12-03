@@ -18,7 +18,7 @@ export async function setupScreen() {
     h('label', {}, 'What do the people you will pair with call you?', input),
     h('p', { id: 'name-help', class: 'note' }, 'For example "Grandma" or "Sam". It is shown only to the people you pair with.'),
     button('Save', save, 'primary', 'save-name'),
-    note('Nothing you do in this app leaves this device. There is no account and no server.'),
+    note('Pairing and code checks stay on this device. Online alerts need your separate consent.'),
     link('What this app sends', '#/disclosures', '', 'disclosures'));
 }
 

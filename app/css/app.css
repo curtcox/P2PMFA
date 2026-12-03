@@ -116,3 +116,5 @@ table.grid td.used { color: var(--muted); text-decoration: line-through; }
   table.grid { font-size: 13pt; }
   table.grid th, table.grid td { border-color: #000; padding: 0.6rem 0.2rem; }
 }
+
+.receipt { overflow-wrap: anywhere; font-family: monospace; }

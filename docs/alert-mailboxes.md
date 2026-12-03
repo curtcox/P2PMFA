@@ -1,8 +1,8 @@
 # Durable alert mailboxes
 
 These local modules implement storage for the draft S2 envelope. They do not enable an online
-feature, subscribe to a service, grant consent, send a message or approve an action. Provider
-setup, verified topic-to-pair binding, consent, a transport adapter and the alert UI remain.
+feature, subscribe to a service, grant consent, send a message or approve an action. The optional [online setup](online-alert-setup.md) now supplies provider consent, pinned
+topic-to-pair binding, encrypted practice verification and explicit foreground transport.
 
 ## Database and binding lifecycle
 
@@ -15,8 +15,8 @@ The app's storage-persistence request is not a backup or an exactly-once deliver
 `createAlertChannel(context)` makes an immutable local binding to a pair id, epoch, sending
 direction and the current sharing revision. Its random handle and generation are local
 identifiers, not credentials or consent.
-The binding must match an existing saved pair and its current epoch; future setup must also
-verify the subscription and choose its direction from trusted pairing state. No keys,
+The binding must match an existing saved pair and its current epoch; online setup also
+verifies a practice subscription and chooses direction from trusted pairing state. No keys,
 provider credentials, addresses, topic names, names or plaintext alert contents are stored in
 the mailboxes. Times, state, context, a request fingerprint and opaque receipt ids are local
 metadata; this is not encryption of all local metadata. The fingerprint can expose guesses
@@ -41,7 +41,7 @@ in another tab, disables old bindings on their next storage access: queued work 
 and uncertain work remains unconfirmed with a cancellation flag. Another grant or new binding
 cannot revive old work. New incoming deliveries and late completions are rejected; stored inbox
 content stays readable locally. This revision check does not grant a remote mode: all current
-features still have no supported online mode. A future dispatcher must also use `sharing.run`,
+features other than the reviewed SubEtha setup still have no supported online mode. A future dispatcher must also use `sharing.run`,
 check its binding just before dispatch, and obey the abort signal. Suspended tabs and requests
 already dispatched cannot be recalled by storage. A stop that cannot be saved cannot guarantee
 propagation to another tab. Bindings from the earlier storage prototype without a sharing

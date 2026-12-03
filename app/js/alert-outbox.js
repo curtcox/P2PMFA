@@ -35,7 +35,7 @@ export async function queueOutgoingAlert(handle, secret, event, { operationId, n
       .sort((a, b) => a.expires - b.expires || a.id.localeCompare(b.id));
     while (state.tables.alertOutbox.size >= ALERT_OUTBOX_LIMIT && removable.length) state.remove('alertOutbox', removable.shift().id);
     if (state.tables.alertOutbox.size >= ALERT_OUTBOX_LIMIT) throw new Error('The alert outbox is full. Resolve its uncertain requests before adding more.');
-    const row = { id, channel: handle.id, operationId, envelope, fingerprint, expires: payload.expires, queued: state.time, state: 'queued', attempt: null, cancelled: false, receiptId: null };
+    const row = { id, channel: handle.id, operationId, envelope, fingerprint, expires: payload.expires, queued: state.time, state: 'queued', attempt: null, cancelled: false, receiptId: null, practice: payload.practice };
     state.put('alertOutbox', row);
     return row;
   }, now);

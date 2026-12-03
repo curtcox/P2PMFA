@@ -27,15 +27,17 @@ const deferred = () => {
 };
 
 describe('disclosed sharing controls', () => {
-  it('starts off and never grants an online mode to any feature in this build', async () => {
+  it('starts off and grants online mode only to the supported alert feature', async () => {
     const { controls } = fixture({ statements: DISCLOSURES });
     expect(controls.state().stopped).toBe(true);
     const action = vi.fn();
     for (const feature of DISCLOSURES) {
       expect(controls.mode(feature.feature)).toBe(feature.panel.mode);
-      expect(() => controls.allow(feature.feature, 'own-account', 'initial')).toThrow('no supported online mode');
       await expect(controls.run(feature.feature, action)).rejects.toMatchObject({ name: 'AbortError' });
     }
+    for (const feature of DISCLOSURES.filter(item => item.feature !== 'circle-alerts')) expect(() => controls.allow(feature.feature, 'own-account', 'initial')).toThrow('no supported online mode');
+    controls.allow('circle-alerts', 'own-account', 'initial');
+    expect(controls.mode('circle-alerts')).toBe('own-account');
     expect(action).not.toHaveBeenCalled();
     expect(controls.mode('unknown')).toBe('off');
   });

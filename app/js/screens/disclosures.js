@@ -25,8 +25,12 @@ export async function disclosuresScreen() {
   const history = h('div', { testid: 'sharing-history', 'aria-live': 'polite' });
   const updateStatus = (state) => {
     status.textContent = state.saved
-      ? 'App sharing is off. Local checks and notes still work.'
+      ? (state.stopped ? 'App sharing is off. Local checks and notes still work.' : 'Online alert requests are allowed. A token and verified route are also needed. Local checks and notes still work.')
       : 'Sharing is stopped in this tab. The stop setting could not be saved. Close other app tabs too.';
+    for (const badge of document.querySelectorAll('[data-sharing-feature]')) {
+      const mode = sharing.mode(badge.dataset.sharingFeature, state);
+      badge.textContent = mode === 'device' ? 'On this device' : mode === 'own-account' ? 'My own provider account (requests allowed)' : 'Off';
+    }
   };
   const stop = button('Stop all app sharing', () => updateStatus(sharing.stopAll()), 'primary', 'sharing-stop');
   const refreshHistory = async () => {
@@ -53,17 +57,17 @@ export async function disclosuresScreen() {
     finally { if (active) clear.disabled = false; }
   }, 'quiet', 'sharing-clear-history');
   active = mount('What this app sends', back(), h('h1', {}, 'What this app sends'),
-    h('p', { class: 'disclosure' }, 'Nothing you do in this app leaves this device. There is no account and no server.'),
-    h('p', {}, 'Every feature in this build works on this device. Circle alerts, online checks and enforced waits are not available yet.'),
-    h('p', {}, 'Circle alerts are off in this build. Nothing is sent.'),
+    h('p', { class: 'disclosure' }, 'Pairing and code checks stay on this device. Online alerts need your separate consent.'),
+    h('p', {}, 'Local checks work offline. Optional SubEtha alerts require setup with each paired person. Online identity checks, service reminders and enforced waits are not available here.'),
+    h('p', {}, 'Online alerts use your SubEtha account only after you agree. Pair keys and readable alert text stay on your devices.'),
     status, stop,
     note('Stopping app sharing cannot recall data already sent or stop files you share yourself. It does not remove a wait or approval set up with another service. App files can still load and update.'),
     ...DISCLOSURES.map((statement) => h('section', { class: 'sharing-feature', testid: `sharing-${statement.feature}`, 'aria-labelledby': `sharing-${statement.feature}-title` },
       h('h2', { id: `sharing-${statement.feature}-title` }, statement.panel.label),
-      h('p', { class: 'badge trust-high' }, statement.panel.mode === 'off' ? 'Off' : 'On this device'),
+      h('p', { class: 'badge trust-high', 'data-sharing-feature': statement.feature }, statement.panel.mode === 'device' ? 'On this device' : sharing.mode(statement.feature) === 'own-account' ? 'My own provider account (requests allowed)' : 'Off'),
       h('p', {}, statement.summary),
       h('details', { class: 'fallback' }, h('summary', {}, 'What is sent, who sees it, and how to stop'), ...details(statement.sends)),
-      statement.panel.mode === 'off' ? note('Setup is not available in this build.') : link('Open this feature', statement.panel.route))),
+      statement.feature === 'circle-alerts' ? note('Choose a paired person, then open optional online alert setup. A saved route alone does not keep a connection open.') : link('Open this feature', statement.panel.route))),
     h('h2', {}, 'App sharing history'),
     note('The latest 100 requests are kept here, with their disclosure text and outcome. Notes, keys, messages, account details and credentials are never part of this list. It does not record app updates, websites you open, printouts or files you share yourself.'),
     note('An empty or cleared list does not prove nothing was sent. Clearing it does not delete data from anyone else. A stopped or failed request may already have reached a service.'),

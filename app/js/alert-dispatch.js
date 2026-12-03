@@ -27,6 +27,12 @@ function requireSignal(signal) {
   if (!signal || signal.aborted) throw new DOMException('Provider action was stopped', 'AbortError');
 }
 
+function requireProviderBinding(channel, adapter) {
+  if (channel.providerBinding && Object.entries(channel.providerBinding).some(([key, value]) => adapter.binding?.[key] !== value)) {
+    throw new Error('The provider does not match this saved alert route.');
+  }
+}
+
 /**
  * Claim one queued outbox row as unconfirmed BEFORE calling adapter.publish().
  * Any publish error, lost reply, abort or stop leaves the row unconfirmed (no auto-retry).
@@ -34,7 +40,7 @@ function requireSignal(signal) {
 export async function dispatchOutgoingAlert(handle, id, adapter, { signal, now = alertNow } = {}) {
   requireSignal(signal);
   if (!adapter || typeof adapter.publish !== 'function') throw new Error('Unsupported alert adapter');
-  await readAlertChannel(handle, now);
+  requireProviderBinding(await readAlertChannel(handle, now), adapter);
   const claimed = await beginOutgoingAttempt(handle, id, { now });
   if (!claimed) return null;
   signal.throwIfAborted();
@@ -54,7 +60,7 @@ export async function dispatchOutgoingAlert(handle, id, adapter, { signal, now =
 export async function reconcileOutgoingAlert(handle, id, adapter, { signal, now = alertNow } = {}) {
   requireSignal(signal);
   if (!adapter || typeof adapter.reconcile !== 'function') throw new Error('Unsupported alert adapter');
-  await readAlertChannel(handle, now);
+  requireProviderBinding(await readAlertChannel(handle, now), adapter);
   const rows = await listAlertOutbox({ now });
   const row = rows.find((item) => item.id === id && item.channel === handle.id);
   if (!row) throw new Error('No outgoing alert matches this request');
@@ -82,7 +88,7 @@ export async function reconcileOutgoingAlert(handle, id, adapter, { signal, now 
 export async function receiveIncomingAlerts(handle, secret, adapter, { signal, now = alertNow } = {}) {
   requireSignal(signal);
   if (!adapter || typeof adapter.poll !== 'function') throw new Error('Unsupported alert adapter');
-  await readAlertChannel(handle, now);
+  requireProviderBinding(await readAlertChannel(handle, now), adapter);
   const messages = await adapter.poll({ signal });
   signal.throwIfAborted();
   const received = [];

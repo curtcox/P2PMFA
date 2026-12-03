@@ -102,10 +102,25 @@ export function closeAlertChannel(handle, { now = alertNow } = {}) {
 }
 
 /** A setup result cannot switch a channel's topic, pair, direction or consent revision. */
-export function verifyAlertChannel(handle, { now = alertNow } = {}) {
+export function verifyAlertChannel(handle, proof, { now = alertNow, signal } = {}) {
   return alertTransaction(state => {
+    signal?.throwIfAborted();
     const channel = requireChannel(state, handle);
     if (!channel.providerBinding) throw new Error('This alert channel has no provider binding');
-    state.put('alertChannels', { ...channel, verified: true });
+    const row = channel.providerBinding.purpose === 'send'
+      ? [...state.tables.alertOutbox.values()].find(item => item.channel === handle.id && item.practice === true &&
+          item.state === 'delivered' && item.receiptId === proof?.receiptId)
+      : state.tables.alertInbox.get(proof?.inboxId);
+    if (!row || row.channel !== handle.id || row.expires <= state.time) throw new Error('A current stored practice receipt is required.');
+    state.put('alertChannels', { ...channel, verified: true, verification: {
+      at: state.time, receipt: channel.providerBinding.purpose === 'send' ? row.receiptId : row.id,
+    } });
   }, now);
 }
+
+export function listProviderAlertChannels(pairId, { now = alertNow } = {}) {
+  return alertTransaction(state => [...state.tables.alertChannels.values()].filter(row =>
+    row.pairId === pairId && row.providerBinding && (state.tables.pairs.get(pairId)?.epoch ?? 0) === row.epoch), now);
+}
+
+export const readLocalAlertChannel = (handle) => alertTransaction(state => requireChannel(state, handle, { localRead: true }));

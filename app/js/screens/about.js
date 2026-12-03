@@ -24,11 +24,11 @@ export async function aboutScreen() {
     back(),
     h('h1', {}, 'About this app'),
     h('h2', {}, 'What this app sends'),
-    h('p', { class: 'disclosure', testid: 'disclosure' }, 'Nothing you do in this app leaves this device. There is no account and no server.'),
+    h('p', { class: 'disclosure', testid: 'disclosure' }, 'Pairing and code checks stay on this device. Online alerts need your separate consent.'),
     link('See each feature and app sharing history', '#/disclosures', '', 'disclosures'),
     h('p', {}, 'Your pairs, their secret keys, your check history and your paper sheets are kept in this browser on this device. The keys are stored so that they cannot be copied out of the browser.'),
     h('p', {}, 'Your limits checkup and any response notes are kept here too. An exported file or printout is outside this app’s protection. An encrypted copy needs its separate opening key; anyone with both files can read it. Nothing is uploaded. Official guidance links open another website only when you choose them.'),
-    h('p', {}, 'Once loaded, the app works with no internet connection. It only goes online to update its own files.'),
+    h('p', {}, 'Once loaded, the app works with no internet connection. Local checks need no account. Optional online alerts connect to SubEtha only after separate setup and consent.'),
     h('h2', {}, 'Keeping your pairs safe'),
     link('Device unlock', '#/unlock-settings', '', 'unlock-settings'),
     h('p', { testid: 'persisted' }, persisted

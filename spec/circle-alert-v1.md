@@ -1,6 +1,7 @@
 # Circle alert envelope, version 1
 
-Status: **draft for review**, S2 transport foundation only. No app network feature is enabled.
+Status: **draft for review**, S2 envelope format. Optional foreground SubEtha setup has
+separate consent and practice verification; see `docs/online-alert-setup.md` and `STATUS.md`.
 This format carries a request to call a paired person back using contact details already held
 on the receiving device. It never approves an action, starts or cancels an enforced wait, or
 proves that a person read it. It is separate from A4's signed presence question and answers.

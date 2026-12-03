@@ -2,24 +2,28 @@
 export const DISCLOSURES = [
   {
     "feature": "circle-alerts",
-    "title": "Circle alert provider adapters (off)",
+    "title": "Optional online alerts through your SubEtha account",
     "panel": {
       "label": "Circle alerts",
       "route": "#/disclosures",
       "mode": "off",
-      "modes": []
+      "modes": [
+        "own-account"
+      ]
     },
     "files": [
-      "app/js/providers/"
+      "app/js/providers/",
+      "app/js/online-alerts.js",
+      "app/js/screens/alerts.js"
     ],
-    "summary": "Circle alerts are off in this build. Nothing is sent.",
+    "summary": "Online alerts use your SubEtha account only after you agree. Pair keys and readable alert text stay on your devices.",
     "shown_on": "app/js/screens/disclosures.js",
     "sends": [
       {
-        "what": "Nothing in this build. The disabled adapters are prepared to send encrypted alerts, account and topic identifiers, random request identifiers, expiry times, reminder times and price limits. They can read service receipts. Pair keys and alert plaintext are never sent.",
-        "to": "If enabled after setup and consent, your own SubEtha and Cronly accounts and the paired people you choose. Those services can see account, topic, timing, size and request metadata.",
-        "kept": "Local inbox entries and replay markers expire with the alert. Unconfirmed outgoing requests remain until resolved or device data is deleted. A future setup must review each service's retention, charges and account revocation before enabling it.",
-        "stop": "No remote mode can be enabled in this build. Stop all app sharing invalidates old local mailbox bindings. Future adapters must check consent for every request; stopping cannot recall data already sent or waive a service wait. Service-side scheduled work requires a separate confirmed cancellation."
+        "what": "With your agreement: your token authenticates requests to SubEtha. Account and topic checks, encrypted practice and callback alerts, random receipt identifiers, expiry times and explicit inbox checks leave this device. Pair names, pair keys, readable alert text and response notes are never sent. Tokens stay only in this page’s memory. Cronly reminders are not available in this setup.",
+        "to": "SubEtha and the paired reader you choose. SubEtha sees account, reader, topic, timing, size and request metadata. Each direction uses a separate private topic. The paired device opens its own encrypted alert.",
+        "kept": "The sender topic must have ten-minute message retention and a per-message limit of at most one cent; provider request and account logs follow SubEtha’s terms. Saved route metadata, encrypted inbox/outbox items and replay protection stay on this device. Unconfirmed sends remain until resolved or device data is deleted. The token clears when you leave, lock, reload or stop sharing.",
+        "stop": "Stop all app sharing aborts active app requests and invalidates old routes. No automatic polling, retry, push, text or call runs. Revoke tokens and reader access in SubEtha to stop service access too. Stopping cannot recall a request already sent, waive a wait or cancel a service-side reminder."
       }
     ],
     "network": [
@@ -27,13 +31,13 @@ export const DISCLOSURES = [
         "file": "app/js/providers/http.js",
         "api": "fetch",
         "target": "subetha.us",
-        "why": "Disabled, consent-guarded encrypted publishing, account checks and bounded receipt readback. There is no setup or supported remote mode."
+        "why": "Explicitly consented account/private-topic checks, encrypted alert publishing and bounded receipt/inbox reads."
       },
       {
         "file": "app/js/providers/http.js",
         "api": "fetch",
         "target": "cronly.org",
-        "why": "Disabled, consent-guarded one-shot quotes, scheduling, status and cancellation. There is no setup or supported remote mode."
+        "why": "Dormant Cronly adapter only; this setup supplies no Cronly token or online reminder controls."
       }
     ]
   },
@@ -96,12 +100,12 @@ export const DISCLOSURES = [
     "files": [
       "app/"
     ],
-    "summary": "Nothing you do in this app leaves this device. There is no account and no server.",
+    "summary": "Pairing and code checks stay on this device. Online alerts need your separate consent.",
     "shown_on": "app/index.html",
     "sends": [
       {
-        "what": "Nothing. Pair names, secret keys, check history and paper grids stay in this browser. Pairing messages and codes are shown for you to exchange with the other person. The app does not send them. Paper sheets leave its protection when you print or share them. The sharing stop setting and the latest 100 sharing-request records stay here too. No online feature is available in this build.",
-        "to": "Nobody from this app. You choose whom to show a pairing message, code or paper sheet.",
+        "what": "Pair names, secret keys, check history and paper grids stay in this browser. Pairing messages and codes are shown for you to exchange. Optional online alerts have a separate disclosure and require your agreement. The app keeps a sharing stop setting and the latest 100 sharing-request records here.",
+        "to": "Nobody for local checks. You choose whom to show a pairing message, code or paper sheet. Optional online alerts go only through the separately agreed service.",
         "kept": "Until you delete the pair or sheet, clear this site's data or delete everything in About. Sharing history keeps at most 100 requests and can be cleared separately. Printed and shared copies remain outside this app.",
         "stop": "You can delete a pair or paper sheet. Clear sharing history here or delete app data in About. Stop all app sharing leaves local checks working."
       }

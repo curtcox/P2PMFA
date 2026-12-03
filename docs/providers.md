@@ -1,10 +1,11 @@
 # Phase 2 provider adapters
 
-The adapters are disabled in the app: `circle-alerts` has no supported remote mode, its panel
-says Off, and the app's CSP still permits connections only to its own origin. No setup,
-credentials, subscription or real account is configured. Local integration tests explicitly
-supply invented consent and map canonical service URLs to isolated local Workers. Never use
-those test controls as a production consent flow.
+The app now offers explicit, tab-only SubEtha setup for each saved pair. See
+[online alert setup](online-alert-setup.md) for the token, private-topic, practice and stop
+contracts. No token or production account is configured by this repository. Opening a page
+sends nothing. Cronly remains a dormant adapter with no supported reminder setup; the app's
+CSP permits only its own origin and SubEtha. Local integration maps canonical service URLs to
+isolated Workers with invented credentials.
 
 ## HTTP boundary
 
@@ -19,8 +20,8 @@ No request is retried automatically. A stop cannot recall an accepted request.
 
 The adapter pins the named account handle and one namespaced topic. It checks `/v1/whoami`
 before an operation and refuses an account change. Only the topic owner may publish through
-this adapter. Private-topic policy and the paired recipient's authorization must be verified
-by future setup; the adapter never creates a topic, adds a reader or enables a transport.
+this adapter. Private-topic policy and paired receipt verification are handled by
+`online-alerts.js` and `providers/subetha-setup.js`; the adapter never creates a topic, adds a reader or enables a transport.
 Its message route permits only live browser transports, excluding SMS and voice.
 
 The message contains the exact encrypted S2 envelope, public queue/expiry times, topic and a
@@ -39,7 +40,7 @@ reads bounded topic messages (at most 200 items), rejects topic mismatches and s
 frames.
 
 `app/js/alert-dispatch.js` joins the durable local mailboxes (`alert-outbox.js`, `alert-inbox.js`)
-to a SubEtha adapter without enabling consent or adding a network path of its own:
+to a SubEtha adapter without granting consent or adding a network path of its own:
 `dispatchOutgoingAlert` commits `unconfirmed` before calling `publish`, `reconcileOutgoingAlert`
 confirms an uncertain attempt by readback without re-posting, and `receiveIncomingAlerts` skips
 replayed, expired or malformed envelopes while failing closed on channel revocation, clock
@@ -81,7 +82,7 @@ metadata. A dedicated namespaced sender topic must be private, have exactly the 
 reader account id, no additional publishers or email senders, only the poll transport,
 600-second retention and a per-message price cap of at most 10,000 microdollars. It never
 changes a topic policy. Receiver credentials need only subscribe permission; they cannot
-inspect another account's private topic policy. The online setup must therefore also verify
+inspect another account's private topic policy. The online setup therefore also verifies
 an encrypted practice receipt and compare the topic and receipt with the paired person.
 Local channels can pin this provider binding; their direction must match the saved pair role.
-This infrastructure alone does not enable online consent.
+The setup screen obtains separate online consent before using this infrastructure.
