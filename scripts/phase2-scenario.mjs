@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { localApi, linkLocal, until } from './phase2-api.mjs';
+import { prepareEncryptedReminder } from './phase2-alert.mjs';
 
 export async function verifyPhase2(sites, dbaDir) {
   const api = localApi(sites);
@@ -47,14 +48,15 @@ export async function verifyPhase2(sites, dbaDir) {
     return api('dba', '/api/v1/authorize', { method: 'POST', auth: `ApiKey ${verifier.secret}`, body: { credential: issued.credential, proof, request: { method: 'POST', url }, audience: 'hashbin.org', action } });
   };
 
-  // A real broker-enrolled Cronly job sends only an invented call-back reminder.
+  // A real broker-enrolled Cronly job holds only an encrypted, invented practice alert.
   const topic = '@phase2owner/circle_alert';
   const topicPath = `/v1/topics/${encodeURIComponent(topic)}`;
   const policy = { public_read: false, allowed_readers: [reader.account_id], deny_transports: ['sms', 'voice', 'email'] };
   await api('subetha', topicPath, { method: 'PUT', auth: pubAuth, body: { policy }, expected: 201 });
   const job = 'phase2-reminder', jobPath = `/api/jobs/${job}`, oncePath = `${jobPath}/once`;
-  const reminder = 'Practice only. Please call the person now using the number you already had. A reminder does not approve a request.';
-  await api('cronly', `/api/actions/${job}`, { method: 'PUT', body: { type: 'http', method: 'POST', url: `https://subetha.us/${topic}`, headers: { Authorization: '{{dba.subetha.us}}', 'Content-Type': 'text/plain' }, body: reminder } });
+  const reminder = await prepareEncryptedReminder();
+  await api('cronly', `/api/actions/${job}`, { method: 'PUT', body: { type: 'http', method: 'POST', url: `https://subetha.us/${topic}`, headers: { Authorization: '{{dba.subetha.us}}', 'Content-Type': 'text/plain' }, body: reminder.envelope } });
+  assert.equal((await api('cronly', `/api/actions/${job}`)).value.body, reminder.envelope, 'The stored job must hold ciphertext only');
   await api('cronly', jobPath, { method: 'PUT', body: { action: job, cron: null, budget: { month: 100000 } } });
   const access = { aud: ['subetha.us'], grants: [{ actions: ['subetha:publish'], resources: [topic], limits: { spend_usd_per_month: 1 } }], lifetime_seconds: 3600 };
   const pending = await api('cronly', `${jobPath}/dba`, { method: 'POST', id: 'broker-enrollment', body: { access } });
@@ -96,13 +98,13 @@ export async function verifyPhase2(sites, dbaDir) {
   assert.equal(response.status, 200);
   const messages = (await response.text()).trim().split('\n').map(line => JSON.parse(line)).filter(value => value.event === 'message');
   assert.equal(messages.length, 1, 'Exactly one reminder must arrive; the cancelled run must send nothing');
-  assert.equal(messages[0].message, reminder);
+  await reminder.verifyReceived(messages[0].message);
   assert(Date.now() - Date.parse(at) < 120000, 'Local inbox delivery exceeded the two-minute test bound');
   assert.equal((await api('cronly', `${oncePath}/${cancelled.id}`)).once.state, 'cancelled');
   assert.equal((await api('cronly', `/api/runs?job=${job}`)).items.length, 1);
   const allowed = await until(ask, value => value.allow === true, 'server minimum wait', 45000);
   assert(Date.now() >= bob.not_before); assert.equal(allowed.gates[0].approvers.length, 2);
-  console.log('ok distinct circle approvals, server wait, one-shot replay/cancel, real broker-scoped alert into a second account');
+  console.log('ok distinct circle approvals, server wait, one-shot replay/cancel, encrypted alert opened by a second account; wrong key/reflection/replay rejected');
 
   // A fresh request can be vetoed. A previous approval or alert cannot carry it through.
   assert.equal((await ask()).code, 'gate_pending');

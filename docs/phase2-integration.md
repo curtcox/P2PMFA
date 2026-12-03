@@ -53,9 +53,12 @@ continue to run independently and need no sibling checkouts.
    exact bytes. The completed approval cannot be reused to charge for a retention extension;
    the fresh request can be vetoed. This scenario runs before the first cached audience lookup.
 3. A Cronly server job enrolls through DBA with a publish grant restricted to one SubEtha topic.
-   A real one-shot alarm and queue publish an invented reminder. A separate, explicitly allowed
-   SubEtha account reads exactly one message from the private topic. Scheduling retries reuse
-   one identity; cancelling another reminder produces no second message or run.
+   Two fresh X25519 pairing roles independently derive their keys. Only a fixed-size encrypted
+   practice alert is saved in the Cronly action and sent by a real one-shot alarm and queue.
+   A separate, explicitly allowed SubEtha account reads exactly one message from the private
+   topic, with byte-for-byte ciphertext preservation. Its paired key opens the alert; an
+   unrelated pair key, reflected direction and repeated event are rejected. Scheduling retries
+   reuse one identity; cancelling another reminder produces no second message or run.
 4. Cancelling a reminder and successfully delivering another both leave the DBA action pending.
    Only the authoritative DBA decision becomes eligible at the stored server deadline. A fresh
    request can be vetoed; the earlier quorum and reminder cannot authorize it.
@@ -71,9 +74,13 @@ for removal activation; DBA's own boundary/restart tests cover that transition.
 ## Still required before online protection
 
 The app still has no provider setup, online consent or transport. Its sharing stop guard has
-not been joined to these services. The reminder contains invented plaintext without private
-request details; this test does not implement the A4 signed encrypted presence-check protocol
-or the intended end-to-end encrypted alert transport.
+not been joined to these services. The reminder now uses the draft per-pair S2 encrypted alert
+format in [`spec/circle-alert-v1.md`](../spec/circle-alert-v1.md). Keys and plaintext remain in
+the test process; Cronly and SubEtha see ciphertext plus account/topic/timing metadata.
+The replay claim uses an in-memory set for this disposable test, not durable browser storage.
+Receiver setup, key/subscription binding, consent, persistent replay storage, a durable outbox,
+lost-reply reconciliation and human acknowledgement remain. The envelope's shared-key
+authentication is not a signature and does not implement A4's presence question or answers.
 
 The upload checkpoint covers HashBin's scoped DBA credential path under an operator-configured
 audience policy. It does not bind every authentication method of the publishing account to
