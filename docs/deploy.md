@@ -9,6 +9,8 @@ Three Cloudflare Workers, all static or near-static, in the account that holds t
 | `p2pmfa-redirect` | `wrangler.redirect.toml` | `workers/redirect/index.js`, 301 to p2pmfa.org | www.p2pmfa.org, p2pmfa.com, www.p2pmfa.com, p2pmfa.net, www.p2pmfa.net |
 
 `*.test.js` files are kept out of the uploads by each root's `.assetsignore`.
+CI also packages verified committed files for independent rebuilds and optional signed
+HashBin publication. See [`releases.md`](releases.md); publication does not deploy the app.
 
 The app's origin, `https://app.p2pmfa.org`, must never change: pair secrets are stored per
 origin, so moving it would strand every pair.

@@ -13,6 +13,7 @@ jobs:
           git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git fetch -q --depth=1 origin "${GITHUB_REF}"
           git checkout -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -31,12 +32,87 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
+      - run: npm run release:build
+      - run: npm run release:verify -- dist/release/p2pmfa-release.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p2pmfa-release
+          path: dist/release/
+          if-no-files-found: error
+          retention-days: 90
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: playwright-results
           path: test-results/
           retention-days: 7
+
+  # Optional paid publication, independent of production deployment. The policy owner
+  # must link their HashBin account and explicitly configure this variable (docs/releases.md).
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.P2PMFA_HASHBIN_POLICY != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: p2pmfa-hashbin
+      cancel-in-progress: false
+    steps:
+      - name: Checkout the verified source
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth=1 origin "${GITHUB_REF}"
+          git checkout -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: p2pmfa-release
+          path: dist/release/
+      - name: Reproduce the verified archive before publishing
+        run: python3 scripts/build-release.py --verify dist/release/p2pmfa-release.tar
+      - uses: curtcox/dba-actions/setup-dba@47acb871472cef632840fcdbd28ea2469beb5a7b
+        with:
+          policy: ${{ vars.P2PMFA_HASHBIN_POLICY }}
+      - name: Publish the archive with signed workflow provenance
+        id: hashbin
+        uses: curtcox/dba-actions/hashbin-publish@47acb871472cef632840fcdbd28ea2469beb5a7b
+        with:
+          path: dist/release/p2pmfa-release.tar
+          content-type: application/x-tar
+          retention-months: '1'
+      - name: Save the publication receipt
+        env:
+          RELEASE_CID: ${{ steps.hashbin.outputs.cid }}
+          RELEASE_URL: ${{ steps.hashbin.outputs.url }}
+          RELEASE_PROVENANCE: ${{ steps.hashbin.outputs.provenance }}
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          import { createHash } from 'node:crypto';
+          const archive = readFileSync('dist/release/p2pmfa-release.tar');
+          writeFileSync('dist/release/publication.json', JSON.stringify({
+            commit: process.env.GITHUB_SHA,
+            sha256: createHash('sha256').update(archive).digest('hex'),
+            cid: process.env.RELEASE_CID,
+            url: process.env.RELEASE_URL,
+            provenance: process.env.RELEASE_PROVENANCE,
+            run: `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`,
+          }, null, 2) + '\n');
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p2pmfa-publication
+          path: dist/release/publication.json
+          if-no-files-found: error
+          retention-days: 90
 
   # Deploys main after every check above passes. Off until the repository variable
   # P2PMFA_DEPLOY_ENABLED is 'true' and the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
@@ -60,6 +136,7 @@ jobs:
           git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git fetch -q --depth=1 origin "${GITHUB_REF}"
           git checkout -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

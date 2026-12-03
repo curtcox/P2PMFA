@@ -52,7 +52,7 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 | Exit: two real phones in airplane mode pair and verify both ways | ⬜ | ops | Needs a deployed HTTPS origin and two phones. |
 | Exit: five people over 65 complete a check in < 30 s | ⬜ | owner | Usability session. |
 | Deploy: app.p2pmfa.org, p2pmfa.org, .com/.net redirects | 🟨 | ops | Approved follow-up e54dc24 live 2026-12-02; both homepage 404s fixed, canonical procedure links and www redirects verified. Two fresh Chromium contexts paired and checked offline against the deployed app. CI token and `P2PMFA_DEPLOY_ENABLED` remain. |
-| Publish builds by hash on hashbin (§8) | 🟨 | code/ops | Deterministic committed-source archives, per-file SHA-256 manifest and independent byte-for-byte rebuild check built (`docs/releases.md`). CI publication and signed provenance next; no build published yet. |
+| Publish builds by hash on hashbin (§8) | 🟨 | code/ops | Deterministic committed-source archive, per-file SHA-256 manifest and independent byte-for-byte rebuild check built. CI saves verified artifacts; optional pinned DBA Actions publish with signed workload provenance (`docs/releases.md`). Owner must configure a linked-account trust policy via `P2PMFA_HASHBIN_POLICY`; no HashBin build published yet. |
 
 ## Phase 2: slow down, circle, limits
 
