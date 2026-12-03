@@ -38,13 +38,19 @@ Helpers answer in their own DBA dashboard. The app has no local timer that permi
 A matching HTTP 201 receipt must have the expected CID, size and at-most-one-cent cost. The
 app then independently reads public metadata and downloads the exact bytes from `256t.us`.
 It constructs destinations from its saved CID, never a provider-supplied URL. Public reads
-are bounded, anonymous, consent-guarded and reject redirects.
+are bounded, anonymous, consent-guarded and reject redirects. Upload and metadata replies must
+be JSON objects; malformed replies use a fixed error without provider response text. The
+download is compared as raw bytes, including its exact length: text decoding cannot hide
+an added UTF-8 byte-order mark. The validated intent is copied before asynchronous work,
+and abort checks prevent later readback requests or success after a stop.
 
 A lost final reply stays **unconfirmed**, including after reload or stop. The separate saved
 practice action performs only GET requests; matching bytes prove public storage, while the
 original charge remains unconfirmed without its receipt. A 404 does not prove failure and
-never requeues an upload. At most twenty local records are kept; uncertain ones are not
-silently evicted. A successful one-use permission cannot publish again. Revoke this app
+never requeues an upload. HashBin's default allowance permits one public download for this
+content; another read can be rate limited. A rate-limited read also stays unconfirmed and
+does not buy more bandwidth or repeat publishing. At most twenty local records are kept;
+uncertain ones are not silently evicted. A successful one-use permission cannot publish again. Revoke this app
 credential in DBA before a later practice. Stop sharing disconnects the frame and aborts
 requests, but cannot recall bytes or waive a service wait.
 
@@ -67,7 +73,9 @@ P2PMFA unit checks cover widening, timeout, gate substitution, receipt mismatch,
 404 and stop. Chromium checks consent, owner-alternative refusal, atomic claims, lost-reply
 recovery across reload, cross-tab stops, background invalidation and the narrow-screen layout.
 The four pinned local Workers additionally exercise the actual app adapter with a real circle
-quorum, server wait, one-cent/one-use permission, independent byte readback and a deliberately
-lost successful reply. Read-only recovery causes no extra charge. The existing checkpoint
+quorum, server wait, one-cent/one-use permission, matching upload receipt, independent raw-byte
+readback and a separate deliberately lost successful reply. A subsequent read hits the actual
+content rate limit, stays unconfirmed and causes no extra charge. Unit regressions separately
+reject injected byte-order-mark tampering. The existing checkpoint
 also tests old ungated/owner-alternative credentials, fresh-request veto and delayed weakening.
 No production account, live upload or real-device acceptance is claimed.

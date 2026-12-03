@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHashbinPractice, newPracticeIntent, practiceApproval, practiceGrants } from '../app/js/providers/hashbin-practice.js';
 import { until } from './phase2-api.mjs';
 
-export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll, snapshot, createProof }) {
+export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll, snapshot, createProof, loseReply = true }) {
   const grant = practiceApproval(gate)[0], device = await enroll(grant.require, practiceGrants()[0].limits);
   const intent = await newPracticeIntent(gate, 'local-checkpoint');
   const initial = await snapshot(), signal = new AbortController().signal;
@@ -45,27 +45,36 @@ export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll,
       return r;
     }, value => value !== null, 'app adapter upload after server wait', 30000);
     assert.equal(response.status, 201); authorized = true;
+    if (!loseReply) return new Response(response.body, { status: response.status, headers: response.headers });
     await response.body.cancel(); finalLost = true;
     throw new Error('Invented lost successful app publish reply');
   };
+  let limited = false;
   const publicTransport = async (url, options) => {
     const u = new URL(url); assert(['https://hashbin.org', 'https://256t.us'].includes(u.origin));
     assert.equal(options.method, 'GET'); assert(!options.headers);
     const response = await fetch(`${sites.hashbin}${u.pathname}${u.search}`, options);
+    if (u.origin === 'https://256t.us' && response.status === 429) limited = true;
     return new Response(response.body, { status: response.status, headers: response.headers });
   };
   const controls = { run: (feature, work) => { assert.equal(feature, 'practice-publish'); return work({ signal }); } };
   const adapter = createHashbinPractice({ request, publicTransport, controls });
-  await assert.rejects(adapter.publish(intent, { signal }), /Invented lost successful/);
-  assert(authorized && finalLost && polls > 3);
+  if (loseReply) await assert.rejects(adapter.publish(intent, { signal }), /Invented lost successful/);
+  else assert.deepEqual(await adapter.publish(intent, { signal }), { outcome: 'stored', cid: intent.cid, url: `https://256t.us/${intent.cid}`, costCents: 1 });
+  assert(authorized && finalLost === loseReply && polls > 3);
   const after = await snapshot(); assert.equal(after.count, initial.count + 1); assert.equal(initial.balance - after.balance, 1);
   const beforeRead = polls;
-  assert.equal((await adapter.reconcile(intent, { signal })).outcome, 'stored');
+  if (loseReply) assert.equal((await adapter.reconcile(intent, { signal })).outcome, 'stored');
+  assert.equal(polls, beforeRead); assert.deepEqual(await snapshot(), after);
+  // The default service allowance permits one public download. Further readback must
+  // stay unconfirmed; do not buy bandwidth, reuse a cached body or publish again.
+  await assert.rejects(adapter.reconcile(intent, { signal }), /Practice readback was not confirmed/);
+  assert(limited, 'The second public download must encounter the actual content rate limit');
   assert.equal(polls, beforeRead); assert.deepEqual(await snapshot(), after);
   // A one-use device cannot spend again even with a fresh proof; the old quorum is not reused.
   const localUrl = `${sites.hashbin}/api/content?retention_months=1&max_cost_cents=1`;
   const response = await fetch(localUrl, { method: 'POST', body: intent.body, signal,
     headers: { Authorization: `DBA ${device.credential}`, DPoP: await createProof({ ...device, method: 'POST', url: localUrl }), 'Content-Type': 'text/plain' } });
   assert.equal(response.status, 403); await response.body.cancel(); assert.deepEqual(await snapshot(), after);
-  console.log('ok app HashBin adapter: exact invented bytes, actual quorum and server wait, one-cent/one-use grant, lost-success read-only recovery and no repeat charge');
+  console.log(`ok app HashBin adapter: ${loseReply ? 'lost-success read-only recovery' : 'matching upload receipt and independent bytes'}, actual quorum and server wait, one-cent/one-use grant, subsequent rate limit unconfirmed and no repeat charge`);
 }

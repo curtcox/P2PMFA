@@ -1,6 +1,6 @@
 /** Invented, public practice bytes only. No notes, credentials or approval shortcuts. */
 import { toBase64Url, utf8 } from '../core/bytes.js';
-import { boundedText } from './http.js';
+import { boundedBytes, boundedText } from './http.js';
 import { sharing } from '../sharing.js';
 
 export const PRACTICE_UPLOAD = 'https://hashbin.org/api/content?retention_months=1&max_cost_cents=1';
@@ -41,41 +41,62 @@ async function requireIntent(intent) {
       !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(intent.id)) throw new Error('The practice bytes changed. Prepare a new practice.');
 }
 
+async function jsonReply(response, signal) {
+  if (response.headers.get('content-type')?.split(';')[0].trim() !== 'application/json') {
+    await response.body?.cancel(); throw new Error('Invalid practice reply');
+  }
+  const text = await boundedText(response, signal);
+  try {
+    const value = JSON.parse(text);
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error();
+    return value;
+  } catch { throw new Error('Invalid practice reply'); }
+}
+
 export function createHashbinPractice({ request, publicTransport = (url, options) => fetch(url, options), controls = sharing }) {
   const run = (signal, work, timeout = 10000) => {
     if (!signal || signal.aborted) throw new DOMException('Practice stopped', 'AbortError');
-    return controls.run('practice-publish', ({ signal: consent }) => work(AbortSignal.any([signal, consent, AbortSignal.timeout(timeout)])));
+    return controls.run('practice-publish', async ({ signal: consent }) => {
+      const combined = AbortSignal.any([signal, consent, AbortSignal.timeout(timeout)]);
+      combined.throwIfAborted();
+      const result = await work(combined);
+      combined.throwIfAborted();
+      return result;
+    });
   };
-  const read = async (url, signal) => {
+  const read = async (url, signal, byteLimit) => {
+    signal.throwIfAborted();
     const response = await publicTransport(url, { method: 'GET', signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store' });
-    if (response.redirected || response.url && response.url !== url) throw new Error('Unexpected practice readback destination');
+    if (signal.aborted) { await response.body?.cancel(); signal.throwIfAborted(); }
+    if (response.redirected || response.url && response.url !== url) { await response.body?.cancel(); throw new Error('Unexpected practice readback destination'); }
     if (response.status === 404) { await response.body?.cancel(); return null; }
     if (response.status !== 200) { await response.body?.cancel(); throw new Error('Practice readback was not confirmed'); }
-    return boundedText(response, signal, 16384);
+    return byteLimit === undefined ? jsonReply(response, signal) : boundedBytes(response, signal, byteLimit);
   };
   const verify = async (intent, signal) => {
-    const metaText = await read(`https://hashbin.org/api/content/${intent.cid}`, signal);
-    if (!metaText) return { outcome: 'unknown', cid: intent.cid };
-    const meta = JSON.parse(metaText);
-    if (meta.hash_256t !== intent.cid || meta.size_bytes !== utf8(intent.body).length) throw new Error('Practice metadata did not match');
-    const bytes = await read(`https://256t.us/${intent.cid}`, signal);
-    if (bytes !== intent.body) throw new Error('Practice bytes were not independently confirmed');
+    const meta = await read(`https://hashbin.org/api/content/${intent.cid}`, signal);
+    if (meta === null) return { outcome: 'unknown', cid: intent.cid };
+    const expected = utf8(intent.body);
+    if (meta.hash_256t !== intent.cid || meta.size_bytes !== expected.length) throw new Error('Practice metadata did not match');
+    const bytes = await read(`https://256t.us/${intent.cid}`, signal, expected.length);
+    if (!bytes || bytes.length !== expected.length || bytes.some((byte, i) => byte !== expected[i])) throw new Error('Practice bytes were not independently confirmed');
     return { outcome: 'stored', cid: intent.cid, url: `https://256t.us/${intent.cid}` };
   };
   return Object.freeze({
     async publish(intent, { signal }) {
+      intent = { ...intent }; // Validate and dispatch the same immutable primitive fields.
       await requireIntent(intent);
       return run(signal, async combined => {
         const response = await request(PRACTICE_UPLOAD, { method: 'POST', headers: { 'Content-Type': 'text/plain', Accept: 'application/json' }, body: intent.body,
           signal: combined, redirect: 'error', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
         if (response.status !== 201 || response.redirected || response.url && response.url !== PRACTICE_UPLOAD) { await response.body?.cancel(); throw new Error('Practice publishing was not confirmed. Check saved bytes; do not publish again.'); }
-        const receipt = JSON.parse(await boundedText(response, combined));
+        const receipt = await jsonReply(response, combined);
         if (receipt.cid !== intent.cid || receipt.size_bytes !== utf8(intent.body).length || !Number.isSafeInteger(receipt.cost_cents) || receipt.cost_cents < 0 || receipt.cost_cents > 1) throw new Error('Practice receipt did not match');
         const stored = await verify(intent, combined);
         if (stored.outcome !== 'stored') throw new Error('Practice readback is unconfirmed');
         return { ...stored, costCents: receipt.cost_cents };
       }, 310000);
     },
-    async reconcile(intent, { signal }) { await requireIntent(intent); return run(signal, combined => verify(intent, combined)); },
+    async reconcile(intent, { signal }) { intent = { ...intent }; await requireIntent(intent); return run(signal, combined => verify(intent, combined)); },
   });
 }

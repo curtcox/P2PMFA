@@ -4,7 +4,7 @@ import { sharing } from '../sharing.js';
 export const PROVIDER_FEATURE = 'circle-alerts';
 const ORIGINS = Object.freeze({ subetha: 'https://subetha.us', cronly: 'https://cronly.org' });
 
-export async function boundedText(response, signal, limit = 16384) {
+export async function boundedBytes(response, signal, limit = 16384) {
   if (response.headers.get('content-length') && Number(response.headers.get('content-length')) > limit) {
     await response.body?.cancel(); throw new Error('Provider reply is too large');
   }
@@ -24,8 +24,12 @@ export async function boundedText(response, signal, limit = 16384) {
     }
     const bytes = new Uint8Array(size); let offset = 0;
     for (const part of parts) { bytes.set(part, offset); offset += part.length; }
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return bytes;
   } finally { signal.removeEventListener('abort', abort); reader.releaseLock(); }
+}
+
+export async function boundedText(response, signal, limit = 16384) {
+  return new TextDecoder('utf-8', { fatal: true }).decode(await boundedBytes(response, signal, limit));
 }
 
 export function createProviderHttp(provider, { authorize, signedTransport, feature = PROVIDER_FEATURE, controls = sharing, transport = (url, options) => fetch(url, options) }) {

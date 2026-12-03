@@ -86,15 +86,18 @@ for removal activation; DBA's own boundary/restart tests cover that transition.
 
 ## Still required before online protection
 
-The app still has no provider setup, online consent or transport. Its sharing stop guard has
-not been joined to these services. The reminder now uses the draft per-pair S2 encrypted alert
-format in [`spec/circle-alert-v1.md`](../spec/circle-alert-v1.md). Keys and plaintext remain in
-the test process; Cronly and SubEtha see ciphertext plus account/topic/timing metadata.
-The replay claim uses an in-memory set for this disposable test, not durable browser storage.
-The separate [durable mailbox layer](alert-mailboxes.md) now supplies local inbox/outbox storage,
-but is not joined to this Node API checkpoint. Receiver setup, key/subscription binding, consent,
-provider receipt/idempotency reconciliation and human acknowledgement remain. The envelope's shared-key
-authentication is not a signature and does not implement A4's presence question or answers.
+The app separately provides explicit own-account consent, tab-only SubEtha setup, DBA device
+sign-in, verified subscription binding and optional browser background alerts. Its sharing
+stop guard and [durable mailbox layer](alert-mailboxes.md) are joined to those app flows;
+Chromium and unit tests cover their receipt recovery and stop races. Cronly remains a dormant
+adapter with no supported app setup. This Node API checkpoint uses disposable consent and
+in-memory replay claims, so it does not replace browser storage or real-device acceptance.
+
+The reminder uses the draft per-pair S2 encrypted alert format in
+[`spec/circle-alert-v1.md`](../spec/circle-alert-v1.md). Keys and plaintext remain in the test
+process; Cronly and SubEtha see ciphertext plus account/topic/timing metadata. That envelope's
+shared-key authentication is not a signature; the separate scoped-device scenario also checks
+the independently signed A4 format. Human acknowledgement and production delivery remain.
 
 The upload checkpoint covers HashBin's scoped DBA credential path under an operator-configured
 audience policy. It does not bind every authentication method of the publishing account to
@@ -106,13 +109,15 @@ those are requirements for a future app publishing flow, not guarantees of this 
 The companion reminder scenario still queries DBA authorization directly.
 Likewise, an inbox read is not an approval, a human acknowledgement,
 push delivery, SMS delivery or the plan's staged-call exit test. Do not mark Phase 2 complete
-from this checkpoint. Production service merges/deployments, the app integration and the
+from this checkpoint. Production service merges/deployments, production app acceptance and the
 owner-run two-minute call exercise remain pending.
 
 
 The joined app practice adapter now has a separate real-service checkpoint; see
 [practice publishing](practice-publishing.md). It adds exact invented bytes, a one-use grant
-with a per-grant minimum wait, a deliberately lost successful reply and read-only hash/byte
-recovery. The HashBin pin includes its verifier compatibility branch. The scoped DBA/SubEtha
+with a per-grant minimum wait, matching upload receipt, independent raw-byte verification,
+a separate deliberately lost successful reply and read-only hash/byte recovery. A subsequent
+download is rate limited and remains unconfirmed without a repeated upload or charge.
+The HashBin pin includes its verifier compatibility branch. The scoped DBA/SubEtha
 check also transports and verifies the larger independently signed A4 envelope. Earlier
 limits above still apply to the original reminder scenario and to account-wide protection.

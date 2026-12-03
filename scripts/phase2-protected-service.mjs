@@ -103,6 +103,6 @@ export async function verifyProtectedService(sites, dbaDir) {
   await api('dba', `/api/v1/group-invites/${vetoInbox.items.find(item => item.id !== invitations[0].id).id}/answer`, { method: 'POST', auth: `LocalDev ${helpers[0]}`, body: { decision: 'deny' } });
   const vetoed = await upload(gated); assert.equal(vetoed.status, 403); assert.equal(vetoed.value.code, 'gate_denied');
   assert.deepEqual(await snapshot(), after, 'A vetoed upload changed content or the publishing balance');
-  await verifyPracticeAdapter({ api, sites, helpers, gate, enroll, snapshot, createProof });
+  for (const loseReply of [false, true]) await verifyPracticeAdapter({ api, sites, helpers, gate, enroll, snapshot, createProof, loseReply });
   console.log('ok actual HashBin upload held through quorum and server wait, old/owner-alternative grants refused, one paid effect, fresh-request veto');
 }
