@@ -34,7 +34,16 @@ the authenticated topic inbox. `reconcile` performs only account and inbox reads
 topic, identity, ciphertext, times, event type and route. Duplicate or conflicting receipts
 fail closed. A lost reply can be reconciled by exact stored readback. A missing message, empty
 inbox, expiry, 404, network error or HTTP success alone never proves absence. No automatic
-retry or `absent` result is offered by this adapter.
+retry or `absent` result is offered by this adapter. `poll` verifies the pinned reader account,
+reads bounded topic messages (at most 200 items), rejects topic mismatches and skips non-message
+frames.
+
+`app/js/alert-dispatch.js` joins the durable local mailboxes (`alert-outbox.js`, `alert-inbox.js`)
+to a SubEtha adapter without enabling consent or adding a network path of its own:
+`dispatchOutgoingAlert` commits `unconfirmed` before calling `publish`, `reconcileOutgoingAlert`
+confirms an uncertain attempt by readback without re-posting, and `receiveIncomingAlerts` skips
+replayed, expired or malformed envelopes while failing closed on channel revocation, clock
+rollback, capacity limits or abort signals.
 
 A receipt establishes service acceptance into retained topic storage, not a human read,
 push delivery, approval, DBA gate decision or enforced wait. SubEtha is trusted to report

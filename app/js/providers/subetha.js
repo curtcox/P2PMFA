@@ -67,5 +67,19 @@ export function createSubethaAdapter(config, options) {
       if (found.length !== 1) throw new Error('Conflicting SubEtha receipts');
       return verifyPublication(found[0], expected);
     },
+    async poll({ signal }) {
+      await account(signal);
+      const messages = await request(`/${binding.topic}/json?poll=1`, { signal, ndjson: true });
+      if (messages.length > 200) throw new Error('Too many SubEtha messages to inspect');
+      const items = [];
+      for (const item of messages) {
+        if (!item || typeof item !== 'object' || Array.isArray(item) || item.event !== 'message') continue;
+        if (item.topic !== binding.topic) throw new Error('SubEtha message does not match this topic');
+        if (typeof item.message === 'string' && item.message.length <= 1024) {
+          items.push(Object.freeze({ id: typeof item.id === 'string' ? item.id : null, envelope: item.message }));
+        }
+      }
+      return items;
+    },
   });
 }

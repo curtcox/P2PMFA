@@ -91,4 +91,23 @@ describe('SubEtha provider adapter', () => {
     await waiting; controller.abort();
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
   });
+
+  it('polls messages for a separate reader handle, skips control frames and rejects wrong topics or oversized batches', async () => {
+    const readerBinding = { topic: '@testowner/circle_alert', actorHandle: 'testreader' };
+    const f = providerFixture(url => url.endsWith('/v1/whoami')
+      ? Response.json({ handle: 'testreader' })
+      : ndjson([{ event: 'open', topic: readerBinding.topic }, receipt]));
+    const reader = createSubethaAdapter(readerBinding, f);
+    expect(await reader.poll({ signal: signal() })).toEqual([{ id: receipt.id, envelope: row.envelope }]);
+
+    f.transport.mockImplementation(url => url.endsWith('/v1/whoami')
+      ? Response.json({ handle: 'testreader' })
+      : ndjson([{ ...receipt, topic: '@other/topic' }]));
+    await expect(reader.poll({ signal: signal() })).rejects.toThrow('does not match this topic');
+
+    f.transport.mockImplementation(url => url.endsWith('/v1/whoami')
+      ? Response.json({ handle: 'testreader' })
+      : ndjson(Array.from({ length: 201 }, () => ({ event: 'open', topic: readerBinding.topic }))));
+    await expect(reader.poll({ signal: signal() })).rejects.toThrow('Too many');
+  });
 });

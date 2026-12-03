@@ -53,10 +53,14 @@ export async function verifySubethaAdapter(api, sites, pubAuth, readAuth, reader
   const messages = (await response.text()).trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
   assert.equal(messages.length, 1, 'Lost-reply recovery and explicit replay must not publish another message');
   assert.equal(messages[0].id, recovered.receiptId);
-  await reminder.verifyReceived(messages[0].message);
+  const readerAdapter = createSubethaAdapter({ topic, actorHandle: 'phase2bob' }, localProviderOptions(sites, readAuth));
+  const polled = await readerAdapter.poll({ signal });
+  assert.equal(polled.length, 1);
+  assert.equal(polled[0].id, recovered.receiptId);
+  await reminder.verifyReceived(polled[0].envelope);
   const different = await prepareEncryptedReminder();
   await assert.rejects(adapter.publish({ ...row, envelope: different.envelope }, { signal }));
-  console.log('ok actual SubEtha adapter: lost POST reply reconciled by exact stored ciphertext, same-key replay has one message, conflicting payload refused');
+  console.log('ok actual SubEtha adapter: lost POST reply reconciled by exact stored ciphertext, reader poll verified, same-key replay has one message, conflicting payload refused');
 }
 
 export async function verifyCronlyAdapter(sites, job, auth = 'LocalDev phase2-owner') {
