@@ -28,8 +28,12 @@ Node 22+ and permission to listen on loopback ports are required. The default ei
 is 18870–18877; select another with `-- --port-base 19870`. An occupied port aborts startup and
 leaves existing servers alone. Worker processes, registries and storage belong to this launch;
 success, failure and handled interrupts terminate its process groups and remove its temporary
-directory. The runner supplies an empty environment file and a minimal environment, preventing
+directory. The runner supplies explicit environment files and a minimal environment, preventing
 the siblings' `.dev.vars`, `.env` and ambient production credentials from being loaded.
+HashBin alone receives a newly created local DBA verifier key through a generated mode-0600
+environment file. It never enters process arguments, printed output or the repository. Every
+other Worker receives an empty file. Denied online decisions spend only disposable operator
+credit; the tests separately check that they do not charge the publishing account.
 
 The separate `Phase 2 local integration` CI workflow installs those exact pinned revisions and
 runs the same command. Updating a pin requires rerunning the scenario. The ordinary app tests
@@ -40,8 +44,14 @@ continue to run independently and need no sibling checkouts.
 1. The protected person and two other DBA accounts consent to target-bound invitations.
    An invitation cannot be accepted by the other helper; ordinary deletion cannot erase an
    active circle. Account links use actual OIDC/PKCE, not fictional joined summaries.
-2. A device-bound credential requests online DBA authorization. The owner cannot approve;
-   one helper cannot satisfy two approvals. Even with both approvals, the server wait remains.
+2. HashBin's actual upload endpoint asks its online DBA verifier for a circle-gated credential.
+   An audience policy requires circle gates for `hashbin:content:write`. Credentials issued
+   before that policy, with no gate or with an owner-only alternative, are refused. The owner
+   cannot approve. With one approval, and with both approvals before the server deadline,
+   upload history and the publishing balance stay unchanged. Only after the full quorum and
+   wait does the endpoint publish one invented file, charge the returned price and serve its
+   exact bytes. The completed approval cannot be reused to charge for a retention extension;
+   the fresh request can be vetoed. This scenario runs before the first cached audience lookup.
 3. A Cronly server job enrolls through DBA with a publish grant restricted to one SubEtha topic.
    A real one-shot alarm and queue publish an invented reminder. A separate, explicitly allowed
    SubEtha account reads exactly one message from the private topic. Scheduling retries reuse
@@ -65,10 +75,15 @@ not been joined to these services. The reminder contains invented plaintext with
 request details; this test does not implement the A4 signed encrypted presence-check protocol
 or the intended end-to-end encrypted alert transport.
 
-The scenario queries DBA authorization directly; it does not execute a protected HashBin
-operation or prove that a service cannot switch to an unprotected account, credential or
-recovery route. HashBin is running for real discovery and linking; its enforcement integration
-remains separate work. Likewise, an inbox read is not an approval, a human acknowledgement,
+The upload checkpoint covers HashBin's scoped DBA credential path under an operator-configured
+audience policy. It does not bind every authentication method of the publishing account to
+that circle. Account sessions, native API keys, `hashbin:session`, OAuth, unlinking and account
+recovery still need a per-account service-binding design and bypass acceptance. Do not offer
+the checkpoint's credential restrictions as non-waivable account protection. It also does not
+bind an approval to a digest of uploaded bytes or reconcile a lost successful upload reply;
+those are requirements for a future app publishing flow, not guarantees of this test.
+The companion reminder scenario still queries DBA authorization directly.
+Likewise, an inbox read is not an approval, a human acknowledgement,
 push delivery, SMS delivery or the plan's staged-call exit test. Do not mark Phase 2 complete
 from this checkpoint. Production service merges/deployments, the app integration and the
 owner-run two-minute call exercise remain pending.

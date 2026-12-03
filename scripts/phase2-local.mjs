@@ -4,10 +4,12 @@ import { createServer } from 'node:net';
 import { access, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { localApi } from './phase2-api.mjs';
 
 /** Launch only owned process groups; an occupied port never causes another server to stop. */
 export async function startPhase2Stack({ repos, base }) {
   const children = [];
+  const secrets = new Set();
   const state = await mkdtemp(join(tmpdir(), 'p2pmfa-phase2-'));
   let closing;
   const close = () => closing ||= (async () => {
@@ -47,25 +49,31 @@ export async function startPhase2Stack({ repos, base }) {
       WRANGLER_LOG_PATH: join(state, 'wrangler.log'), XDG_CONFIG_HOME: join(state, 'config'),
       CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: 'false', CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false',
     };
-    const command = async (cwd, args) => {
+    const command = async (cwd, args, environmentFile = envFile) => {
       const bin = join(cwd, 'node_modules/.bin/wrangler');
       await access(bin);
-      const child = spawn(bin, [...args, '--env-file', envFile], { cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      // Only the explicit generated file may supply a local verifier secret.
+      const childEnv = environmentFile === envFile ? env : { ...env, CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: 'true' };
+      const child = spawn(bin, [...args, '--env-file', environmentFile], { cwd, env: childEnv, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
       children.push(child);
       // Local launch diagnostics only; responses and credentials are never logged here.
       let log = '';
       child.stdout.on('data', data => { log = (log + data).slice(-16000); });
       child.stderr.on('data', data => { log = (log + data).slice(-16000); });
       child.on('error', () => {});
-      return { child, log: () => log };
+      return { child, log: () => {
+        let redacted = log;
+        for (const secret of secrets) redacted = redacted.replaceAll(secret, '[redacted]');
+        return redacted;
+      } };
     };
     const origin = offset => `http://localhost:${base + offset}`;
     const sites = { dba: origin(0), hashbin: origin(1), cronly: origin(2), subetha: origin(3) };
     const mapping = JSON.stringify({ 'hashbin.org': sites.hashbin, 'cronly.org': sites.cronly, 'subetha.us': sites.subetha });
     const workers = {};
-    const start = async (name, cwd, config, offset, vars) => {
+    const start = async (name, cwd, config, offset, vars, environmentFile) => {
       const task = await command(cwd, ['dev', '--config', config, '--local', '--port', String(base + offset), '--inspector-port', String(base + offset + 4), '--persist-to', join(state, name),
-        ...Object.entries(vars).flatMap(([key, value]) => ['--var', `${key}:${value}`])]);
+        ...Object.entries(vars).flatMap(([key, value]) => ['--var', `${key}:${value}`])], environmentFile);
       workers[name] = task;
       const health = name === 'subetha' ? '/v1/status' : '/health';
       const deadline = Date.now() + 90000;
@@ -81,7 +89,14 @@ export async function startPhase2Stack({ repos, base }) {
       throw new Error(`${name} did not start. Check its local dependencies and config.\n${task.log().replace(/(?:se_|dbak_)[A-Za-z0-9_-]+/g, '[redacted]')}`);
     };
     await start('dba', repos.dba, 'wrangler.local.toml', 0, { APP_ORIGIN: sites.dba, ISSUER: sites.dba, STATUS_ORIGIN: `${sites.dba}/status`, JOINED_STUBS: 'false', LOCAL_JOINED_ORIGINS: mapping });
-    await start('hashbin', repos.hashbin, 'wrangler.local.toml', 1, { DBA_ISSUER: sites.dba, CONTENT_DOMAIN: sites.hashbin, LOG_LEVEL: 'warn' });
+    const api = localApi(sites);
+    await api('dba', '/api/v1/dev/deposit', { method: 'POST', auth: 'LocalDev operator', body: { amount_microdollars: 5000000 } });
+    const verifierKey = await api('dba', '/api/v1/keys', { method: 'POST', auth: 'LocalDev operator', body: { name: 'Disposable HashBin online verifier', scopes: ['authorize'] } });
+    secrets.add(verifierKey.secret);
+    // Only this launch's key enters this mode-0600 file, never process arguments or output.
+    const hashbinEnv = join(state, 'hashbin.env');
+    await writeFile(hashbinEnv, `DBA_API_KEY=${JSON.stringify(verifierKey.secret)}\n`, { mode: 0o600 });
+    await start('hashbin', repos.hashbin, 'wrangler.local.toml', 1, { DBA_ISSUER: sites.dba, CONTENT_DOMAIN: sites.hashbin, LOG_LEVEL: 'warn' }, hashbinEnv);
     await start('cronly', repos.cronly, 'wrangler.local.toml', 2, { DBA_ISSUER: sites.dba, APP_ORIGIN: sites.cronly, LOCAL_JOINED_ORIGINS: mapping });
     const sub = join(repos.subetha, 'workers/api');
     const migration = await command(sub, ['d1', 'migrations', 'apply', 'DB', '--config', 'wrangler.jsonc', '--local', '--persist-to', join(state, 'subetha')]);

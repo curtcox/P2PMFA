@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { startPhase2Stack } from './phase2-local.mjs';
 import { verifyPhase2 } from './phase2-scenario.mjs';
+import { verifyProtectedService } from './phase2-protected-service.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
@@ -22,6 +23,10 @@ if (args.includes('--help')) {
     console.log(`${name}: ${revision}`);
   }
   const stack = await startPhase2Stack({ repos, base });
-  try { await verifyPhase2(stack.sites, repos.dba); }
+  try {
+    // Configure audience policy before either service's first cached authorization lookup.
+    await verifyProtectedService(stack.sites, repos.dba);
+    await verifyPhase2(stack.sites, repos.dba);
+  }
   finally { await stack.close(); }
 }
