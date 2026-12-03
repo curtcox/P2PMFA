@@ -16,6 +16,9 @@ Requests omit ambient cookies and referrers, reject redirects, disable caching a
 seconds. Abort signals cover authorization, fetch and bounded body reads. The reader rejects
 oversized, malformed and non-JSON replies; errors omit provider response text and credentials.
 No request is retried automatically. A stop cannot recall an accepted request.
+Request JSON bytes and accepted HTTP statuses are captured before consent journaling or
+authorization yields. Later edits to caller-owned objects cannot change a pending request.
+JSON replies and every NDJSON inbox frame must be objects; null, scalars and arrays fail closed.
 
 ## SubEtha acceptance receipts
 
@@ -80,6 +83,7 @@ existing reminder before sending `DELETE`. Both the DELETE receipt and an
 independent readback must preserve that reminder's definition hash, execution time and price
 limit, and show `state === 'cancelled'` before reporting success. An unverifiable existing
 record prevents a cancellation request.
+Status and cancellation capture the original receipt expectations before their first await.
 Scheduling or cancelling a Cronly reminder never starts, extends or cancels a DBA wait.
 
 `providers/cronly-setup.js` adds a read-only review boundary for a dedicated job/action with

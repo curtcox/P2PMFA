@@ -136,17 +136,19 @@ export function createCronlyAdapter(config, options) {
     },
     async status(onceId, { signal, expected = {} }) {
       validId(onceId);
+      expected = { ...expected, onceId };
       const value = await request(`${oncePath}/${onceId}`, { signal, allowNotFound: true });
       // Absence from a status read never proves an earlier attempt did not run.
       if (value === null) return Object.freeze({ outcome: 'unknown', onceId });
-      return Object.freeze({ outcome: 'found', ...verifyOnce(value, binding, { ...expected, onceId }) });
+      return Object.freeze({ outcome: 'found', ...verifyOnce(value, binding, expected) });
     },
     async cancel(onceId, { signal, expected: original = {} }) {
       validId(onceId);
+      original = { ...original, onceId };
       // Pin the existing immutable receipt before requesting a change. A DELETE echo
       // and readback must describe the same reminder, not merely a cancelled id.
       const current = await request(`${oncePath}/${onceId}`, { signal });
-      verifyOnce(current, binding, { ...original, onceId });
+      verifyOnce(current, binding, original);
       if (!['scheduled', 'cancelled'].includes(current.once.state)) throw new Error('Cronly cancellation is not confirmed; dispatch may have started.');
       const expected = { onceId, definitionHash: current.once.definition_hash, atMs: current.once.at,
         executionLimitMicrodollars: current.once.execution_limit_microdollars };

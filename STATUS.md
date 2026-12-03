@@ -21,6 +21,8 @@ with it, this file wins.
   dispatch, explicit own-account setup and encrypted practice verification are built.
   DBA device sign-in and opt-in browser background alerts are built; real-device and production acceptance remain. No text/call escalation is enabled.
   Cronly encrypted practice reminders now have scoped DBA setup, reviewed prices, durable scheduling, lost-reply recovery and explicit cancellation; not deployed.
+  Provider requests now pin JSON bytes/statuses before asynchronous authorization and reject
+  non-object receipts; Cronly status/cancellation pin original expectations before requesting.
   CI deploys are off until a token is added (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).

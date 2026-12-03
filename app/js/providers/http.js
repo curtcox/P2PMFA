@@ -39,6 +39,10 @@ export function createProviderHttp(provider, { authorize, signedTransport, featu
     const url = new URL(path, origin);
     if (url.origin !== origin || url.username || url.password || url.hash || !path.startsWith('/') || path.startsWith('//')) throw new Error('Invalid provider destination');
     if (!signal || signal.aborted) throw new DOMException('Provider action was stopped', 'AbortError');
+    // Pin the wire bytes and accepted statuses before consent journaling or authorization
+    // can yield. Callers may still hold and edit the original request objects.
+    const serializedBody = body === undefined ? undefined : JSON.stringify(body);
+    accepted = [...accepted];
     return controls.run(feature, async ({ signal: consentSignal }) => {
       const combined = AbortSignal.any([signal, consentSignal, AbortSignal.timeout(10000)]);
       combined.throwIfAborted();
@@ -48,7 +52,7 @@ export function createProviderHttp(provider, { authorize, signedTransport, featu
       const response = await (signedTransport || transport)(url.href, {
         method, headers: { ...(authorization ? { Authorization: authorization } : {}), Accept: ndjson ? 'application/x-ndjson' : 'application/json',
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(serializedBody === undefined ? {} : { body: serializedBody }),
         signal: combined, redirect: 'error', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
       });
       combined.throwIfAborted();
@@ -59,7 +63,13 @@ export function createProviderHttp(provider, { authorize, signedTransport, featu
       if (!['application/json', ...(ndjson ? ['application/x-ndjson'] : [])].includes(contentType)) { await response.body?.cancel(); throw new Error('Invalid provider reply'); }
       const text = await boundedText(response, combined, ndjson ? 262144 : 16384);
       combined.throwIfAborted();
-      try { return ndjson ? text.trim().split('\n').filter(Boolean).map(line => JSON.parse(line)) : JSON.parse(text); }
+      try {
+        const record = value => {
+          if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error();
+          return value;
+        };
+        return ndjson ? text.trim().split('\n').filter(Boolean).map(line => record(JSON.parse(line))) : record(JSON.parse(text));
+      }
       catch { throw new Error('Invalid provider reply'); }
     });
   };
