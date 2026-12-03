@@ -1,0 +1,78 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createDbaPort, subethaDeviceGrants } from '../../app/js/providers/dba-frame.js';
+import { createProviderHttp } from '../../app/js/providers/http.js';
+import { providerFixture, signal } from './provider-helpers.js';
+
+function fixture() {
+  const sent = [], port = { postMessage: m => sent.push(m), close: vi.fn(), start() {} };
+  const show = vi.fn();
+  const client = createDbaPort(port, { embedder: 'https://app.p2pmfa.org', onShow: show });
+  const receive = data => port.onmessage({ data });
+  const ready = async () => {
+    const pending = client.ready();
+    receive({ type: 'ready', v: 1, release: '1.2', embedder: 'https://app.p2pmfa.org', storage: 'persistent' });
+    await pending;
+  };
+  return { sent, port, client, receive, ready, show };
+}
+
+describe('DBA frame boundary', () => {
+  it('asks for exact topics, limited actions and a bounded budget; no session/admin permission', () => {
+    expect(subethaDeviceGrants(['@person/inbox'], { receive: true })).toEqual([{ audience: 'subetha.us',
+      actions: ['subetha:subscribe', 'subetha:notify'], resources: ['@person/inbox'], limits: { spend_usd_per_month: 1 } }]);
+    for (const topics of [[], ['*'], ['https://elsewhere'], ['@person/*']]) expect(() => subethaDeviceGrants(topics)).toThrow();
+    expect(() => subethaDeviceGrants(['@person/inbox'], { monthlyDollars: 100 })).toThrow();
+  });
+
+  it('pins ready to the exact release and embedder, shows approval and buffers bounded response bytes', async () => {
+    const f = fixture(); await f.ready();
+    const connected = f.client.connect(subethaDeviceGrants(['@person/inbox']));
+    f.receive({ type: 'show', reason: 'approve', height: 450 }); expect(f.show).toHaveBeenCalledWith(450);
+    f.receive({ type: 'connected', audiences: ['subetha.us'], grants: [], expires_at: Math.floor(Date.now() / 1000) + 600 });
+    await connected;
+    const pending = f.client.request('https://subetha.us/v1/whoami', { method: 'GET', headers: { Accept: 'application/json' }, signal: signal() });
+    const request = f.sent.find(m => m.type === 'request');
+    expect(request.headers).toEqual({ accept: 'application/json' });
+    f.receive({ type: 'head', id: request.id, status: 200, headers: { 'content-type': 'application/json' } });
+    f.receive({ type: 'chunk', id: request.id, bytes: new TextEncoder().encode('{"handle":"person"}') });
+    f.receive({ type: 'end', id: request.id });
+    expect(await (await pending).json()).toEqual({ handle: 'person' });
+    f.client.disconnect(); expect(f.port.close).toHaveBeenCalled();
+  });
+
+  it('rejects foreign ready, secret-bearing replies, malformed sequencing and oversized responses', async () => {
+    const wrong = fixture(), waiting = wrong.client.ready();
+    wrong.receive({ type: 'ready', v: 1, release: '1.2', embedder: 'https://other', storage: 'persistent' });
+    await expect(waiting).rejects.toThrow('not confirmed');
+    for (const bad of [{ type: 'head', status: 200, headers: { authorization: 'DBA secret' } },
+      { type: 'head', status: 200, headers: { 'content-length': '262145' } }, { type: 'end' },
+      { type: 'chunk', bytes: new Uint8Array(262145) }]) {
+      const f = fixture(); await f.ready();
+      const pending = f.client.request('https://subetha.us/', { method: 'GET', headers: {}, signal: signal() });
+      const id = f.sent.find(m => m.type === 'request').id;
+      f.receive({ ...bad, id });
+      await expect(pending).rejects.toThrow('not confirmed'); expect(f.port.close).toHaveBeenCalled();
+    }
+  });
+
+  it('forwards abort and never signs another origin or accepts authorization from the app', async () => {
+    const f = fixture(); await f.ready();
+    for (const [url, headers] of [['https://other/', {}], ['https://subetha.us/', { Authorization: 'Bearer secret' }]]) {
+      await expect(f.client.request(url, { method: 'GET', headers, signal: signal() })).rejects.toThrow();
+    }
+    const controller = new AbortController();
+    const pending = f.client.request('https://subetha.us/', { method: 'GET', headers: {}, signal: controller.signal });
+    const id = f.sent.find(m => m.type === 'request').id;
+    controller.abort(); await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    expect(f.sent).toContainEqual({ type: 'abort', id }); f.client.disconnect();
+  });
+
+  it('runs signed transport through the same sharing guard without exposing credentials', async () => {
+    const f = providerFixture(() => {}), signedTransport = vi.fn(async () => Response.json({ handle: 'person' }));
+    const request = createProviderHttp('subetha', { controls: f.controls, signedTransport });
+    expect(await request('/v1/whoami', { signal: signal() })).toEqual({ handle: 'person' });
+    expect(signedTransport.mock.calls[0][1].headers).not.toHaveProperty('Authorization');
+    f.controls.stopAll(); await expect(request('/v1/whoami', { signal: signal() })).rejects.toMatchObject({ name: 'AbortError' });
+    expect(signedTransport).toHaveBeenCalledTimes(1);
+  });
+});

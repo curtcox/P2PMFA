@@ -28,21 +28,21 @@ export async function boundedText(response, signal, limit = 16384) {
   } finally { signal.removeEventListener('abort', abort); reader.releaseLock(); }
 }
 
-export function createProviderHttp(provider, { authorize, controls = sharing, transport = (url, options) => fetch(url, options) }) {
+export function createProviderHttp(provider, { authorize, signedTransport, controls = sharing, transport = (url, options) => fetch(url, options) }) {
   const origin = ORIGINS[provider];
-  if (!origin || typeof authorize !== 'function') throw new Error('Unsupported provider configuration');
-  return async function request(path, { method = 'GET', body, idempotencyKey, signal, ndjson = false, allowNotFound = false } = {}) {
+  if (!origin || (typeof authorize === 'function') === (typeof signedTransport === 'function')) throw new Error('Unsupported provider configuration');
+  return async function request(path, { method = 'GET', body, idempotencyKey, signal, ndjson = false, allowNotFound = false, accepted = [200] } = {}) {
     const url = new URL(path, origin);
     if (url.origin !== origin || url.username || url.password || url.hash || !path.startsWith('/') || path.startsWith('//')) throw new Error('Invalid provider destination');
     if (!signal || signal.aborted) throw new DOMException('Provider action was stopped', 'AbortError');
     return controls.run(PROVIDER_FEATURE, async ({ signal: consentSignal }) => {
       const combined = AbortSignal.any([signal, consentSignal, AbortSignal.timeout(10000)]);
       combined.throwIfAborted();
-      const authorization = await authorize({ provider, method, url: url.href, signal: combined });
+      const authorization = signedTransport ? null : await authorize({ provider, method, url: url.href, signal: combined });
       combined.throwIfAborted();
-      if (typeof authorization !== 'string' || !authorization || authorization.length > 16384 || /[\r\n]/.test(authorization)) throw new Error('Provider authorization is unavailable');
-      const response = await transport(url.href, {
-        method, headers: { Authorization: authorization, Accept: ndjson ? 'application/x-ndjson' : 'application/json',
+      if (!signedTransport && (typeof authorization !== 'string' || !authorization || authorization.length > 16384 || /[\r\n]/.test(authorization))) throw new Error('Provider authorization is unavailable');
+      const response = await (signedTransport || transport)(url.href, {
+        method, headers: { ...(authorization ? { Authorization: authorization } : {}), Accept: ndjson ? 'application/x-ndjson' : 'application/json',
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal: combined, redirect: 'error', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
@@ -50,7 +50,7 @@ export function createProviderHttp(provider, { authorize, controls = sharing, tr
       combined.throwIfAborted();
       if (response.redirected || response.url && response.url !== url.href) { await response.body?.cancel(); throw new Error('Unexpected provider destination'); }
       if (response.status === 404 && allowNotFound) { await response.body?.cancel(); return null; }
-      if (response.status !== 200) { await response.body?.cancel(); throw new Error('Provider request was not confirmed'); }
+      if (!accepted.includes(response.status)) { await response.body?.cancel(); throw new Error('Provider request was not confirmed'); }
       const contentType = response.headers.get('content-type')?.split(';')[0].trim();
       if (!['application/json', ...(ndjson ? ['application/x-ndjson'] : [])].includes(contentType)) { await response.body?.cancel(); throw new Error('Invalid provider reply'); }
       const text = await boundedText(response, combined, ndjson ? 262144 : 16384);
