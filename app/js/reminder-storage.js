@@ -142,7 +142,7 @@ export function finishReminderReceipt(id, fence, result, { revision, signal }) {
   return reminderTransaction(state => {
     signal.throwIfAborted(); consent(revision);
     const row = find(state, id); receiptRoute(state, row, row.handle, revision);
-    if (row.storageFence !== fence) throw new Error('A newer storage check replaced this result. Check again.');
+    if (typeof fence !== 'string' || row.storageFence !== fence) throw new Error('A newer storage check replaced this result. Check again.');
     if (result?.outcome === 'delivered') {
       const expected = JSON.parse(row.input.subetha_message).id;
       if (typeof result.receiptId !== 'string' || !/^[0-9A-HJKMNP-TV-Z]{26}$/.test(result.receiptId) || result.receiptId !== expected ||
@@ -150,7 +150,7 @@ export function finishReminderReceipt(id, fence, result, { revision, signal }) {
       row.storageReceiptId = result.receiptId; row.storageConfirmedAt = state.now;
     } else if (result?.outcome !== 'unknown') throw new Error('Invalid reminder storage result.');
     row.storageCheckState = result.outcome === 'delivered' ? 'stored' : 'unconfirmed';
-    row.storageCheckedAt = state.now;
+    row.storageCheckedAt = state.now; row.storageFence = null;
     return row;
   });
 }

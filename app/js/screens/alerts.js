@@ -7,6 +7,7 @@ import { sharing } from '../sharing.js';
 import { DISCLOSURES } from '../disclosures.js';
 import { back, button, h, link, mount, note, onLeave } from '../ui.js';
 import { presenceControls, presenceMessage } from './presence-controls.js';
+import { reminderReceiptControls } from './reminder-receipts.js';
 
 export async function alertsScreen(pairId) {
   const pair = await getPair(pairId);
@@ -18,6 +19,7 @@ export async function alertsScreen(pairId) {
   const approvalController = new AbortController();
   const frameBox = h('section', { class: 'dba-approval', 'aria-label': 'DBA approval' });
   let active = false, handle = null, selected = null, lastReceipt = null;
+  const reminders = reminderReceiptControls(pair, { handle: () => handle, signal, active: () => active });
   const signed = presenceControls(pair, { handle: () => requireHandle(), signal, active: () => active && !signal.aborted });
   const error = h('p', { role: 'alert', testid: 'alert-error' });
   const status = h('p', { role: 'status', testid: 'alert-status' }, 'Off. No account is connected in this page.');
@@ -168,7 +170,7 @@ export async function alertsScreen(pairId) {
     h('label', {}, 'Choose a direction', purpose),
     h('label', {}, inbox, ' Use a receiver-owned inbox for optional background alerts. The receiver pays push delivery and endpoint rent.'),
     actor.el, topic.el, reader.el, token.el, connect, monthly.el, signIn,
-    status, error, stop, sending, receiving, readSaved, messages, signed.el,
+    status, error, stop, sending, receiving, readSaved, messages, signed.el, reminders.el,
     h('h2', {}, 'Optional background alerts'),
     h('p', {}, 'Background alerts need separate permission. Notifications say only Open P2PMFA. Your pair keys stay on this device.'),
     ...backgroundStatement.sends.map(item => h('dl', {}, ...Object.entries(item).flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)]))),
@@ -207,4 +209,5 @@ export async function alertsScreen(pairId) {
   } };
   document.addEventListener('visibilitychange', hide);
   onLeave(() => { unsubscribe(); document.removeEventListener('visibilitychange', hide); });
+  await reminders.refresh().catch(() => {});
 }

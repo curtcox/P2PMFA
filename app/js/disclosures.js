@@ -273,6 +273,7 @@ export const DISCLOSURES = [
       "app/js/reminder-receipts.js",
       "app/js/providers/reminder-receipt.js",
       "app/js/screens/reminders.js",
+      "app/js/screens/reminder-receipts.js",
       "app/js/providers/cronly",
       "app/js/providers/http.js",
       "app/js/providers/dba-frame.js",

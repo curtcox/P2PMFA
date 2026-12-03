@@ -2,7 +2,7 @@
   "feature": "reminders",
   "title": "Optional encrypted practice reminders through your Cronly account",
   "panel": { "label": "Cronly practice reminders", "route": "#/reminders", "mode": "off", "modes": ["own-account"] },
-  "files": ["app/js/reminders.js", "app/js/reminder-storage.js", "app/js/reminder-receipts.js", "app/js/providers/reminder-receipt.js", "app/js/screens/reminders.js", "app/js/providers/cronly", "app/js/providers/http.js", "app/js/providers/dba-frame.js", "app/index.html"],
+  "files": ["app/js/reminders.js", "app/js/reminder-storage.js", "app/js/reminder-receipts.js", "app/js/providers/reminder-receipt.js", "app/js/screens/reminders.js", "app/js/screens/reminder-receipts.js", "app/js/providers/cronly", "app/js/providers/http.js", "app/js/providers/dba-frame.js", "app/index.html"],
   "summary": "Cronly reminders use your own account only after you agree. Only encrypted practice alerts and scheduling details leave this device.",
   "shown_on": "app/js/screens/reminders.js",
   "sends": [{

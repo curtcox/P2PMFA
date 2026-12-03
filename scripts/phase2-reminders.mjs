@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { createCronlySetup, cronlyReminderGrants, reminderDefinitions, REMINDER_CAP } from '../app/js/providers/cronly-setup.js';
 import { createCronlyAdapter } from '../app/js/providers/cronly.js';
-import { publicationFor } from '../app/js/providers/subetha.js';
+import { createSubethaAdapter, publicationFor } from '../app/js/providers/subetha.js';
+import { reminderEnvelopeFor } from '../app/js/providers/reminder-receipt.js';
 import { localProviderOptions } from './phase2-adapters.mjs';
 import { prepareEncryptedReminder } from './phase2-alert.mjs';
 import { until } from './phase2-api.mjs';
@@ -62,6 +63,12 @@ export async function verifyReminderSetup(api, sites, dbaDir, pubAuth, readAuth,
     return (await response.text()).trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
   }, rows => rows.length === 1, 'scoped app reminder inbox', 30000);
   assert.equal(inbox[0].id, publication.id); assert.deepEqual(inbox[0].route, publication.route);
+  const binding = { topic, actorHandle: 'phase2owner' };
+  // The app must verify the same exact saved message through read-only adapter receipts.
+  const stored = await createSubethaAdapter(binding, localProviderOptions(sites, pubAuth))
+    .reconcile(await reminderEnvelopeFor({ operationId: reminder.outgoing.operationId,
+      at: new Date(publication.time * 1000).toISOString(), input }, binding), { signal });
+  assert.deepEqual(stored, { outcome: 'delivered', receiptId: publication.id });
   await reminder.verifyReceived(inbox[0].message);
   assert.equal(creates, 1);
   console.log('ok app reminder setup: exact definitions, scoped DBA account/job read and run, reviewed fees, encrypted JSON input, lost reply recovered without scheduling again, actual alarm/queue and paired SubEtha receipt');

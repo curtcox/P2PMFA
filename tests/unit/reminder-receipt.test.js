@@ -39,6 +39,14 @@ describe('exact saved reminder storage receipts', () => {
     expect(await pending).toEqual(outgoing);
   });
 
+  it('preserves receiver-owned inbox routing and refuses a topology change', async () => {
+    const inboxBinding = { ...binding, topology: 'receiver-inbox' };
+    const publication = await publicationFor(outgoing, inboxBinding);
+    const saved = { ...row, input: { subetha_message: JSON.stringify(publication) } };
+    expect(await reminderEnvelopeFor(saved, inboxBinding)).toEqual(outgoing);
+    await expect(reminderEnvelopeFor(saved, binding)).rejects.toThrow('does not match');
+  });
+
   it('keeps missing storage unknown and rejects ciphertext substitutions and duplicate receipts', async () => {
     for (const messages of [[], [{ ...publication, event: 'message', message: 'substituted' }],
       [{ ...publication, event: 'message' }, { ...publication, event: 'message' }]]) {

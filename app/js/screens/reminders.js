@@ -4,6 +4,7 @@ import { sharing } from '../sharing.js';
 import { DISCLOSURES } from '../disclosures.js';
 import { reminderDefinitions } from '../providers/cronly-setup.js';
 import { listReminders } from '../reminder-storage.js';
+import { reminderStorageMessage } from '../reminder-receipts.js';
 import { connectReminders, disconnectReminders, quoteReminder, scheduleReminder, checkReminder, quoteReminderCancellation, cancelReminder } from '../reminders.js';
 import { back, button, formatDate, h, link, mount, note, onLeave } from '../ui.js';
 
@@ -55,6 +56,9 @@ export async function remindersScreen() {
     ledger.replaceChildren(...rows.map(row => h('section', {}, h('h3', {}, 'PRACTICE reminder'),
       h('p', {}, `${formatDate(Date.parse(row.at))} · ${row.job} · ${row.account}`),
       h('p', {}, states[row.state] || states.unconfirmed), row.onceId && h('p', { class: 'receipt' }, `Cronly receipt: ${row.onceId}`),
+      row.state !== 'prepared' && note(reminderStorageMessage(row)),
+      row.storageReceiptId && h('p', { class: 'receipt' }, `SubEtha receipt: ${row.storageReceiptId}`),
+      row.state !== 'prepared' && link('Check this reminder’s SubEtha receipt', `#/p/${row.pairId}/alerts`, '', `reminder-receipt-route-${row.id}`),
       row.state !== 'prepared' && action('Check this saved reminder', `reminder-check-${row.id}`, async () => {
         requireConnection(); const result = await checkReminder(row.id, { signal });
         if (active) status.textContent = states[result.state];

@@ -25,8 +25,9 @@ with it, this file wins.
   non-object receipts; Cronly status/cancellation pin original expectations before requesting.
   Cronly receipt checks now preserve verified state/run identity across independent readback,
   reloads and unknown results, rejecting regressed states and substituted runs.
-  A read-only boundary for exact saved reminder storage receipts is built, with independent
-  local claims and stop/pair-change fences; app controls are next. No reminder is re-sent.
+  Saved reminders now have separately consented SubEtha storage checks using the original
+  connected sending route, with exact receipt verification and offline proof display.
+  Independent local claims and stop/pair-change fences prevent stale results. No reminder is re-sent.
   CI deploys are off until a token is added (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).
@@ -95,6 +96,7 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 | Phase 2 joined service API checkpoint | ✅ | code | `npm run test:phase2` checks four pinned local Workers: a real HashBin upload through a circle-gated DBA grant, no publishing charge or stored file before quorum/wait, rejection of older ungated and owner-alternative grants under audience policy, fresh-request veto and refusal to reuse an approval. Also covers the app’s one-cent/one-use practice adapter with per-grant wait, normal receipt/raw-byte verification, lost-success recovery and subsequent download-rate-limit uncertainty without repeat charges; strict adapter receipts, non-mutating Cronly lost-reply recovery, replay/cancellation, a broker-scoped encrypted SubEtha practice alert opened by a second account (wrong-key, reflection and replay rejection), and delayed removal announcements. Scoped credential-path enforcement and API/inbox receipt, not account-wide binding or human reach (`docs/phase2-integration.md`). Separate pinned-service CI workflow. |
 | S2/S3/S4 circle alerts, side-channel checks and approvals/waits | 🟨 | code | Cronly one-shots built on `codex/p2pmfa-one-shots` (2635ca3). DBA waits, consented circle roster, announced 24-hour weakening, dashboard and recovery checks built on `codex/p2pmfa-circle-waits` (6311930). Local joined API checkpoint includes encrypted S2 alerts; durable local mailboxes are built separately. App consent, explicit SubEtha transport and practice-bound routes are built. Signed A4 checks and limited HashBin practice publishing through DBA are joined. Text/call escalation, account-wide binding and service-binding bypass acceptance remain. |
 | Exit: circle reached within two minutes; waits and approver removal enforced | ⬜ | code/ops | Staged acceptance after real integration; D3, D5 and D9 accepted. |
+| S2 reminder storage receipt checks | 🟨 | code | Saved reminders link to separately consented, read-only SubEtha checks through the original verified sending route. Exact deterministic identity, ciphertext, topic, times and browser-only route are independently matched. Durable claims, missing-read uncertainty, previous-proof retention, concurrent-check fencing, failed writes, pair deletion, stop and session-disconnect suppression are covered. Both screens show saved proof offline. This proves service storage, not a human read. Not deployed; production and real-device acceptance remain. |
 
 ## Later phases
 

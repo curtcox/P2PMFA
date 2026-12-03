@@ -10,7 +10,7 @@ async function prepared(page, context) {
   return { service, row };
 }
 
-async function subetha(page, context, row) {
+async function subetha(page, context, row, connectAutomatically = true) {
   const service = { requests: [], messages: [], pause: null };
   await context.route('https://subetha.us/**', async route => {
     const req = route.request(), path = new URL(req.url()).pathname;
@@ -26,7 +26,7 @@ async function subetha(page, context, row) {
     await route.fulfill({ status: 200, contentType, body: typeof value === 'string' ? value : JSON.stringify(value) }).catch(() => {});
   });
   await page.goto(`/#/p/${pairId}/alerts`);
-  await page.evaluate(async handle => {
+  if (connectAutomatically) await page.evaluate(async handle => {
     const { readAlertChannel } = await import('/js/alert-storage.js'), { sharing } = await import('/js/sharing.js');
     const channel = await readAlertChannel(handle);
     await (await import('/js/online-alerts.js')).connectAlertProvider(channel.pairId, channel.providerBinding, `se_${'x'.repeat(40)}`,
@@ -71,6 +71,7 @@ test('receipt claims reject stale results, failed writes, changed routes and pai
     const opts = { revision: sharing.state().revision, signal: new AbortController().signal };
     const errors = {};
     const attempt = async (name, work) => { try { await work(); } catch (e) { errors[name] = e.message; } };
+    await attempt('unclaimed', () => m.finishReminderReceipt(row.id, undefined, { outcome: 'unknown' }, opts));
     await attempt('route', () => m.claimReminderReceipt(row.id, { ...row.handle, generation: 'other' }, opts));
     const first = await m.claimReminderReceipt(row.id, row.handle, opts), later = await m.claimReminderReceipt(row.id, row.handle, opts);
     const receipt = { outcome: 'delivered', receiptId: JSON.parse(row.input.subetha_message).id };
@@ -89,6 +90,7 @@ test('receipt claims reject stale results, failed writes, changed routes and pai
     return { errors, before, after: (await m.listReminders())[0] };
   }, row);
   expect(result.errors.route).toContain('verified sending route');
+  expect(result.errors.unclaimed).toContain('newer storage check');
   expect(result.errors.stale).toContain('newer storage check');
   expect(result.errors.substituted).toContain('does not match');
   expect(result.errors.write).toContain('Invented receipt write failure');
@@ -114,4 +116,42 @@ for (const interruption of ['cross-tab stop', 'session disconnect']) test(`${int
     .toMatchObject({ storageCheckState: 'unconfirmed', state: 'scheduled' });
   expect(cronly.posts).toBe(1); expect(cronly.deletes).toBe(0);
   await other?.close();
+});
+
+test('separate consent and a connected saved route expose storage proof in both screens offline', async ({ page, context }) => {
+  const { service: cronly, row } = await prepared(page, context), service = await subetha(page, context, row, false);
+  await page.goto('/#/reminders');
+  await page.getByTestId(`reminder-receipt-route-${row.id}`).click();
+  await expect(page.getByRole('heading', { name: 'Check a scheduled practice' })).toBeVisible();
+  expect(service.requests).toHaveLength(0);
+  const checkButton = () => page.getByTestId(`reminder-receipt-check-${row.id}`);
+  await checkButton().click();
+  await expect(page.getByTestId('reminder-receipt-status')).toContainText('Read and agree');
+  expect(service.requests).toHaveLength(0);
+  await page.getByTestId('reminder-receipt-consent').check();
+  await checkButton().click();
+  await expect(page.getByTestId('reminder-receipt-status')).toContainText('Connect this reminder');
+  expect(service.requests).toHaveLength(0);
+  await page.getByRole('button', { name: 'Use saved sending route @sender/alerts', exact: true }).click();
+  await page.getByTestId('alert-token').fill(`se_${'x'.repeat(40)}`);
+  await page.getByTestId('alert-consent').check(); await page.getByTestId('alert-trusted').check();
+  await page.getByTestId('alert-connect').click();
+  await expect(page.getByTestId('alert-status')).toContainText('Practice was verified');
+  service.messages = [{ ...JSON.parse(row.input.subetha_message), event: 'message' }];
+  await checkButton().click();
+  await expect(page.getByTestId('reminder-receipt-status')).toContainText('SubEtha storage was confirmed');
+  await expect(page.getByTestId('reminder-receipt-ledger')).toContainText('does not prove your person opened it');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath('reminder-storage-mobile.png'), fullPage: true });
+  const count = service.requests.length;
+  await page.reload();
+  await expect(page.getByTestId('reminder-receipt-ledger')).toContainText('SubEtha receipt:');
+  expect(service.requests).toHaveLength(count);
+  await context.setOffline(true);
+  await page.goto('/#/reminders');
+  await expect(page.getByTestId('reminder-ledger')).toContainText('SubEtha storage was confirmed');
+  await expect(page.getByTestId('reminder-ledger')).toContainText('Scheduled by Cronly');
+  expect(service.requests).toHaveLength(count);
+  expect(service.requests.every(r => r.method === 'GET')).toBe(true);
+  expect(cronly.posts).toBe(1); expect(cronly.deletes).toBe(0);
 });

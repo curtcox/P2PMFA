@@ -97,7 +97,15 @@ It performs account and bounded inbox GETs only. Its independent local claim fen
 results, pair/route changes, failed writes, session disconnects and sharing stops. Missing
 messages remain unconfirmed; a later missing read never erases an earlier confirmed storage
 receipt. This fact is separate from Cronly progress, decryption and human acknowledgement.
-The app controls for this boundary are the next implementation step.
+From a saved reminder, **Check this reminder’s SubEtha receipt** opens its paired alert page.
+Choose its saved sending route and connect your SubEtha account there. Under **Check a
+scheduled practice**, read the reminder sharing details, agree separately, then tap **Check
+this reminder in SubEtha**. Opening either page sends nothing. This check never contacts
+Cronly, publishes, schedules or cancels. Reconnecting with DBA can change this app’s device
+permission; review background registrations as described above. The earlier Cronly connection
+does not carry over to this SubEtha page. Both screens show the saved storage fact offline,
+and retain it when a later read is missing. Ten-minute topic retention can make a real stored
+message impossible to confirm later. Use a trusted callback to confirm human reach.
 
 Unit checks cover dedicated definitions, scope, both quotes, charge bounds and receipt
 substitution. Chromium covers consent, encrypted content, schedule/readback, lost replies
