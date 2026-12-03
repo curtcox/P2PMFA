@@ -6,6 +6,14 @@ topic-to-pair binding, encrypted practice verification and explicit foreground t
 
 ## Database and binding lifecycle
 
+`presence-intents.js` reserves stable operation IDs for pending signed questions and specific
+answers. Tabs share the committed envelope; a new question after an answer receives a fresh
+event and cannot inherit the earlier Yes. A negative correction may be queued while an earlier
+Yes is unconfirmed. It cancels queued Yes work but retains uncertainty about dispatched work;
+not-me state cannot be changed back to Yes. Repeating an uncertain signed message requires an
+exact read-only receipt check, never another POST. Abort and failed reservation writes prevent
+late signed state/outbox commits. This uses the existing A4 format without a derivation change.
+
 Foreground receive operations now pass their abort signal through decryption to the atomic
 inbox/replay claim. A disconnect before that claim commits neither message nor replay marker.
 Earlier items in a partially received batch remain durable; a later explicit read deduplicates

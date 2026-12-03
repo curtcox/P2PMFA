@@ -58,6 +58,9 @@ push delivery, approval, DBA gate decision or enforced wait. SubEtha is trusted 
 storage honestly; this is authenticated API evidence, not a signed public receipt. The S2
 ciphertext separately authenticates to its paired recipient. Retention, deletion and bounded
 reads can make a real acceptance impossible to confirm; leave it unconfirmed.
+Signed-message recovery selects the exact saved outbox ID, original sending route and signing
+binding. Callback receipts or another question's message cannot satisfy that check. A verified
+service receipt remains separate from the peer's signed answer and any protected approval.
 
 ## Cronly one-shot reminders
 

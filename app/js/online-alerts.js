@@ -8,7 +8,7 @@ import { sharing } from './sharing.js';
 import { alertNow, createAlertChannel, readAlertChannel, readLocalAlertChannel, verifyAlertChannel, allProviderAlertChannels } from './alert-storage.js';
 import { queueOutgoingAlert, listAlertOutbox } from './alert-outbox.js';
 import { queueCallbackAlert } from './callback-outbox.js';
-import { queuePresence } from './presence-mailbox.js';
+import { queuePresenceIntent } from './presence-intents.js';
 import { storeIncomingAlert, listAlertInbox, openInboxAlert } from './alert-inbox.js';
 import { dispatchOutgoingAlert, reconcileOutgoingAlert, receiveIncomingAlerts } from './alert-dispatch.js';
 import { createSubethaAdapter } from './providers/subetha.js';
@@ -123,10 +123,21 @@ export async function checkPreviousProviderCallback(handle, { signal }) {
 export async function sendProviderPresence(handle, { signal, ...intent }) {
   const ctx = await current(handle, 'send', signal);
   if (!ctx.channel.verified) throw new Error('Finish the practice check together first.');
-  if ((await listAlertOutbox()).some(row => row.channel === handle.id && ['queued', 'unconfirmed'].includes(row.state) && !row.cancelled)) throw new Error('Check the previous send first.');
   if (!ctx.channel.providerBinding.topology) await ctx.session.setup.check({ signal: ctx.signal });
-  const row = await queuePresence(handle, { ...intent, operationId: crypto.randomUUID() });
-  return dispatchOutgoingAlert(handle, row.id, ctx.session.adapter, { signal: ctx.signal });
+  const row = await queuePresenceIntent(handle, { ...intent, signal: ctx.signal });
+  if (row.state === 'delivered') return { outcome: 'delivered', receiptId: row.receiptId, alreadyConfirmed: true };
+  if (row.state !== 'queued') throw new Error('This signed message is unconfirmed. Check its saved receipt; do not send it again.');
+  return await dispatchOutgoingAlert(handle, row.id, ctx.session.adapter, { signal: ctx.signal }) || { outcome: 'unknown' };
+}
+
+/** Exact signed-message recovery never selects a callback or another question's receipt. */
+export async function checkProviderPresenceMessage(handle, messageId, { signal }) {
+  const ctx = await current(handle, 'send', signal);
+  const row = (await listAlertOutbox()).find(row => row.id === messageId && row.channel === handle.id && row.protocol === 'presence' &&
+    row.keyBinding === ctx.pair.presence?.binding);
+  if (!row) throw new Error('Choose this signed message’s original sending route.');
+  if (row.state === 'queued') throw new Error('This signed message was not sent. Use another way to check.');
+  return reconcileOutgoingAlert(handle, row.id, ctx.session.adapter, { signal: ctx.signal });
 }
 
 export async function checkPreviousProviderAlert(handle, { signal }) {

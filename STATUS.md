@@ -37,6 +37,8 @@ with it, this file wins.
   Foreground receiving now fences inbox/replay commits on disconnect. Verified saved-route
   reconnects have foreground-only DBA scopes. A short receiving page now separates consent,
   connection and a one-time inbox check, with exact approved-grant checks and local viewing.
+  Signed-check intents now share durable pending questions/answers across tabs, support
+  not-me correction of an uncertain Yes, and have exact-message receipt recovery. Short UI is next.
   CI deploys are off until a token is added (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).

@@ -35,18 +35,20 @@ export const listPresence = pairId => alertTransaction(state => [...state.tables
   .sort((a, b) => b.created - a.created || a.id.localeCompare(b.id)));
 
 /** Create once, persist before dispatch; unknown sends are reconciled without another POST. */
-export async function queuePresence(handle, { kind, practice = false, requestId = null, decision = null, operationId, now = alertNow }) {
+export async function queuePresence(handle, { kind, practice = false, requestId = null, decision = null, operationId, now = alertNow, signal }) {
   handle = { ...handle };
   if (typeof operationId !== 'string' || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(operationId)) throw new Error('A stable random operation id is required');
   const id = `${handle.id}:${operationId}`, fingerprint = JSON.stringify(['presence', kind, practice, requestId, decision]);
   const check = state => {
+    signal?.throwIfAborted();
     const channel = requireChannel(state, handle), pair = requirePresencePair(state, channel);
     if (channel.providerBinding && (!channel.verified || channel.providerBinding.purpose !== 'send')) throw new Error('Verify this sending route first.');
     const previous = state.tables.alertOutbox.get(id);
     if (previous && previous.fingerprint !== fingerprint) throw new Error('This outgoing operation already has different contents');
     const request = requestId ? state.tables.presence.get(requestId) : null;
     if (requestId && (!request || request.side !== 'incoming' || request.keyBinding !== pair.presence.binding || request.direction !== opposite(channel.direction) ||
-        request.expires <= state.time || !['waiting', 'yes', 'not-me'].includes(request.state) || request.state === 'not-me' && decision !== 'not-me')) throw new Error('This question is no longer waiting for that answer.');
+        request.expires <= state.time || !['waiting', 'yes', 'not-me'].includes(request.state) || request.state === 'not-me' && decision !== 'not-me' ||
+        request.state === 'yes' && decision === 'yes' && !previous)) throw new Error('This question is no longer waiting for that answer.');
     return { channel, pair, previous, request, time: state.time };
   };
   const before = await alertTransaction(check, now);
@@ -65,7 +67,14 @@ export async function queuePresence(handle, { kind, practice = false, requestId 
     for (const old of state.tables.alertOutbox.values()) if (old.expires <= state.time && ['delivered', 'cancelled', 'expired'].includes(old.state)) state.remove('alertOutbox', old.id);
     if (state.tables.alertOutbox.size >= ALERT_OUTBOX_LIMIT) throw new Error('The alert outbox is full. Resolve uncertain sends first.');
     const questionId = request?.id || presenceId(channel, event.id);
-    if (request) state.put('presence', { ...current.request, state: decision, answered: state.time });
+    if (request) {
+      state.put('presence', { ...current.request, state: decision, answered: state.time });
+      if (decision === 'not-me') for (const old of state.tables.alertOutbox.values()) {
+        if (old.protocol === 'presence' && old.questionId === questionId && old.decision === 'yes' && old.state === 'queued') {
+          state.put('alertOutbox', { ...old, state: 'cancelled', cancelled: true });
+        }
+      }
+    }
     else {
       makeRoomForPresence(state);
       state.put('presence', { id: questionId, eventId: event.id, pairId: channel.pairId, epoch: channel.epoch,
