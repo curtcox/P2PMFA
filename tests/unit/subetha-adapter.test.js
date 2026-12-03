@@ -55,7 +55,7 @@ describe('SubEtha provider adapter', () => {
     expect(await createSubethaAdapter(binding, f).reconcile(row, { signal: signal() })).toMatchObject({ outcome: 'delivered' });
   });
 
-  it('never authorizes a remote mode with the shipped disclosure and does not dispatch after stop', async () => {
+  it('requires explicit consent and does not dispatch after stop', async () => {
     const sent = vi.fn();
     const disabled = createSubethaAdapter(binding, { authorize: async () => 'Bearer test', transport: sent });
     await expect(disabled.publish(row, { signal: signal() })).rejects.toMatchObject({ name: 'AbortError' }); expect(sent).not.toHaveBeenCalled();

@@ -61,10 +61,11 @@ block network requests instead. They do not replace this real airplane-mode test
 ## Five people over 65
 
 Before the timed check, separately try **What this app sends** on the installed app while
-offline. Each feature should say **On this device**. Expand its details and check that the
+offline. Local features should say **On this device**; online alerts should say **Off** before consent. Expand its details and check that the
 text is readable without sideways scrolling. Choose **Stop all app sharing**, close and
-reopen the app, and confirm local checks and notes still work. Online alerts require separate setup and consent; verify they do not reconnect automatically
-in this build; this does not test an alert, provider connection or enforced wait. Record any
+reopen the app, and confirm local checks and notes still work. Online alerts require separate
+setup and consent; verify they do not reconnect automatically. This does not test an alert,
+provider connection or enforced wait. Record any
 confusion between stopping sharing and deleting notes or cancelling a service's protection.
 
 Recruit at least five consenting volunteers; include people over 70 where possible. Explain

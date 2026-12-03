@@ -96,7 +96,9 @@ app sharing never removes DBA waits, approvals or independent Cronly scheduled w
 
 Unit tests cover provider policy and account substitution. Chromium tests exercise real app
 screens, two isolated paired browsers, encrypted practice, explicit consent, wrong keys and
-reflection, token clearing, saved-route recovery and offline inbox access after stop. Mock
+reflection, token clearing, saved-route recovery and offline inbox access after stop. Additional cases
+cover read-only lost-reply reconciliation, interrupted receiver setup, cross-tab late-reply
+fencing, policy/account changes, key refresh, hidden-page setup and atomic proof expiry. Mock
 provider traffic tests the browser flow; the pinned local Worker checkpoint separately checks
 the actual SubEtha topic-policy and receipt contracts. Neither uses production credentials.
 Real-phone checks and the staged human-reach exercise remain owner work. This change is not

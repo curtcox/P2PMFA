@@ -103,7 +103,7 @@ describe('Cronly provider adapter', () => {
     await expect(createCronlyAdapter(binding, unconfirmedCancel).cancel(scheduledOnce.id, { signal: signal() })).rejects.toThrow('not confirmed');
   });
 
-  it('never authorizes a remote mode with the shipped disclosure and aborts on stopAll', async () => {
+  it('requires explicit consent and aborts on stopAll', async () => {
     const sent = vi.fn();
     const disabled = createCronlyAdapter(binding, { authorize: async () => 'Bearer test', transport: sent });
     await expect(disabled.quote({ at }, { signal: signal() })).rejects.toMatchObject({ name: 'AbortError' });

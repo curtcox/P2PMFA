@@ -14,12 +14,14 @@ async function device(browser, role, handle, service, raw = 7) {
     const auth = request.headers().authorization;
     service.requests.push({ method: request.method(), path: url.pathname, auth });
     let value, contentType = 'application/json', status = 200;
-    if (url.pathname === '/v1/whoami') value = { handle: auth === `Bearer ${token(handle)}` ? handle : 'wrong-account' };
+    if (url.pathname === '/v1/whoami' && service.pauseIdentity) await service.pauseIdentity();
+    if (url.pathname === '/v1/whoami') value = { handle: service.actorOverride ?? (auth === `Bearer ${token(handle)}` ? handle : 'wrong-account') };
     else if (url.pathname.startsWith('/v1/topics/')) value = { name: topic, owner: senderId, policy: service.policy };
     else if (request.method() === 'POST') {
       const body = request.postDataJSON();
       value = { ...body, event: 'message' };
       service.messages.push(value);
+      if (service.dropPost) { service.dropPost = false; await route.abort('failed'); return; }
       if (service.pause) await service.pause();
     } else if (url.pathname === `/${topic}/json`) { value = service.messages.map(x => JSON.stringify(x)).join('\n'); contentType = 'application/x-ndjson'; }
     else { status = 404; value = {}; }
@@ -147,4 +149,119 @@ test('public topics, wrong keys, reflected direction and substituted adapters ne
     }, pairId);
     expect(result).toEqual({ error: 'The provider does not match this saved alert route.', polls: 0 });
   } finally { await a.context.close(); }
+});
+
+
+test('lost publish replies recover without another POST and an interrupted receiver practice resumes after reload', async ({ browser }) => {
+  const service = serviceFixture();
+  const a = await device(browser, 'a', 'sender', service), b = await device(browser, 'b', 'reader', service);
+  try {
+    await connect(a.page, 'send', 'sender');
+    service.dropPost = true;
+    await a.page.getByTestId('alert-send-practice').click();
+    await expect(a.page.getByTestId('alert-error')).not.toBeEmpty();
+    expect(service.messages).toHaveLength(1);
+    await a.page.getByTestId('alert-send-practice').click();
+    await expect(a.page.getByTestId('alert-error')).toContainText('Check the previous send');
+    expect(service.messages).toHaveLength(1);
+    await a.page.getByTestId('alert-check-previous').click();
+    await expect(a.page.getByTestId('alert-sent-receipt')).toContainText(service.messages[0].id);
+    expect(service.messages).toHaveLength(1);
+
+    await connect(b.page, 'receive', 'reader');
+    // A process can close after inbox/replay commit but before setup verification commits.
+    await b.page.evaluate(async ({ pairId, envelope }) => {
+      const storage = await import('/js/alert-storage.js'), store = await import('/js/store.js');
+      const [channel] = await storage.listProviderAlertChannels(pairId);
+      await (await import('/js/alert-inbox.js')).storeIncomingAlert(channel, (await store.getPair(pairId)).secret, envelope);
+    }, { pairId, envelope: service.messages[0].message });
+    await b.page.reload();
+    await b.page.getByRole('button', { name: `Use saved receiving route ${topic}` }).click();
+    await b.page.getByTestId('alert-token').fill(token('reader'));
+    await b.page.getByTestId('alert-consent').check(); await b.page.getByTestId('alert-trusted').check();
+    await b.page.getByTestId('alert-connect').click();
+    await expect(b.page.getByTestId('alert-status')).toContainText('Account checked');
+    await b.page.getByTestId('alert-expected-receipt').fill(service.messages[0].id);
+    await b.page.getByTestId('alert-verify-receiver').click();
+    await expect(b.page.getByTestId('alert-status')).toContainText('Practice opened');
+    const saved = await b.page.evaluate(async pairId => {
+      const [channel] = await (await import('/js/alert-storage.js')).listProviderAlertChannels(pairId);
+      const inbox = await (await import('/js/alert-inbox.js')).listAlertInbox(channel);
+      return { verified: channel.verified, count: inbox.length };
+    }, pairId);
+    expect(saved).toEqual({ verified: true, count: 1 });
+    expect(service.messages).toHaveLength(1);
+  } finally { await a.context.close(); await b.context.close(); }
+});
+
+test('cross-tab stop fences a late accepted publish and regrant cannot revive its token or route', async ({ browser }) => {
+  const service = serviceFixture(), a = await device(browser, 'a', 'sender', service);
+  let release;
+  try {
+    await connect(a.page, 'send', 'sender');
+    const other = await a.context.newPage();
+    await other.goto('/#/disclosures');
+    service.pause = () => new Promise(resolve => { release = resolve; });
+    await a.page.getByTestId('alert-send-practice').click();
+    await expect.poll(() => service.messages.length).toBe(1);
+    await other.getByTestId('sharing-stop').click();
+    await expect(a.page.getByTestId('alert-status')).toContainText('stopped');
+    release();
+    await expect(a.page.getByTestId('alert-sent-receipt')).toBeEmpty();
+    const requests = service.requests.length;
+    const result = await a.page.evaluate(async pairId => {
+      const controls = (await import('/js/sharing.js')).sharing;
+      const [channel] = await (await import('/js/alert-storage.js')).listProviderAlertChannels(pairId);
+      const [row] = await (await import('/js/alert-outbox.js')).listAlertOutbox();
+      controls.allow('circle-alerts', 'own-account', controls.state().revision);
+      let error;
+      try { await (await import('/js/online-alerts.js')).sendProviderAlert(channel, { practice: true, signal: new AbortController().signal }); }
+      catch (e) { error = e.message; }
+      return { channel, row, error };
+    }, pairId);
+    expect(result.channel).toMatchObject({ revoked: true, verified: false });
+    expect(result.row).toMatchObject({ state: 'unconfirmed', cancelled: true, receiptId: null });
+    expect(result.error).toContain('Enter your token again');
+    expect(service.requests).toHaveLength(requests);
+  } finally { release?.(); await a.context.close(); }
+});
+
+test('later policy/account changes and key refresh block publishing; hiding during setup suppresses its late result', async ({ browser }) => {
+  const service = serviceFixture(), a = await device(browser, 'a', 'sender', service);
+  try {
+    await connect(a.page, 'send', 'sender');
+    service.policy.public_read = true;
+    await a.page.getByTestId('alert-send-practice').click();
+    await expect(a.page.getByTestId('alert-error')).toContainText('private, poll-only');
+    service.policy.public_read = false; service.actorOverride = 'another';
+    await a.page.getByTestId('alert-send-practice').click();
+    await expect(a.page.getByTestId('alert-error')).toContainText('account changed');
+    expect(service.messages).toHaveLength(0);
+    service.actorOverride = null;
+    await a.page.evaluate(async pairId => {
+      const s = await import('/js/store.js'), pair = await s.getPair(pairId);
+      await s.putPair({ ...pair, epoch: 1 });
+    }, pairId);
+    const count = service.requests.length;
+    await a.page.getByTestId('alert-send-practice').click();
+    await expect(a.page.getByTestId('alert-error')).toContainText('closed');
+    expect(service.requests).toHaveLength(count);
+  } finally { await a.context.close(); }
+
+  const b = await device(browser, 'b', 'reader', service);
+  let release;
+  try {
+    service.pauseIdentity = () => new Promise(resolve => { release = resolve; });
+    await b.page.getByTestId('alert-purpose').selectOption('receive');
+    await b.page.getByTestId('alert-actor').fill('reader'); await b.page.getByTestId('alert-topic').fill(topic);
+    await b.page.getByTestId('alert-token').fill(token('reader'));
+    await b.page.getByTestId('alert-consent').check(); await b.page.getByTestId('alert-trusted').check();
+    await b.page.getByTestId('alert-connect').click();
+    await expect.poll(() => typeof release).toBe('function');
+    await b.page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    release();
+    await expect(b.page.getByTestId('alert-status')).toContainText('disconnected while hidden');
+    await expect(b.page.getByTestId('alert-token')).toHaveValue('');
+    expect(await b.page.evaluate(async pairId => (await import('/js/alert-storage.js')).listProviderAlertChannels(pairId), pairId)).toEqual([]);
+  } finally { release?.(); await b.context.close(); }
 });

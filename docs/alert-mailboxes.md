@@ -17,8 +17,11 @@ direction and the current sharing revision. Its random handle and generation are
 identifiers, not credentials or consent.
 The binding must match an existing saved pair and its current epoch; online setup also
 verifies a practice subscription and chooses direction from trusted pairing state. No keys,
-provider credentials, addresses, topic names, names or plaintext alert contents are stored in
-the mailboxes. Times, state, context, a request fingerprint and opaque receipt ids are local
+provider credentials, phone numbers, personal names or plaintext alert contents are stored in
+the mailboxes. Provider-bound channels additionally store the exact topic, local account
+handle, reader account id, send/receive purpose and verification receipt/time. These route
+identifiers are local metadata, not encrypted secrets. The outbox also records the practice
+flag for setup-proof checks. Times, state, context, a request fingerprint and opaque receipt ids are local
 metadata; this is not encryption of all local metadata. The fingerprint can expose guesses
 about the small set of request kinds. A channel must never be repurposed for another pair,
 epoch or service destination.
@@ -41,7 +44,7 @@ in another tab, disables old bindings on their next storage access: queued work 
 and uncertain work remains unconfirmed with a cancellation flag. Another grant or new binding
 cannot revive old work. New incoming deliveries and late completions are rejected; stored inbox
 content stays readable locally. This revision check does not grant a remote mode: all current
-features other than the reviewed SubEtha setup still have no supported online mode. A future dispatcher must also use `sharing.run`,
+features other than the reviewed SubEtha setup still have no supported online mode. The provider dispatcher must also use `sharing.run`,
 check its binding just before dispatch, and obey the abort signal. Suspended tabs and requests
 already dispatched cannot be recalled by storage. A stop that cannot be saved cannot guarantee
 propagation to another tab. Bindings from the earlier storage prototype without a sharing

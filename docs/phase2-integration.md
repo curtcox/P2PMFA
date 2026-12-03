@@ -60,7 +60,9 @@ continue to run independently and need no sibling checkouts.
    unrelated pair key, reflected direction and repeated event are rejected. Scheduling retries
    reuse one identity; cancelling another reminder produces no second message or run.
 4. The disabled app adapters run against these real Workers with invented local consent.
-   SubEtha recovers a lost publish reply by exact ciphertext readback and polls as a separate
+   SubEtha verifies private-topic policy with a limited sender token and reads with a
+   separate subscribe-only token. It checks the app origin’s CORS preflight headers and
+   recovers a lost publish reply by exact ciphertext readback and polls as a separate
    reader. Cronly recovers a lost schedule reply with a keyed dry run and independent GET,
    rejects changed input, leaves an unknown intent uncreated, preserves one identity on
    explicit replay, and confirms cancellation by readback. The Cronly adapter scenario runs

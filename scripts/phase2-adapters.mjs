@@ -38,8 +38,22 @@ export async function verifySubethaAdapter(api, sites, pubAuth, readAuth, reader
   const topic = '@phase2owner/adapter_alert';
   await api('subetha', `/v1/topics/${encodeURIComponent(topic)}`, { method: 'PUT', auth: pubAuth,
     body: { policy: { public_read: false, allowed_readers: [readerAccount], allow_transports: ['poll'], retention_s: 600, max_cost_per_message_micros: 10000 } }, expected: 201 });
+  const senderToken = await api('subetha', '/v1/tokens', { method: 'POST', auth: pubAuth,
+    body: { scopes: ['topics', `publish:${topic}`, `subscribe:${topic}`], daily_cap_usd: 0.05, expires_in_s: 3600 }, expected: 201 });
+  const readerToken = await api('subetha', '/v1/tokens', { method: 'POST', auth: readAuth,
+    body: { scopes: [`subscribe:${topic}`], daily_cap_usd: 0.05, expires_in_s: 3600 }, expected: 201 });
+  const senderAuthorization = `Bearer ${senderToken.token}`, readerAuthorization = `Bearer ${readerToken.token}`;
+  const preflight = await fetch(sites.subetha, { method: 'OPTIONS', headers: {
+    Origin: 'https://app.p2pmfa.org', 'Access-Control-Request-Method': 'POST',
+    'Access-Control-Request-Headers': 'authorization, content-type, idempotency-key',
+  }, redirect: 'error', signal: AbortSignal.timeout(10000) });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('access-control-allow-origin'), 'https://app.p2pmfa.org');
+  for (const header of ['authorization', 'content-type', 'idempotency-key']) {
+    assert(preflight.headers.get('access-control-allow-headers').split(',').map(value => value.trim().toLowerCase()).includes(header));
+  }
   const reminder = await prepareEncryptedReminder(), row = reminder.outgoing;
-  const options = localProviderOptions(sites, pubAuth), realTransport = options.transport;
+  const options = localProviderOptions(sites, senderAuthorization), realTransport = options.transport;
   await createSubethaSetup({ topic, actorHandle: 'phase2owner', purpose: 'send', readerAccountId: readerAccount }, options).check({ signal: new AbortController().signal });
   let lost = false;
   options.transport = async (url, init) => {
@@ -61,14 +75,14 @@ export async function verifySubethaAdapter(api, sites, pubAuth, readAuth, reader
   const messages = (await response.text()).trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
   assert.equal(messages.length, 1, 'Lost-reply recovery and explicit replay must not publish another message');
   assert.equal(messages[0].id, recovered.receiptId);
-  const readerAdapter = createSubethaAdapter({ topic, actorHandle: 'phase2bob' }, localProviderOptions(sites, readAuth));
+  const readerAdapter = createSubethaAdapter({ topic, actorHandle: 'phase2bob' }, localProviderOptions(sites, readerAuthorization));
   const polled = await readerAdapter.poll({ signal });
   assert.equal(polled.length, 1);
   assert.equal(polled[0].id, recovered.receiptId);
   await reminder.verifyReceived(polled[0].envelope);
   const different = await prepareEncryptedReminder();
   await assert.rejects(adapter.publish({ ...row, envelope: different.envelope }, { signal }));
-  console.log('ok actual SubEtha adapter: lost POST reply reconciled by exact stored ciphertext, reader poll verified, same-key replay has one message, conflicting payload refused');
+  console.log('ok actual SubEtha adapter: limited sender/reader tokens, browser CORS, private topic check, lost POST reply reconciled by exact stored ciphertext, reader poll verified, same-key replay has one message, conflicting payload refused');
 }
 
 export async function verifyCronlyAdapter(api, sites, job, auth = 'LocalDev phase2-owner') {
