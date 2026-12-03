@@ -31,6 +31,8 @@ with it, this file wins.
   Real callback requests now share a durable ten-minute intent per route across tabs and
   restarts; only one dispatch claim succeeds. A short callback page now reuses verified
   sending routes with separate consent, DBA/token connection, sending and read-only recovery.
+  A local saved-alert access boundary now separates unread metadata from explicit decryption,
+  guarded read marks and dismissal. The short receiving inbox screen is next.
   CI deploys are off until a token is added (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).

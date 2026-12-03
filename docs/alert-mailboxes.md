@@ -6,6 +6,14 @@ topic-to-pair binding, encrypted practice verification and explicit foreground t
 
 ## Database and binding lifecycle
 
+`saved-alerts.js` supplies local receiving-inbox summaries without decrypting or returning
+ciphertext, topics or keys. An explicit open authenticates the saved envelope, then commits
+a read mark only if the same item, pair/epoch, signing binding and abort signal are current.
+Read-mark write failures suppress the opened result. Dismissal removes only ciphertext and
+keeps live replay protection. These operations work offline and after sharing stops; they
+never connect, grant consent, poll a provider or acknowledge anything to a sender. App inbox
+controls will use this boundary in the next implementation step.
+
 `callback-outbox.js` adds a durable per-route callback reservation in `alertMeta`. It pins one
 operation UUID and ten-minute event before encryption. Concurrent tabs and interrupted crypto
 reuse that intent and the committed ciphertext; the ordinary atomic dispatch claim permits
