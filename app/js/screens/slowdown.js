@@ -1,6 +1,6 @@
 /**
  * Offline S2 slow-down screen: one-tap script, local 10-minute reminder timer and checklist.
- * Sends nothing and alerts nobody automatically; online circle alerts remain disabled.
+ * Sends nothing automatically; an optional callback needs a separate, explicit action.
  */
 import { getSetting, listPairs, setSetting } from '../store.js';
 import { back, button, h, link, mount, note, onLeave } from '../ui.js';
@@ -39,6 +39,9 @@ export async function slowDownScreen() {
   const pairLinks = pairs.length ? [
     h('h2', {}, 'Check someone you paired with'),
     h('div', { class: 'actions' }, ...pairs.map((p) => link(`Check ${p.name}`, `#/p/${p.id}/check`, '', `slow-down-pair-${p.name}`))),
+    h('h2', {}, 'Ask a trusted person to call back'),
+    note('Optional online alerts need a route you already practised together. Opening the next page sends nothing.'),
+    h('div', { class: 'actions' }, ...pairs.map(p => link(`Ask ${p.name} to call back`, `#/p/${p.id}/callback`, '', `slow-down-callback-${p.id}`))),
   ] : [];
 
   const shown = mount('Slow down', back(),

@@ -134,3 +134,12 @@ from another tab must suppress later pushes and preserve local inbox access. Ver
 unsubscribe separately from confirmed SubEtha endpoint removal and ongoing endpoint rent.
 Record timing and failure outcomes; native notification display and push-vendor delivery are
 not proved by the headless tests. No staged two-minute human-reach result is claimed yet.
+
+After the callback build and its provider prerequisites are deployed, agree on a staged call
+with both people beforehand. Use the already verified route, never a surprise emergency.
+Start timing at **Slow down**, then choose **Ask [name] to call back**, consent, connect and
+separately send. The receiving person opens the alert and calls the number they already had.
+Stop timing when the two people are speaking; a service receipt or notification alone does
+not count as human reach. Record failures and all connection steps in the elapsed time.
+Repeat a lost-reply case: reconnect and check the saved receipt without sending again.
+These manual measurements remain pending until recorded against the deployed commit.

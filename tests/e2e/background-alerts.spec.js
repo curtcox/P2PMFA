@@ -148,7 +148,10 @@ test('DBA keeps credentials outside the app; verified encrypted pushes wake the 
     expect(remote.requests).toHaveLength(count);
     b.page = await b.context.newPage(); await b.page.goto(`/#/p/${pairId}/alerts`);
     await b.page.getByTestId('alert-stop').click();
-    await a.page.getByTestId('alert-send').click(); await expect.poll(() => remote.messages.length).toBe(3);
+    // Live callbacks now reuse one intent. A fresh practice gives this stop check a
+    // valid, unseen message, so replay rejection cannot make the assertion pass.
+    await a.page.getByTestId('alert-send-practice').click(); await expect.poll(() => remote.messages.length).toBe(3);
+    expect(remote.messages[2].id).not.toBe(message.id);
     await cdp.send('ServiceWorker.deliverPushMessage', { origin: 'http://localhost:8710', registrationId, data: JSON.stringify(remote.messages[2]) });
     await expect.poll(() => worker.evaluate(() => self.testNotices.filter(n => !n.closed).length)).toBe(0);
     await b.page.getByRole('button', { name: `Use saved receiving route ${topic}` }).click();

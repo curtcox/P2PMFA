@@ -19,6 +19,7 @@ export async function pairViewScreen(id) {
       link('They are asking for something: ask the special question', `#/p/${id}/ask`, 'primary', 'go-ask'),
       link('They gave me two words to answer', `#/p/${id}/answer`, '', 'go-answer'),
       link('Private questions (extra check)', `#/p/${id}/prompts`, '', 'go-prompts')),
+    link(`Ask ${pair.name} to call back`, `#/p/${id}/callback`, '', 'go-callback'),
     link('Set up optional online alerts', `#/p/${id}/alerts`, '', 'go-alerts'),
     link('Set up signed side-channel checks', `#/p/${id}/presence-setup`, '', 'go-presence-setup'),
     h('h2', {}, 'Practice'),

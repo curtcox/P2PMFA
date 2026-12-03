@@ -12,6 +12,10 @@ identity nor approves a request or starts/cancels an enforced wait.
 
 ## Prepare each direction
 
+Once a sending route is verified, [the short callback page](callbacks.md) is available from
+**Slow down** and the paired person's page. It reuses the saved route with separate consent,
+connection and send actions. Full setup is still required before that route can be offered.
+
 Do this on a quiet day together in person or on a trusted callback. Check rotating words,
 then read the exact sender topic and receiver account ID to each other. Do not take these
 values from an unexpected message. Each direction needs its own dedicated sender-owned topic;
