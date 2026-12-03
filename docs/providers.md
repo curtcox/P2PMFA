@@ -33,7 +33,10 @@ envelope and metadata. Actions, links, attachments and titles are not allowed.
 `publish` verifies the exact POST response and independently reads the stored message through
 the authenticated topic inbox. `reconcile` performs only account and inbox reads. Both match
 topic, identity, ciphertext, times, event type and route. Duplicate or conflicting receipts
-fail closed. A lost reply can be reconciled by exact stored readback. A missing message, empty
+fail closed. Every inbox read, including publish readback and reconciliation, rejects batches
+over 200 frames and message frames for another topic. Publication snapshots its encrypted bytes,
+times and operation UUID before any asynchronous work so the idempotency key cannot drift.
+A lost reply can be reconciled by exact stored readback. A missing message, empty
 inbox, expiry, 404, network error or HTTP success alone never proves absence. No automatic
 retry or `absent` result is offered by this adapter. `poll` verifies the pinned reader account,
 reads bounded topic messages (at most 200 items), rejects topic mismatches and skips non-message
@@ -71,8 +74,11 @@ intents may be refused by the service's future-time check and remain unconfirmed
 exact request and credential identity for recovery; metadata reads alone cannot verify input.
 
 `status` maps 404 to `unknown`
-because absence never proves an earlier attempt did not run. `cancel` sends `DELETE` and
-requires an independent readback showing `state === 'cancelled'` before reporting success.
+because absence never proves an earlier attempt did not run. `cancel` first verifies the
+existing reminder before sending `DELETE`. Both the DELETE receipt and an
+independent readback must preserve that reminder's definition hash, execution time and price
+limit, and show `state === 'cancelled'` before reporting success. An unverifiable existing
+record prevents a cancellation request.
 Scheduling or cancelling a Cronly reminder never starts, extends or cancels a DBA wait.
 
 ## Private subscription checks

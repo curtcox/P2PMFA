@@ -11,6 +11,7 @@ export function subethaBinding({ topic, actorHandle, topology }) {
 
 /** Ordinary ULID encoding: queued milliseconds and 80 hash bits from the random operation id. */
 export async function publicationFor(row, binding) {
+  row = { ...row }; // Keep validation, hashing and publication on one snapshot across awaits.
   if (!row || typeof row.operationId !== 'string' || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(row.operationId) ||
       !Number.isSafeInteger(row.queued) || row.queued < 0 || row.queued * 1000 >= 2 ** 48 ||
       !Number.isSafeInteger(row.expires) || row.expires <= row.queued || row.expires > row.queued + 600 ||
@@ -44,16 +45,23 @@ export function createSubethaAdapter(config, options) {
   const account = async signal => {
     if ((await request('/v1/whoami', { signal }))?.handle !== binding.actorHandle) throw new Error('The SubEtha account changed');
   };
+  const inbox = async signal => {
+    const messages = await request(`/${binding.topic}/json?poll=1`, { signal, ndjson: true });
+    if (messages.length > 200) throw new Error('Too many SubEtha messages to inspect');
+    if (messages.some(item => item?.event === 'message' && item.topic !== binding.topic)) throw new Error('SubEtha message does not match this topic');
+    return messages;
+  };
   return Object.freeze({
     binding,
     async publish(row, { signal }) {
+      row = { ...row }; // The idempotency key must stay bound to these exact encrypted bytes.
       if (binding.topology !== 'receiver-inbox' && binding.topic.split('/')[0] !== `@${binding.actorHandle}`) throw new Error('Only the topic owner may publish circle alerts');
       const expected = await publicationFor(row, binding);
       await account(signal);
       const value = await request('/', { method: 'POST', body: expected, idempotencyKey: row.operationId, signal });
       verifyPublication(value, expected);
       // Read back independently; a matching POST echo alone is not our persisted receipt.
-      const messages = await request(`/${binding.topic}/json?poll=1`, { signal, ndjson: true });
+      const messages = await inbox(signal);
       const found = messages.filter(item => item?.id === expected.id);
       if (found.length !== 1) throw new Error('SubEtha storage receipt is not confirmed');
       return verifyPublication(found[0], expected);
@@ -61,7 +69,7 @@ export function createSubethaAdapter(config, options) {
     async reconcile(row, { signal }) {
       const expected = await publicationFor(row, binding);
       await account(signal);
-      const messages = await request(`/${binding.topic}/json?poll=1`, { signal, ndjson: true });
+      const messages = await inbox(signal);
       const found = messages.filter(item => item?.id === expected.id);
       // Absence from a retained inbox cannot prove an outstanding request did not arrive.
       if (!found.length) return { outcome: 'unknown' };
@@ -70,12 +78,10 @@ export function createSubethaAdapter(config, options) {
     },
     async poll({ signal }) {
       await account(signal);
-      const messages = await request(`/${binding.topic}/json?poll=1`, { signal, ndjson: true });
-      if (messages.length > 200) throw new Error('Too many SubEtha messages to inspect');
+      const messages = await inbox(signal);
       const items = [];
       for (const item of messages) {
         if (!item || typeof item !== 'object' || Array.isArray(item) || item.event !== 'message') continue;
-        if (item.topic !== binding.topic) throw new Error('SubEtha message does not match this topic');
         if (typeof item.message === 'string' && item.message.length <= 1024) {
           items.push(Object.freeze({ id: typeof item.id === 'string' ? item.id : null, envelope: item.message }));
         }

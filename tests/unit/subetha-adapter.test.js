@@ -46,6 +46,30 @@ describe('SubEtha provider adapter', () => {
     await expect(adapter.reconcile(row, { signal: signal() })).rejects.toThrow('Conflicting');
   });
 
+  it('applies the same topic and batch bounds to publish readback and reconciliation', async () => {
+    for (const batch of [[receipt, { ...receipt, id: 'other', topic: '@other/topic' }],
+      [receipt, ...Array.from({ length: 200 }, () => ({ event: 'open' }))]]) {
+      const f = providerFixture((url, opts) => url.endsWith('/v1/whoami') ? transport(url, opts)
+        : opts.method === 'POST' ? Response.json(receipt) : ndjson(batch));
+      const adapter = createSubethaAdapter(binding, f);
+      await expect(adapter.publish(row, { signal: signal() })).rejects.toThrow();
+      await expect(adapter.reconcile(row, { signal: signal() })).rejects.toThrow();
+    }
+  });
+
+  it('keeps the encrypted bytes and idempotency key fixed while authorization is pending', async () => {
+    const outgoing = { ...row }, f = providerFixture(transport);
+    f.authorize.mockImplementation(async () => {
+      outgoing.operationId = '22222222-2222-4222-8222-222222222222';
+      outgoing.envelope = 'changed'; outgoing.queued += 1;
+      return 'Bearer invented-test-token';
+    });
+    await expect(createSubethaAdapter(binding, f).publish(outgoing, { signal: signal() }))
+      .resolves.toEqual({ outcome: 'delivered', receiptId: expected.id });
+    expect(f.transport.mock.calls[1][1].headers['Idempotency-Key']).toBe(row.operationId);
+    expect(JSON.parse(f.transport.mock.calls[1][1].body)).toEqual(expected);
+  });
+
   it('refuses account changes before publishing and keeps lost replies uncertain', async () => {
     const f = providerFixture(() => Response.json({ handle: 'other' }));
     await expect(createSubethaAdapter(binding, f).publish(row, { signal: signal() })).rejects.toThrow('account changed');

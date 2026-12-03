@@ -118,4 +118,29 @@ describe('Cronly provider adapter', () => {
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
     expect(f.transport).not.toHaveBeenCalled();
   });
+
+  it('pins cancellation to the existing definition, execution time and price limit', async () => {
+    for (const changed of [{ definition_hash: 'sha256:another-definition' },
+      { at: scheduledOnce.at + 1000 }, { execution_limit_microdollars: 1600 }]) {
+      for (const changeOn of ['DELETE', 'readback']) {
+        let deleted = false;
+        const f = providerFixture((_url, opts) => {
+          const change = changeOn === 'DELETE' ? opts.method === 'DELETE' : deleted;
+          const value = { ...scheduledOnce, ...(deleted || opts.method === 'DELETE' ? { state: 'cancelled' } : {}), ...(change ? changed : {}) };
+          if (opts.method === 'DELETE') deleted = true;
+          return Response.json({ once: value });
+        });
+        await expect(createCronlyAdapter(binding, f).cancel(scheduledOnce.id, { signal: signal() })).rejects.toThrow('does not match');
+      }
+    }
+  });
+
+  it('does not request cancellation when the existing reminder cannot be verified', async () => {
+    for (const response of [() => new Response(null, { status: 404 }),
+      () => Response.json({ once: { ...scheduledOnce, definition_hash: undefined } })]) {
+      const f = providerFixture(response);
+      await expect(createCronlyAdapter(binding, f).cancel(scheduledOnce.id, { signal: signal() })).rejects.toThrow();
+      expect(f.transport.mock.calls.map(([, opts]) => opts.method)).toEqual(['GET']);
+    }
+  });
 });

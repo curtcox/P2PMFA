@@ -135,8 +135,14 @@ export function createCronlyAdapter(config, options) {
     },
     async cancel(onceId, { signal }) {
       validId(onceId);
-      const cancelled = verifyOnce(await request(`${oncePath}/${onceId}`, { method: 'DELETE', signal }), binding, { onceId });
-      const stored = verifyOnce(await request(`${oncePath}/${onceId}`, { signal }), binding, { onceId });
+      // Pin the existing immutable receipt before requesting a change. A DELETE echo
+      // and readback must describe the same reminder, not merely a cancelled id.
+      const current = await request(`${oncePath}/${onceId}`, { signal });
+      verifyOnce(current, binding, { onceId });
+      const expected = { onceId, definitionHash: current.once.definition_hash, atMs: current.once.at,
+        executionLimitMicrodollars: current.once.execution_limit_microdollars };
+      const cancelled = verifyOnce(await request(`${oncePath}/${onceId}`, { method: 'DELETE', signal }), binding, expected);
+      const stored = verifyOnce(await request(`${oncePath}/${onceId}`, { signal }), binding, expected);
       if (cancelled.state !== 'cancelled' || stored.state !== 'cancelled') throw new Error('Cronly cancellation is not confirmed');
       return Object.freeze({ outcome: 'cancelled', ...stored });
     },
