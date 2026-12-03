@@ -5,7 +5,7 @@ import { createProviderHttp } from '../app/js/providers/http.js';
 import { createSubethaAdapter } from '../app/js/providers/subetha.js';
 import { createSubethaSetup } from '../app/js/providers/subetha-setup.js';
 import { localProviderOptions } from './phase2-adapters.mjs';
-import { prepareEncryptedReminder } from './phase2-alert.mjs';
+import { prepareSignedPractice } from './phase2-alert.mjs';
 
 export async function verifyDeviceAlerts(api, sites, dbaDir, sender, receiver) {
   const topic = '@phase2bob/device_inbox';
@@ -64,11 +64,11 @@ export async function verifyDeviceAlerts(api, sites, dbaDir, sender, receiver) {
   // Delete before publishing: the local checkpoint must never contact the invented push host.
   await request(`/v1/endpoints/${created.id}`, { method: 'DELETE', signal });
   assert.equal((await request('/v1/endpoints', { signal })).endpoints.length, 0);
-  const reminder = await prepareEncryptedReminder();
+  const reminder = await prepareSignedPractice();
   const senderBinding = { topic, actorHandle: 'phase2owner', topology: 'receiver-inbox' };
   const accepted = await createSubethaAdapter(senderBinding, sending).publish(reminder.outgoing, { signal });
   const inbox = await createSubethaAdapter(receiverBinding, receiving).poll({ signal });
   assert.equal(inbox[0].id, accepted.receiptId);
   await reminder.verifyReceived(inbox[0].envelope);
-  console.log('ok actual DBA devices: owned policy read without admin, receiver-owned encrypted inbox, quoted/idempotent push registration, device isolation and readback-confirmed removal; no external push');
+  console.log('ok actual DBA devices: owned policy read without admin, receiver-owned signed A4 inbox, quoted/idempotent push registration, device isolation and readback-confirmed removal; no external push');
 }

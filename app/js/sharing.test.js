@@ -35,7 +35,7 @@ describe('disclosed sharing controls', () => {
       expect(controls.mode(feature.feature)).toBe(feature.panel.mode);
       await expect(controls.run(feature.feature, action)).rejects.toMatchObject({ name: 'AbortError' });
     }
-    for (const feature of DISCLOSURES.filter(item => !['circle-alerts', 'background-alerts'].includes(item.feature))) expect(() => controls.allow(feature.feature, 'own-account', 'initial')).toThrow('no supported online mode');
+    for (const feature of DISCLOSURES.filter(item => !['circle-alerts', 'background-alerts', 'practice-publish'].includes(item.feature))) expect(() => controls.allow(feature.feature, 'own-account', 'initial')).toThrow('no supported online mode');
     controls.allow('circle-alerts', 'own-account', 'initial');
     expect(controls.mode('circle-alerts')).toBe('own-account');
     expect(action).not.toHaveBeenCalled();

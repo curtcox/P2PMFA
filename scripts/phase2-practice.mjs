@@ -1,0 +1,71 @@
+/** Exercise the app adapter against actual HashBin and DBA, with an invented lost final reply. */
+import assert from 'node:assert/strict';
+import { createHashbinPractice, newPracticeIntent, practiceApproval, practiceGrants } from '../app/js/providers/hashbin-practice.js';
+import { until } from './phase2-api.mjs';
+
+export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll, snapshot, createProof }) {
+  const grant = practiceApproval(gate)[0], device = await enroll(grant.require, practiceGrants()[0].limits);
+  const intent = await newPracticeIntent(gate, 'local-checkpoint');
+  const initial = await snapshot(), signal = new AbortController().signal;
+  const priorInvites = new Map();
+  for (const account of helpers) priorInvites.set(account, new Set((await api('dba', '/api/v1/group-invites', { auth: `LocalDev ${account}` })).items.map(item => item.id)));
+  let authorized = false, pendingId = null, finalLost = false, polls = 0;
+  const request = async (url, options) => {
+    const u = new URL(url); assert.equal(u.origin, 'https://hashbin.org'); assert.equal(options.body, intent.body);
+    assert(!new Headers(options.headers).has('Authorization'));
+    const localUrl = `${sites.hashbin}${u.pathname}${u.search}`;
+    const once = async () => {
+      polls++;
+      const proof = await createProof({ ...device, method: options.method, url: localUrl });
+      return fetch(localUrl, { ...options, headers: { ...options.headers, Authorization: `DBA ${device.credential}`, DPoP: proof } });
+    };
+    let response = await once();
+    if (response.status !== 403) {
+      const failure = await response.clone().json().catch(() => ({}));
+      const codes = [failure.error, failure.code, failure.dba_code, failure.details?.dba_code].filter(x => typeof x === 'string' && /^[A-Za-z_]{1,80}$/.test(x)).join('/');
+      throw new Error(`Practice initial authorization: HTTP ${response.status} (${codes})`);
+    }
+    const pending = await response.json(); assert.equal(pending.code, 'gate_pending'); pendingId = pending.gate_request.id;
+    assert.deepEqual(await snapshot(), initial);
+    for (const account of helpers) {
+      const inbox = await until(() => api('dba', '/api/v1/group-invites', { auth: `LocalDev ${account}` }),
+        value => value.items.some(item => !priorInvites.get(account).has(item.id)), 'app practice circle invitation');
+      const invitation = inbox.items.find(item => !priorInvites.get(account).has(item.id));
+      assert.equal(invitation.n, 2); assert.equal(invitation.audience, 'hashbin.org'); assert.equal(invitation.action, 'hashbin:content:write');
+      await api('dba', `/api/v1/group-invites/${invitation.id}/answer`, { method: 'POST', auth: `LocalDev ${account}`, body: { decision: 'allow' } });
+      response = await once(); assert.equal(response.status, 403);
+      assert.equal((await response.json()).code, 'gate_pending');
+      assert.deepEqual(await snapshot(), initial, 'App adapter caused a paid effect before server wait');
+    }
+    // This shim plays only the frame's documented gate-pending retry. The actual services
+    // decide every attempt; no app timer or signed identity answer can authorize one.
+    response = await until(async () => {
+      const r = await once();
+      if (r.status === 403) { const denied = await r.clone().json(); if (denied.code === 'gate_pending') { assert.equal(denied.gate_request.id, pendingId); await r.body.cancel(); return null; } }
+      return r;
+    }, value => value !== null, 'app adapter upload after server wait', 30000);
+    assert.equal(response.status, 201); authorized = true;
+    await response.body.cancel(); finalLost = true;
+    throw new Error('Invented lost successful app publish reply');
+  };
+  const publicTransport = async (url, options) => {
+    const u = new URL(url); assert(['https://hashbin.org', 'https://256t.us'].includes(u.origin));
+    assert.equal(options.method, 'GET'); assert(!options.headers);
+    const response = await fetch(`${sites.hashbin}${u.pathname}${u.search}`, options);
+    return new Response(response.body, { status: response.status, headers: response.headers });
+  };
+  const controls = { run: (feature, work) => { assert.equal(feature, 'practice-publish'); return work({ signal }); } };
+  const adapter = createHashbinPractice({ request, publicTransport, controls });
+  await assert.rejects(adapter.publish(intent, { signal }), /Invented lost successful/);
+  assert(authorized && finalLost && polls > 3);
+  const after = await snapshot(); assert.equal(after.count, initial.count + 1); assert.equal(initial.balance - after.balance, 1);
+  const beforeRead = polls;
+  assert.equal((await adapter.reconcile(intent, { signal })).outcome, 'stored');
+  assert.equal(polls, beforeRead); assert.deepEqual(await snapshot(), after);
+  // A one-use device cannot spend again even with a fresh proof; the old quorum is not reused.
+  const localUrl = `${sites.hashbin}/api/content?retention_months=1&max_cost_cents=1`;
+  const response = await fetch(localUrl, { method: 'POST', body: intent.body, signal,
+    headers: { Authorization: `DBA ${device.credential}`, DPoP: await createProof({ ...device, method: 'POST', url: localUrl }), 'Content-Type': 'text/plain' } });
+  assert.equal(response.status, 403); await response.body.cancel(); assert.deepEqual(await snapshot(), after);
+  console.log('ok app HashBin adapter: exact invented bytes, actual quorum and server wait, one-cent/one-use grant, lost-success read-only recovery and no repeat charge');
+}

@@ -13,7 +13,9 @@ export function subethaDeviceGrants(topics, { receive = false, readOnly = false,
 }
 
 /** Testable port boundary. No window messages after the exact-origin handshake. */
-export function createDbaPort(port, { embedder, onShow = () => {}, onHide = () => {}, onClose = () => {} }) {
+export function createDbaPort(port, { embedder, audience = 'subetha.us', validateConnection = () => true,
+  requestTimeout = 10000, onShow = () => {}, onHide = () => {}, onClose = () => {} }) {
+  if (!['subetha.us', 'hashbin.org'].includes(audience) || requestTimeout < 10000 || requestTimeout > 310000) throw fail();
   const requests = new Map();
   let closed = false, ready = false, control = null;
   const post = value => { if (closed) throw fail(); port.postMessage(value); };
@@ -56,7 +58,7 @@ export function createDbaPort(port, { embedder, onShow = () => {}, onHide = () =
       if (m.type === 'hide') { onHide(); return; }
       if (m.type === 'status') return;
       if (m.type === 'connected') {
-        if (!Array.isArray(m.audiences) || !m.audiences.includes('subetha.us') || !Array.isArray(m.grants) || !Number.isSafeInteger(m.expires_at) || m.expires_at * 1000 <= Date.now()) throw fail();
+        if (!Array.isArray(m.audiences) || !m.audiences.includes(audience) || !Array.isArray(m.grants) || !Number.isSafeInteger(m.expires_at) || m.expires_at * 1000 <= Date.now() || !validateConnection(m)) throw fail();
         control?.finish(null, { storage: 'DBA', expiresAt: m.expires_at }); return;
       }
       const entry = requests.get(m.id);
@@ -101,12 +103,12 @@ export function createDbaPort(port, { embedder, onShow = () => {}, onHide = () =
     },
     request(url, options) {
       const u = new URL(url), headers = new Headers(options.headers);
-      if (!ready || closed || u.origin !== 'https://subetha.us' || u.username || u.password || u.hash ||
+      if (!ready || closed || u.origin !== `https://${audience}` || u.username || u.password || u.hash ||
           !['GET', 'POST', 'DELETE'].includes(options.method) || requests.size >= 8 ||
           [...headers.keys()].some(key => !['accept', 'content-type', 'idempotency-key', 'x-dry-run'].includes(key)) ||
           options.body !== undefined && (typeof options.body !== 'string' || new TextEncoder().encode(options.body).length > 16384)) return Promise.reject(fail());
       const id = crypto.randomUUID();
-      return pending(options.signal, 10000, finish => {
+      return pending(options.signal, requestTimeout, finish => {
         requests.set(id, { finish, parts: [], size: 0, head: null });
         post({ type: 'request', id, method: options.method, url: u.href, headers: Object.fromEntries(headers), ...(options.body === undefined ? {} : { body: options.body }) });
         return () => { requests.delete(id); if (!closed) post({ type: 'abort', id }); };
@@ -116,12 +118,12 @@ export function createDbaPort(port, { embedder, onShow = () => {}, onHide = () =
 }
 
 /** Only call after the online disclosure and an explicit sign-in gesture. */
-export async function openDbaFrame(container, grants, { signal }) {
+export async function openDbaFrame(container, grants, { signal, ...profile }) {
   signal.throwIfAborted();
   const iframe = document.getElementById('dba-frame-template').content.firstElementChild.cloneNode(true);
   iframe.hidden = true;
   const channel = new MessageChannel();
-  const client = createDbaPort(channel.port1, { embedder: location.origin,
+  const client = createDbaPort(channel.port1, { ...profile, embedder: location.origin,
     onShow: height => { iframe.hidden = false; iframe.height = String(height); iframe.scrollIntoView({ block: 'nearest' }); }, onHide: () => { iframe.hidden = true; },
     onClose: () => { iframe.remove(); signal.removeEventListener('abort', abort); },
   });

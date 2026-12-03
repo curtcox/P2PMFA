@@ -62,7 +62,7 @@ export const DISCLOSURES = [
     "shown_on": "app/js/screens/disclosures.js",
     "sends": [
       {
-        "what": "With your agreement: your token authenticates requests to SubEtha. Account and topic checks, encrypted practice alerts, callback alerts and independently signed identity questions and answers, random receipt identifiers, expiry times and explicit inbox checks leave this device. Pair names, pair keys, readable alert text and response notes are never sent. Tokens stay only in this page’s memory. Cronly reminders are not available in this setup. DBA device sign-in loads a pinned approval frame and shares this app’s origin, requested topics, permissions and spending limit with devicebasedauth.org. Its device key, credential and request proofs stay on that origin.",
+        "what": "With your agreement: your token authenticates requests to SubEtha. Account and topic checks, encrypted practice alerts, callback alerts and independently signed identity questions and answers, random receipt identifiers, expiry times and explicit inbox checks leave this device. Pair names, pair keys, readable alert text and response notes are never sent. Tokens stay only in this page’s memory. Cronly reminders are not available in this setup. DBA device sign-in loads a pinned approval frame and shares this app’s origin, requested topics, permissions and spending limit with devicebasedauth.org. Its private device key stays on that origin. DBA’s frame sends its credential and signed proofs directly to SubEtha; this app cannot read them.",
         "to": "SubEtha and the paired reader you choose. SubEtha sees account, reader, topic, timing, size and request metadata. Each direction uses a separate private topic. The paired device opens its own encrypted alert. Device sign-in also uses devicebasedauth.org and the account you approve there. If the receiving person separately enables browser background alerts, their browser push service also carries the encrypted envelope.",
         "kept": "The sender topic must have ten-minute message retention and a per-message limit of at most one cent; provider request and account logs follow SubEtha’s terms. Saved route metadata, encrypted inbox/outbox items and replay protection stay on this device. Unconfirmed sends remain until resolved or device data is deleted. The token clears when you leave, lock, reload or stop sharing. Signed question kinds and answer states are also saved locally for up to one hundred checks. Signing keys stay on this device; public signing offers are exchanged by you and confirmed together.",
         "stop": "Stop all app sharing aborts active app requests and invalidates old routes. The app does not automatically poll or retry. A receiver can separately enable browser pushes for a receiver-owned inbox. No text or call runs. Revoke tokens and reader access in SubEtha to stop service access too. Stopping cannot recall a request already sent, waive a wait or cancel a service-side reminder."
@@ -189,6 +189,54 @@ export const DISCLOSURES = [
       }
     ],
     "network": []
+  },
+  {
+    "feature": "practice-publish",
+    "title": "HashBin practice approvals and waits",
+    "panel": {
+      "label": "Practice approvals and waits",
+      "route": "#/practice-publish",
+      "mode": "off",
+      "modes": [
+        "own-account"
+      ]
+    },
+    "files": [
+      "app/js/providers/hashbin-practice.js",
+      "app/js/practice-storage.js",
+      "app/js/screens/practice.js",
+      "app/index.html"
+    ],
+    "summary": "With your agreement, invented practice bytes become public on HashBin after your chosen DBA gate and wait. Private notes and pair keys stay on this device.",
+    "shown_on": "app/js/screens/practice.js",
+    "sends": [
+      {
+        "what": "DBA receives this app’s origin, a one-use content-writing permission with a one-cent monthly cap, and the gate constraints you add on its approval page. HashBin receives a small public text labelled PRACTICE, a random practice ID and signed device requests. Public metadata and exact byte readback send the content hash. Pair names, pair keys, private notes and signed identity replies are not included. DBA’s frame sends signed credentials and proofs directly to HashBin. This app cannot read them. The private device key stays on DBA’s origin.",
+        "to": "devicebasedauth.org, your linked HashBin account at hashbin.org, your chosen DBA approvers and the public content service 256t.us. Anyone with the public hash may read the invented text. Services see account, request, timing and size metadata.",
+        "kept": "A successful upload pays for one month with a maximum one-cent HashBin publishing charge. DBA has separate enrollment and authorization fees shown on its own approval page. Public copies may be kept by anyone. Provider and approval logs follow their terms. At most twenty prepared or attempted practice records, exact invented bytes and hashes stay on this device. Unconfirmed records are not automatically evicted. No provider credential is saved by this app.",
+        "stop": "Stop all app sharing aborts app requests and disconnects DBA. Leaving the page disconnects it too. Stop cannot recall public bytes or waive DBA’s wait. Revoke this app device in DBA to end that saved permission. A lost reply is checked with read-only requests, never an automatic upload retry. This protects only the limited practice credential; account sessions, native API keys and recovery can bypass it. DBA sign-in for this practice can replace the frame’s earlier permission for this app origin. Local background alerts are turned off before sign-in; reconnect routes and remove old SubEtha endpoints afterwards to stop their rent."
+      }
+    ],
+    "network": [
+      {
+        "file": "app/js/providers/hashbin-practice.js",
+        "api": "fetch",
+        "target": "hashbin.org",
+        "why": "Explicit public metadata readback of the saved practice content hash; signed publishing goes through the consented DBA frame."
+      },
+      {
+        "file": "app/js/providers/hashbin-practice.js",
+        "api": "fetch",
+        "target": "256t.us",
+        "why": "Explicit bounded readback and byte-for-byte comparison of the invented public practice."
+      },
+      {
+        "file": "app/index.html",
+        "api": "<iframe src>",
+        "target": "devicebasedauth.org",
+        "why": "The pinned inert approval frame loads only after practice consent and an explicit sign-in gesture."
+      }
+    ]
   },
   {
     "feature": "red-flags",

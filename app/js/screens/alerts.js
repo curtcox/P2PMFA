@@ -183,7 +183,7 @@ export async function alertsScreen(pairId) {
       if (active) status.textContent = 'Local route removed. Revoke its token and reader access in SubEtha too.';
     }));
   if (!active) return;
-  await signed.refresh();
+  void signed.refresh().catch(() => {});
   const signedTimer = setInterval(() => { void signed.refresh().catch(() => {}); }, 3000);
   onLeave(() => clearInterval(signedTimer));
   for (const input of [purpose, inbox, actor.input, topic.input, reader.input]) input.addEventListener('change', () => {

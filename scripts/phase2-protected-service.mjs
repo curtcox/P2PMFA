@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { localApi, linkLocal, until } from './phase2-api.mjs';
+import { verifyPracticeAdapter } from './phase2-practice.mjs';
 
 export async function verifyProtectedService(sites, dbaDir) {
   const api = localApi(sites);
@@ -22,11 +23,11 @@ export async function verifyProtectedService(sites, dbaDir) {
 
   const { generateKeyPair, exportPublicJwk, signJws, createProof } = await import(pathToFileURL(`${dbaDir}/packages/verify/src/index.js`).href);
   const action = 'hashbin:content:write';
-  const enroll = async require => {
+  const enroll = async (require, limits) => {
     const pair = await generateKeyPair(false), publicJwk = await exportPublicJwk(pair.publicKey);
     const request = await signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, {
       iat: Math.floor(Date.now() / 1000), aud: ['hashbin.org'],
-      grants: [{ actions: [action], ...(require ? { require } : {}) }],
+      grants: [{ actions: [action], ...(require ? { require } : {}), ...(limits ? { limits } : {}) }],
       device: { name: 'Local protected publisher', kind: 'server' },
     }, pair.privateKey);
     const started = await api('dba', '/api/v1/enrollments', { method: 'POST', auth: '', body: { request } });
@@ -102,5 +103,6 @@ export async function verifyProtectedService(sites, dbaDir) {
   await api('dba', `/api/v1/group-invites/${vetoInbox.items.find(item => item.id !== invitations[0].id).id}/answer`, { method: 'POST', auth: `LocalDev ${helpers[0]}`, body: { decision: 'deny' } });
   const vetoed = await upload(gated); assert.equal(vetoed.status, 403); assert.equal(vetoed.value.code, 'gate_denied');
   assert.deepEqual(await snapshot(), after, 'A vetoed upload changed content or the publishing balance');
+  await verifyPracticeAdapter({ api, sites, helpers, gate, enroll, snapshot, createProof });
   console.log('ok actual HashBin upload held through quorum and server wait, old/owner-alternative grants refused, one paid effect, fresh-request veto');
 }

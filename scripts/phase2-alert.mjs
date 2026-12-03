@@ -35,3 +35,26 @@ export async function prepareEncryptedReminder() {
     },
   };
 }
+
+/** A4-sized envelope through the actual scoped DBA/SubEtha transport. */
+export async function prepareSignedPractice() {
+  const { newPresenceKey, sealPresence, receivePresence, newPresenceQuestion } = await import('../app/js/core/presence.js');
+  const secret = await importSecret(crypto.getRandomValues(new Uint8Array(32)));
+  const sender = await newPresenceKey(), unrelated = await newPresenceKey();
+  const context = { pairId: crypto.getRandomValues(new Uint8Array(16)), epoch: 0, direction: 'a2b' };
+  const event = newPresenceQuestion({ kind: 'money', practice: true });
+  const envelope = await sealPresence(secret, sender.privateKey, context, event), seen = new Set();
+  const claim = async id => { if (seen.has(id)) return false; seen.add(id); return true; };
+  return {
+    outgoing: { operationId: crypto.randomUUID(), queued: event.created, expires: event.expires, envelope },
+    async verifyReceived(received) {
+      assert.equal(received, envelope);
+      await assert.rejects(receivePresence(secret, unrelated.publicKey, context, received, { claim }));
+      await assert.rejects(receivePresence(secret, sender.publicKey, { ...context, direction: 'b2a' }, received, { claim }));
+      assert.equal(seen.size, 0);
+      assert.equal((await receivePresence(secret, sender.publicKey, context, received, { claim })).kind, 'money');
+      await assert.rejects(receivePresence(secret, sender.publicKey, context, received, { claim }), /already received/);
+      assert.equal(seen.size, 1);
+    },
+  };
+}

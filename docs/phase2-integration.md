@@ -108,3 +108,11 @@ Likewise, an inbox read is not an approval, a human acknowledgement,
 push delivery, SMS delivery or the plan's staged-call exit test. Do not mark Phase 2 complete
 from this checkpoint. Production service merges/deployments, the app integration and the
 owner-run two-minute call exercise remain pending.
+
+
+The joined app practice adapter now has a separate real-service checkpoint; see
+[practice publishing](practice-publishing.md). It adds exact invented bytes, a one-use grant
+with a per-grant minimum wait, a deliberately lost successful reply and read-only hash/byte
+recovery. The HashBin pin includes its verifier compatibility branch. The scoped DBA/SubEtha
+check also transports and verifies the larger independently signed A4 envelope. Earlier
+limits above still apply to the original reminder scenario and to account-wide protection.

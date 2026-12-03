@@ -31,9 +31,9 @@ export function presenceControls(pair, { handle, signal, active }) {
     const time = Math.floor(Date.now() / 1000);
     rows.replaceChildren(...items.map(row => {
       const current = row.expires > time;
-      const meaning = row.state === 'not-me' ? 'That was not me. Slow down and use another way.'
+      const meaning = row.state === 'not-me' ? (row.side === 'incoming' ? 'You chose That was not me. Check the send status and call them on the number you already have.' : 'They answered That was not me. Slow down and use another way.')
         : !current ? 'This check has ended. No current answer. Slow down and use another way.'
-          : row.state === 'yes' ? 'Yes: the paired device signed this answer. Check the request carefully. This does not approve a protected action.'
+          : row.state === 'yes' ? (row.side === 'incoming' ? 'You chose Yes. The send may still be unconfirmed. This does not approve a protected action.' : 'Yes: the paired device signed this answer. Check the request carefully. This does not approve a protected action.')
             : row.side === 'incoming' ? 'Did you just ask this person for this?' : 'Waiting for their signed answer. Do not go ahead while waiting.';
       return h('section', { 'data-presence-state': current || row.state === 'not-me' ? row.state : 'no-answer' },
         h('h3', {}, `${row.practice ? 'PRACTICE. ' : ''}${row.side === 'incoming' ? 'They ask about' : 'You asked about'} ${kinds[row.kind]}`), note(meaning),

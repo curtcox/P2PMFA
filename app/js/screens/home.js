@@ -52,6 +52,7 @@ export async function homeScreen() {
       h('li', {}, 'Whoever made contact proves who they are first.'),
       h('li', {}, 'Any request for money, a code or a secret means: check, and wait.')),
     h('h2', {}, 'Plan on a quiet day'),
+    link('PRACTICE: approvals and waits', '#/practice-publish', '', 'practice-go'),
     link('Limits checkup', '#/limits', '', 'limits'),
     link('Open encrypted notes someone gave me', '#/evidence', '', 'evidence'),
     link('What this app sends', '#/disclosures', '', 'disclosures'),
