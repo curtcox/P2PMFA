@@ -34,6 +34,8 @@ with it, this file wins.
   A local saved-alert access boundary now separates unread metadata from explicit decryption,
   guarded read marks and dismissal. A short receiving inbox now shows unread summaries and
   opens saved messages offline, with local read/dismiss actions and notification routing.
+  Foreground receiving now fences inbox/replay commits on disconnect. Verified saved-route
+  reconnects have foreground-only DBA scopes; the short provider-check screen is next.
   CI deploys are off until a token is added (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).

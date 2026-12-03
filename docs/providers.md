@@ -116,6 +116,13 @@ The setup screen obtains separate online consent before using this infrastructur
 
 ## DBA signing frame
 
+`saved-route-session.js` reconnects only a currently verified saved route for the named
+person and direction. It accepts no new topic or policy. Its foreground DBA approval is
+limited to that topic and ten cents per month per permission group. Receiving requests
+subscribe permission only, without publishing or notification-management permission; background
+setup remains separate. A replaced device approval can still invalidate earlier background
+registrations, which the existing review marks locally for attention.
+
 `providers/dba-frame.js` implements the pinned v1.2 MessagePort client. The inert iframe
 template is activated only by a future explicit sign-in action, after consent. Exact origin,
 release and embedder binding, visible approval panels, response bounds, aborts and disconnect

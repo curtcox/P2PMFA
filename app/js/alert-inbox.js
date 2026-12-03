@@ -4,11 +4,13 @@ import { applyPresenceIncoming } from './presence-state.js';
 import { ALERT_INBOX_LIMIT, ALERT_REPLAY_LIMIT, alertNow, alertTransaction, readAlertChannel, requireChannel } from './alert-storage.js';
 
 /** Commit ciphertext and replay marker together, after authentication and before returning. */
-export async function storeIncomingAlert(handle, secret, envelope, { now = alertNow } = {}) {
+export async function storeIncomingAlert(handle, secret, envelope, { now = alertNow, signal } = {}) {
   handle = { ...handle };
-  const { channel, pair } = await alertTransaction(state => { const channel = requireChannel(state, handle); return { channel, pair: state.tables.pairs.get(channel.pairId) }; }, now);
+  signal?.throwIfAborted();
+  const { channel, pair } = await alertTransaction(state => { signal?.throwIfAborted(); const channel = requireChannel(state, handle); return { channel, pair: state.tables.pairs.get(channel.pairId) }; }, now);
   let storedId;
   const event = await receivePairedMessage(secret, channel, pair, envelope, { now, claim: (id, expires, authenticated) => alertTransaction(state => {
+    signal?.throwIfAborted();
     requireChannel(state, handle);
     if (expires <= state.time) throw new Error('Alert is not current');
     if (state.tables.alertReplay.has(id)) return false;
@@ -24,6 +26,7 @@ export async function storeIncomingAlert(handle, secret, envelope, { now = alert
   }, now) });
   // Recheck the binding after crypto/storage; a concurrent close must suppress late results.
   await readAlertChannel(handle, now);
+  signal?.throwIfAborted();
   if (event.expires <= now()) throw new Error('Alert is not current');
   return { id: storedId, event };
 }

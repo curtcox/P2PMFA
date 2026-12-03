@@ -6,6 +6,11 @@ topic-to-pair binding, encrypted practice verification and explicit foreground t
 
 ## Database and binding lifecycle
 
+Foreground receive operations now pass their abort signal through decryption to the atomic
+inbox/replay claim. A disconnect before that claim commits neither message nor replay marker.
+Earlier items in a partially received batch remain durable; a later explicit read deduplicates
+them and can receive the remaining items. No batch failure starts an automatic retry.
+
 `saved-alerts.js` supplies local receiving-inbox summaries without decrypting or returning
 ciphertext, topics or keys. An explicit open authenticates the saved envelope, then commits
 a read mark only if the same item, pair/epoch, signing binding and abort signal are current.

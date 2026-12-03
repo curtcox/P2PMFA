@@ -43,7 +43,7 @@ async function current(handle, purpose, signal) {
 }
 
 /** Caller must show the full disclosure and obtain explicit consent before calling. */
-export async function connectAlertProvider(pairId, config, token, { revision, signal, handle = null, dbaContainer = null, monthlyDollars = 1 }) {
+export async function connectAlertProvider(pairId, config, token, { revision, signal, handle = null, dbaContainer = null, monthlyDollars = 1, foregroundOnly = false }) {
   if (!signal || signal.aborted) throw new DOMException('Setup was stopped', 'AbortError');
   const binding = subscriptionBinding(config);
   if (!dbaContainer && (typeof token !== 'string' || !/^se_[A-Za-z0-9_-]{20,512}$/.test(token))) throw new Error('Enter a SubEtha token from your own account.');
@@ -55,9 +55,9 @@ export async function connectAlertProvider(pairId, config, token, { revision, si
   // Tokens are held only by this closure. They never enter a URL, database or journal.
   let frame = null;
   const options = dbaContainer ? await (async () => {
-    const ownInboxes = (await allProviderAlertChannels()).filter(row => row.verified && row.providerBinding.actorHandle === binding.actorHandle && row.providerBinding.topology === 'receiver-inbox' && row.providerBinding.purpose === 'receive').map(row => row.providerBinding.topic);
+    const ownInboxes = foregroundOnly ? [] : (await allProviderAlertChannels()).filter(row => row.verified && row.providerBinding.actorHandle === binding.actorHandle && row.providerBinding.topology === 'receiver-inbox' && row.providerBinding.purpose === 'receive').map(row => row.providerBinding.topic);
     const receiving = binding.purpose === 'receive' && binding.topology === 'receiver-inbox';
-    const grants = subethaDeviceGrants([...new Set(receiving ? [...ownInboxes, binding.topic] : [binding.topic])], { receive: receiving, readOnly: binding.purpose === 'receive', monthlyDollars });
+    const grants = subethaDeviceGrants([...new Set(receiving ? [...ownInboxes, binding.topic] : [binding.topic])], { receive: receiving && !foregroundOnly, readOnly: binding.purpose === 'receive', monthlyDollars });
     if (!receiving && ownInboxes.length) grants.push(...subethaDeviceGrants(ownInboxes, { receive: true, monthlyDollars }));
     frame = await sharing.run('circle-alerts', ({ signal: consentSignal }) => openDbaFrame(dbaContainer, grants,
       { signal: AbortSignal.any([combined, consentSignal]) }));
@@ -168,7 +168,7 @@ export async function verifyProviderReceiver(handle, receiptId, { signal }) {
   const prior = (await listAlertInbox(handle)).find(row => row.envelope === found[0].envelope);
   const stored = prior
     ? { id: prior.id, event: await openInboxAlert(handle, prior.id, ctx.pair.secret) }
-    : await storeIncomingAlert(handle, ctx.pair.secret, found[0].envelope);
+    : await storeIncomingAlert(handle, ctx.pair.secret, found[0].envelope, { signal: ctx.signal });
   if (!stored.event.practice || stored.event.phase) throw new Error('This is not a route practice alert. Ask for a fresh practice.');
   ctx.signal.throwIfAborted();
   await verifyAlertChannel(handle, { inboxId: stored.id }, { signal: ctx.signal });

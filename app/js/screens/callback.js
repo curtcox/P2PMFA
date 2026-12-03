@@ -1,8 +1,9 @@
 /** Short, explicitly consented callback flow. Setup and background delivery stay separate. */
 import { getPair } from '../store.js';
-import { alertNow, listProviderAlertChannels, readAlertChannel } from '../alert-storage.js';
+import { alertNow, listProviderAlertChannels } from '../alert-storage.js';
 import { listAlertOutbox } from '../alert-outbox.js';
-import { connectAlertProvider, disconnectAlertProvider, sendProviderAlert, checkPreviousProviderCallback } from '../online-alerts.js';
+import { disconnectAlertProvider, sendProviderAlert, checkPreviousProviderCallback } from '../online-alerts.js';
+import { connectSavedAlertRoute } from '../saved-route-session.js';
 import { stopBackgroundAlerts } from '../background-alerts.js';
 import { sharing } from '../sharing.js';
 import { DISCLOSURES } from '../disclosures.js';
@@ -66,13 +67,11 @@ export async function callbackScreen(pairId) {
     connection?.abort(); if (handle) disconnectAlertProvider(handle); handle = null;
     connection = new AbortController();
     const combined = AbortSignal.any([signal, connection.signal]);
-    const current = await readAlertChannel(chosen);
-    if (!current.verified || current.providerBinding.purpose !== 'send') throw new Error('Set up and verify this route together again.');
     const secret = token.value.trim(); token.value = ''; connectingDba = useDba;
     if (useDba) document.body.append(frameBox);
     try {
-      const connected = await connectAlertProvider(pairId, current.providerBinding, secret, { revision, signal: combined, handle: chosen,
-        ...(useDba ? { dbaContainer: frameBox, monthlyDollars: 0.10 } : {}) });
+      const connected = await connectSavedAlertRoute(pairId, chosen, 'send', { token: secret, revision, signal: combined,
+        ...(useDba ? { dbaContainer: frameBox } : {}) });
       if (!active || combined.aborted || document.hidden) { disconnectAlertProvider(connected); throw new DOMException('Connection stopped', 'AbortError'); }
       handle = connected;
       status.textContent = `Connected. No callback request has been sent by connecting.${connected.backgroundReview ? ' Some background alerts need review in alert setup.' : ''}`;

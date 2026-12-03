@@ -98,7 +98,7 @@ export async function receiveIncomingAlerts(handle, secret, adapter, { signal, n
   for (const item of messages) {
     signal.throwIfAborted();
     try {
-      const stored = await storeIncomingAlert(handle, secret, item.envelope, { now });
+      const stored = await storeIncomingAlert(handle, secret, item.envelope, { now, signal });
       received.push(Object.freeze({ id: stored.id, event: stored.event, transportId: item.id ?? null }));
     } catch (error) {
       const kind = classifyReceiveError(error);

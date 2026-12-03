@@ -57,6 +57,7 @@ export const DISCLOSURES = [
       "app/js/online-alerts.js",
       "app/js/callback-outbox.js",
       "app/js/saved-alerts.js",
+      "app/js/saved-route-session.js",
       "app/js/screens/alerts.js",
       "app/js/screens/callback.js",
       "app/js/screens/inbox.js",
