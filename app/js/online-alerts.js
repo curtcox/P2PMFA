@@ -11,6 +11,7 @@ import { queuePresence } from './presence-mailbox.js';
 import { storeIncomingAlert, listAlertInbox, openInboxAlert } from './alert-inbox.js';
 import { dispatchOutgoingAlert, reconcileOutgoingAlert, receiveIncomingAlerts } from './alert-dispatch.js';
 import { createSubethaAdapter } from './providers/subetha.js';
+import { reminderEnvelopeFor } from './providers/reminder-receipt.js';
 import { createSubethaSetup, RECEIPT_ID, subscriptionBinding } from './providers/subetha-setup.js';
 
 const sessions = new Map();
@@ -85,7 +86,7 @@ export async function connectAlertProvider(pairId, config, token, { revision, si
     const transport = createSubethaAdapter(binding, options);
     // Immutable binding is checked by the dispatcher before every mailbox operation.
     const adapter = { ...transport, binding };
-    sessions.set(handle.id, { handle: { ...handle }, adapter, setup, controller, revision, role: pair.role, frame });
+    sessions.set(handle.id, { handle: { ...handle }, adapter, setup, controller, revision, role: pair.role, frame, options });
     return { ...handle, ...(backgroundReview ? { backgroundReview } : {}) };
   } catch (error) { controller.abort(); frame?.disconnect(); throw error; }
 }
@@ -120,6 +121,18 @@ export async function checkPreviousProviderAlert(handle, { signal }) {
   if (!row) throw new Error('There is no previous send on this route.');
   if (row.state === 'queued') throw new Error('The previous alert was not sent. Set up a fresh route before trying again.');
   return reconcileOutgoingAlert(handle, row.id, ctx.session.adapter, { signal: ctx.signal });
+}
+
+/** Read only: a Cronly dispatch claim alone cannot confirm SubEtha storage. */
+export async function readProviderReminderReceipt(handle, row, { signal }) {
+  handle = { ...handle }; row = { ...row, handle: { ...row.handle }, input: { ...row.input } };
+  const ctx = await current(handle, 'send', signal);
+  if (!ctx.channel.verified || row.handle?.id !== handle.id || row.handle.generation !== handle.generation ||
+      row.pairId !== ctx.channel.pairId || row.epoch !== ctx.channel.epoch) throw new Error('Choose this reminder’s original verified sending route.');
+  const outgoing = await reminderEnvelopeFor(row, ctx.channel.providerBinding);
+  const adapter = createSubethaAdapter(ctx.channel.providerBinding, { ...ctx.session.options, feature: 'reminders' });
+  const result = await adapter.reconcile(outgoing, { signal: ctx.signal });
+  return { result, signal: ctx.signal };
 }
 
 export async function confirmProviderSender(handle, receiptId, { signal }) {

@@ -119,3 +119,38 @@ export function finishReminder(id, fence, result, { revision, signal }) {
     return row;
   });
 }
+
+function receiptRoute(state, row, handle, revision) {
+  const { channel } = route(state, handle);
+  if (row.revision !== revision || row.handle.id !== handle.id || row.handle.generation !== handle.generation ||
+      row.pairId !== channel.pairId || row.epoch !== channel.epoch || row.state === 'prepared' || !row.quote) {
+    throw new Error('Choose this reminder’s original verified sending route.');
+  }
+}
+
+export function claimReminderReceipt(id, handle, { revision, signal }) {
+  handle = { ...handle };
+  return reminderTransaction(state => {
+    signal.throwIfAborted(); consent(revision);
+    const row = find(state, id); receiptRoute(state, row, handle, revision);
+    row.storageFence = crypto.randomUUID(); row.storageCheckState = 'unconfirmed';
+    return row;
+  });
+}
+
+export function finishReminderReceipt(id, fence, result, { revision, signal }) {
+  return reminderTransaction(state => {
+    signal.throwIfAborted(); consent(revision);
+    const row = find(state, id); receiptRoute(state, row, row.handle, revision);
+    if (row.storageFence !== fence) throw new Error('A newer storage check replaced this result. Check again.');
+    if (result?.outcome === 'delivered') {
+      const expected = JSON.parse(row.input.subetha_message).id;
+      if (typeof result.receiptId !== 'string' || !/^[0-9A-HJKMNP-TV-Z]{26}$/.test(result.receiptId) || result.receiptId !== expected ||
+          row.storageReceiptId && result.receiptId !== row.storageReceiptId) throw new Error('The reminder storage receipt does not match.');
+      row.storageReceiptId = result.receiptId; row.storageConfirmedAt = state.now;
+    } else if (result?.outcome !== 'unknown') throw new Error('Invalid reminder storage result.');
+    row.storageCheckState = result.outcome === 'delivered' ? 'stored' : 'unconfirmed';
+    row.storageCheckedAt = state.now;
+    return row;
+  });
+}

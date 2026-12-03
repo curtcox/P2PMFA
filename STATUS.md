@@ -25,6 +25,8 @@ with it, this file wins.
   non-object receipts; Cronly status/cancellation pin original expectations before requesting.
   Cronly receipt checks now preserve verified state/run identity across independent readback,
   reloads and unknown results, rejecting regressed states and substituted runs.
+  A read-only boundary for exact saved reminder storage receipts is built, with independent
+  local claims and stop/pair-change fences; app controls are next. No reminder is re-sent.
   CI deploys are off until a token is added (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).

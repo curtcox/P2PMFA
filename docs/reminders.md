@@ -90,6 +90,15 @@ starts, shortens, extends or cancels a DBA wait.
 
 ## Verification and remaining work
 
+The read-only storage-receipt boundary (`reminder-receipts.js`) can also check the exact saved
+message through a separately connected, verified SubEtha sending route. It reconstructs the
+original deterministic identity and matches ciphertext, times, topic and browser-only route.
+It performs account and bounded inbox GETs only. Its independent local claim fences late
+results, pair/route changes, failed writes, session disconnects and sharing stops. Missing
+messages remain unconfirmed; a later missing read never erases an earlier confirmed storage
+receipt. This fact is separate from Cronly progress, decryption and human acknowledgement.
+The app controls for this boundary are the next implementation step.
+
 Unit checks cover dedicated definitions, scope, both quotes, charge bounds and receipt
 substitution. Chromium covers consent, encrypted content, schedule/readback, lost replies
 across reload, cancellation review, changed jobs/accounts/pairs, concurrent claims, failed
