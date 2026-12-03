@@ -12,8 +12,10 @@ import { limitsScreen } from './screens/limits.js';
 import { responseScreen } from './screens/response.js';
 import { evidenceExportScreen, evidenceOpenScreen } from './screens/evidence.js';
 import { disclosuresScreen } from './screens/disclosures.js';
+import { slowDownScreen } from './screens/slowdown.js';
 
 const routes = [
+  [/^#\/slow-down$/, () => slowDownScreen()],
   [/^#\/disclosures$/, () => disclosuresScreen()],
   [/^#\/evidence$/, () => evidenceOpenScreen()],
   [/^#\/evidence\/export$/, () => evidenceExportScreen()],
@@ -34,7 +36,7 @@ async function route() {
   startRoute();
   try {
     if (requireUnlock()) return;
-    if (!(await getSetting('myName')) && !['#/setup', '#/about', '#/evidence', '#/disclosures'].includes(hash)) return setupScreen();
+    if (!(await getSetting('myName')) && !['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down'].includes(hash)) return setupScreen();
     for (const [re, fn] of routes) {
       const m = re.exec(hash);
       if (m) return await fn(m);

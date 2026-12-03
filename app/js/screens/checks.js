@@ -185,6 +185,7 @@ function slowDown(pair, drill, result) {
       h('li', {}, 'Tell someone you trust what happened.'),
       h('li', {}, 'If anyone says to keep this secret, that is a reason to tell someone.')),
     h('p', {}, 'A real emergency will still be real in ten minutes.'),
+    !drill && link('Start a 10-minute pause timer', '#/slow-down', '', 'slow-down-timer-link'),
     link('Back', `#/p/${pair.id}`, 'primary', 'done'));
 }
 
