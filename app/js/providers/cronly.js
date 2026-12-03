@@ -82,6 +82,18 @@ export function verifyOnce(value, binding, expected = {}) {
   });
 }
 
+function scheduleRequest({ operationId, at, input, definitionHash, executionLimitMicrodollars } = {}, binding) {
+  if (typeof operationId !== 'string' || !UUID.test(operationId) ||
+      typeof definitionHash !== 'string' || !HASH.test(definitionHash) ||
+      !Number.isSafeInteger(executionLimitMicrodollars) || executionLimitMicrodollars < 0 ||
+      executionLimitMicrodollars > binding.maxLimitMicrodollars) {
+    throw new Error('Invalid Cronly schedule request');
+  }
+  const expected = { atMs: parseUtc(at), definitionHash, executionLimitMicrodollars };
+  const body = { at, input: cleanInput(input), definition_hash: definitionHash, execution_limit_microdollars: executionLimitMicrodollars };
+  return { operationId, expected, body };
+}
+
 export function createCronlyAdapter(config, options) {
   const binding = cronlyBinding(config), request = createProviderHttp('cronly', options);
   const oncePath = `/api/jobs/${binding.job}/once`;
@@ -92,18 +104,26 @@ export function createCronlyAdapter(config, options) {
       const body = { at, input: cleanInput(input) };
       return verifyQuote(await request(`${oncePath}?dry_run=1`, { method: 'POST', body, signal }), binding);
     },
-    async schedule({ operationId, at, input, definitionHash, executionLimitMicrodollars } = {}, { signal }) {
-      if (typeof operationId !== 'string' || !UUID.test(operationId) ||
-          typeof definitionHash !== 'string' || !HASH.test(definitionHash) ||
-          !Number.isSafeInteger(executionLimitMicrodollars) || executionLimitMicrodollars < 0 ||
-          executionLimitMicrodollars > binding.maxLimitMicrodollars) {
-        throw new Error('Invalid Cronly schedule request');
-      }
-      const atMs = parseUtc(at);
-      const body = { at, input: cleanInput(input), definition_hash: definitionHash, execution_limit_microdollars: executionLimitMicrodollars };
-      const created = verifyOnce(await request(oncePath, { method: 'POST', body, idempotencyKey: operationId, signal }), binding, { atMs, definitionHash, executionLimitMicrodollars });
+    async schedule(input, { signal }) {
+      const { operationId, body, expected } = scheduleRequest(input, binding);
+      const created = verifyOnce(await request(oncePath, { method: 'POST', body, idempotencyKey: operationId, signal }), binding, expected);
       // Read back independently; a matching POST echo alone is not our persisted receipt.
-      const stored = verifyOnce(await request(`${oncePath}/${created.onceId}`, { signal }), binding, { onceId: created.onceId, atMs, definitionHash, executionLimitMicrodollars });
+      const stored = verifyOnce(await request(`${oncePath}/${created.onceId}`, { signal }), binding, { ...expected, onceId: created.onceId });
+      return Object.freeze({ outcome: stored.state, ...stored });
+    },
+    async reconcile(input, { signal }) {
+      const { operationId, body, expected } = scheduleRequest(input, binding);
+      // A keyed dry run checks the original intent (including input) without creating,
+      // re-arming or cancelling a reminder. Never fall back to a scheduling POST.
+      const value = await request(`${oncePath}?dry_run=1`, { method: 'POST', body, idempotencyKey: operationId, signal });
+      if (!Object.hasOwn(value ?? {}, 'once')) {
+        verifyQuote(value, binding);
+        return Object.freeze({ outcome: 'unknown' });
+      }
+      const found = verifyOnce(value, binding, expected);
+      const valueStored = await request(`${oncePath}/${found.onceId}`, { signal, allowNotFound: true });
+      if (valueStored === null) return Object.freeze({ outcome: 'unknown' });
+      const stored = verifyOnce(valueStored, binding, { ...expected, onceId: found.onceId });
       return Object.freeze({ outcome: stored.state, ...stored });
     },
     async status(onceId, { signal }) {

@@ -21,6 +21,12 @@ export function localProviderOptions(sites, authorization) {
       assert(site && target.protocol === 'https:' && target.origin === `https://${target.hostname}`);
       const local = new URL(sites[site]); assert.equal(local.protocol, 'http:'); assert.equal(local.hostname, 'localhost');
       const response = await fetch(`${local.origin}${target.pathname}${target.search}`, options);
+      // Local failures expose only status and a bounded machine code, never response data.
+      if (response.status !== 200 && response.status !== 404) {
+        const failure = await response.json().catch(() => ({}));
+        const code = typeof failure.code === 'string' && /^[a-z_]{1,80}$/.test(failure.code) ? failure.code : 'unknown';
+        throw new Error(`${site} adapter ${options.method}: HTTP ${response.status} (${code})`);
+      }
       // Adapt URL metadata for this explicit canonical-host-to-loopback test mapping only.
       return new Response(response.body, { status: response.status, headers: response.headers });
     },
@@ -63,10 +69,11 @@ export async function verifySubethaAdapter(api, sites, pubAuth, readAuth, reader
   console.log('ok actual SubEtha adapter: lost POST reply reconciled by exact stored ciphertext, reader poll verified, same-key replay has one message, conflicting payload refused');
 }
 
-export async function verifyCronlyAdapter(sites, job, auth = 'LocalDev phase2-owner') {
+export async function verifyCronlyAdapter(api, sites, job, auth = 'LocalDev phase2-owner') {
   const options = localProviderOptions(sites, auth), realTransport = options.transport;
-  let lost = false;
+  let lost = false, creates = 0;
   options.transport = async (url, init) => {
+    if (init.method === 'POST' && !url.includes('dry_run=1')) creates += 1;
     const response = await realTransport(url, init);
     if (init.method === 'POST' && !url.includes('dry_run=1') && !lost) {
       assert.equal(response.status, 200, 'Local Cronly schedule must succeed before its reply is deliberately lost');
@@ -82,13 +89,21 @@ export async function verifyCronlyAdapter(sites, job, auth = 'LocalDev phase2-ow
   const operationId = crypto.randomUUID();
   const request = { operationId, at, input, definitionHash: quote.definitionHash, executionLimitMicrodollars: quote.executionQuoteMicrodollars };
   await assert.rejects(adapter.schedule(request, { signal }), /lost schedule reply/);
-  const scheduled = await adapter.schedule(request, { signal });
+  const scheduled = await adapter.reconcile(request, { signal });
   assert.equal(scheduled.outcome, 'scheduled');
+  assert.equal(creates, 1, 'Recovery must not schedule or re-arm a reminder');
+  const oncePath = `/api/jobs/${job}/once`;
+  const before = (await api('cronly', oncePath, { auth })).items.length;
+  assert.deepEqual(await adapter.reconcile({ ...request, operationId: crypto.randomUUID() }, { signal }), { outcome: 'unknown' });
+  assert.equal((await api('cronly', oncePath, { auth })).items.length, before, 'Unknown dry-run reconciliation must not create a reminder');
+  await assert.rejects(adapter.reconcile({ ...request, input: { case: 'conflicting-input' } }, { signal }), /409/);
+  assert.equal((await adapter.schedule(request, { signal })).onceId, scheduled.onceId, 'Explicit same-key replay retains the original identity');
+  assert.equal((await api('cronly', oncePath, { auth })).items.length, before);
   const status = await adapter.status(scheduled.onceId, { signal });
   assert.equal(status.outcome, 'found');
   assert.equal(status.onceId, scheduled.onceId);
   const cancelled = await adapter.cancel(scheduled.onceId, { signal });
   assert.equal(cancelled.outcome, 'cancelled');
   assert.equal((await adapter.status(scheduled.onceId, { signal })).state, 'cancelled');
-  console.log('ok actual Cronly adapter: dry-run quote, lost schedule replay, readback status and confirmed cancellation');
+  console.log('ok actual Cronly adapter: dry-run quote, lost schedule dry-run recovery without creation, conflicting input refused, replay, readback status and confirmed cancellation');
 }

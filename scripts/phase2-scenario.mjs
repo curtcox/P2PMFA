@@ -74,6 +74,9 @@ export async function verifyPhase2(sites, dbaDir) {
     return result.once;
   };
 
+  // Quote before the live run starts Cronly's per-job one-minute cooldown.
+  await verifyCronlyAdapter(api, sites, job);
+
   const first = await ask(); assert.equal(first.code, 'gate_pending');
   const requestId = first.gate_request.id;
   await api('dba', `/api/v1/gate-requests/${requestId}/answer`, { method: 'POST', body: { gate, decision: 'allow' }, expected: 403 });
@@ -127,5 +130,4 @@ export async function verifyPhase2(sites, dbaDir) {
   assert.equal((await api('dba', `/api/v1/circles/${gate}`)).n, 2);
   console.log('ok fresh-request veto, durable 24-hour removal announcement, immediate disclosure stop without shortened protection');
   await verifySubethaAdapter(api, sites, pubAuth, readAuth, reader.account_id);
-  await verifyCronlyAdapter(sites, job);
 }

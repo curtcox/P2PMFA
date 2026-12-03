@@ -59,10 +59,16 @@ continue to run independently and need no sibling checkouts.
    topic, with byte-for-byte ciphertext preservation. Its paired key opens the alert; an
    unrelated pair key, reflected direction and repeated event are rejected. Scheduling retries
    reuse one identity; cancelling another reminder produces no second message or run.
-4. Cancelling a reminder and successfully delivering another both leave the DBA action pending.
+4. The disabled app adapters run against these real Workers with invented local consent.
+   SubEtha recovers a lost publish reply by exact ciphertext readback and polls as a separate
+   reader. Cronly recovers a lost schedule reply with a keyed dry run and independent GET,
+   rejects changed input, leaves an unknown intent uncreated, preserves one identity on
+   explicit replay, and confirms cancellation by readback. The Cronly adapter scenario runs
+   before the reminder executes to respect the service's per-job one-minute cooldown.
+5. Cancelling a reminder and successfully delivering another both leave the DBA action pending.
    Only the authoritative DBA decision becomes eligible at the stored server deadline. A fresh
    request can be vetoed; the earlier quorum and reminder cannot authorize it.
-5. Removing a helper requires a durable announcement in both consenting accounts' DBA inboxes
+6. Removing a helper requires a durable announcement in both consenting accounts' DBA inboxes
    and a deadline at least 24 hours later. The old roster stays in force. Stopping disclosure
    is immediate without shortening that deadline or removing approval authority. Cancelling
    the weakening preserves the stronger policy.
