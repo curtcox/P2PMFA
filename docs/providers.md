@@ -73,3 +73,15 @@ exact request and credential identity for recovery; metadata reads alone cannot 
 because absence never proves an earlier attempt did not run. `cancel` sends `DELETE` and
 requires an independent readback showing `state === 'cancelled'` before reporting success.
 Scheduling or cancelling a Cronly reminder never starts, extends or cancels a DBA wait.
+
+## Private subscription checks
+
+`providers/subetha-setup.js` reads the authenticated owner identity and authoritative topic
+metadata. A dedicated namespaced sender topic must be private, have exactly the selected
+reader account id, no additional publishers or email senders, only the poll transport,
+600-second retention and a per-message price cap of at most 10,000 microdollars. It never
+changes a topic policy. Receiver credentials need only subscribe permission; they cannot
+inspect another account's private topic policy. The online setup must therefore also verify
+an encrypted practice receipt and compare the topic and receipt with the paired person.
+Local channels can pin this provider binding; their direction must match the saved pair role.
+This infrastructure alone does not enable online consent.

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createSharingControls } from '../app/js/sharing.js';
 import { DISCLOSURES } from '../app/js/disclosures.js';
 import { createSubethaAdapter } from '../app/js/providers/subetha.js';
+import { createSubethaSetup } from '../app/js/providers/subetha-setup.js';
 import { createCronlyAdapter } from '../app/js/providers/cronly.js';
 import { prepareEncryptedReminder } from './phase2-alert.mjs';
 
@@ -36,9 +37,10 @@ export function localProviderOptions(sites, authorization) {
 export async function verifySubethaAdapter(api, sites, pubAuth, readAuth, readerAccount) {
   const topic = '@phase2owner/adapter_alert';
   await api('subetha', `/v1/topics/${encodeURIComponent(topic)}`, { method: 'PUT', auth: pubAuth,
-    body: { policy: { public_read: false, allowed_readers: [readerAccount], deny_transports: ['sms', 'voice', 'email'] } }, expected: 201 });
+    body: { policy: { public_read: false, allowed_readers: [readerAccount], allow_transports: ['poll'], retention_s: 600, max_cost_per_message_micros: 10000 } }, expected: 201 });
   const reminder = await prepareEncryptedReminder(), row = reminder.outgoing;
   const options = localProviderOptions(sites, pubAuth), realTransport = options.transport;
+  await createSubethaSetup({ topic, actorHandle: 'phase2owner', purpose: 'send', readerAccountId: readerAccount }, options).check({ signal: new AbortController().signal });
   let lost = false;
   options.transport = async (url, init) => {
     const response = await realTransport(url, init);
