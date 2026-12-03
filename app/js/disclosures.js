@@ -50,7 +50,7 @@ export const DISCLOSURES = [
   },
   {
     "feature": "id-app",
-    "title": "ID app: local checks, device unlock, limits checkup, response notes and encrypted files",
+    "title": "ID app: local checks, paper sheets and sharing controls",
     "panel": {
       "label": "Pairing, code checks and paper sheets",
       "route": "#/",
@@ -63,10 +63,10 @@ export const DISCLOSURES = [
     "shown_on": "app/index.html",
     "sends": [
       {
-        "what": "Nothing. Pair secrets, names, check history, grids, limits choices, response notes and the optional device-unlock credential ID and public key stay in this browser's storage. The sharing stop setting and a bounded history of sharing requests also stay here; no online feature is available in this build. Exports and printouts are made only when requested and are outside the app's protection. Encrypted notes use a separate secret key file; anyone with both files can open them. Selected encrypted files are opened locally; opened text and selected files are cleared when you close or leave that screen. Browser downloads, backups and shared copies remain outside the app. Official guidance links open another website only when chosen. The app receives no biometric data. A device or passkey provider may manage or sync the unlock credential under its own settings.",
-        "to": "nobody from this app",
-        "kept": "until you delete the pair or notes or clear this site's data; sharing history keeps at most 100 requests and can be cleared separately; device unlock can be turned off in About; exported files remain until you delete them separately",
-        "stop": "no online sharing is available; the disclosure panel has a stop control for future app sharing; notes, file exports and device unlock are optional"
+        "what": "Nothing. Pair names, secret keys, check history and paper grids stay in this browser. Pairing messages and codes are shown for you to exchange with the other person. The app does not send them. Paper sheets leave its protection when you print or share them. The sharing stop setting and the latest 100 sharing-request records stay here too. No online feature is available in this build.",
+        "to": "Nobody from this app. You choose whom to show a pairing message, code or paper sheet.",
+        "kept": "Until you delete the pair or sheet, clear this site's data or delete everything in About. Sharing history keeps at most 100 requests and can be cleared separately. Printed and shared copies remain outside this app.",
+        "stop": "You can delete a pair or paper sheet. Clear sharing history here or delete app data in About. Stop all app sharing leaves local checks working."
       }
     ],
     "network": [
