@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .wrangler/
+.phase2-services/
 .dev.vars
 .env*
 coverage/

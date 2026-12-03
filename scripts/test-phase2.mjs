@@ -1,0 +1,27 @@
+/** Explicit opt-in local integration command, separate from offline app tests. */
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { startPhase2Stack } from './phase2-local.mjs';
+import { verifyPhase2 } from './phase2-scenario.mjs';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const args = process.argv.slice(2);
+if (args.includes('--help')) {
+  console.log('Usage: npm run test:phase2 -- [--port-base N]\nSibling checkouts: DBA_DIR, HASHBIN_DIR, CRONLY_DIR, SUBETHA_DIR (default: sibling directories).\nInstall their dependencies first; see docs/phase2-integration.md. No production services or accounts.');
+} else {
+  const base = args.length ? Number(args[1]) : 18870;
+  if (args.length && (args.length !== 2 || args[0] !== '--port-base') || !Number.isInteger(base) || base < 1024 || base > 65528) throw new Error('Use --help; port base must be 1024–65528');
+  const repos = Object.fromEntries(Object.entries({ dba: 'device-based-auth', hashbin: 'hashbin.org', cronly: 'cronly', subetha: 'subetha' }).map(([name, directory]) => [name, resolve(process.env[`${name.toUpperCase()}_DIR`] || resolve(root, '..', directory))]));
+  const pins = JSON.parse(await readFile(new URL('./phase2-revisions.json', import.meta.url), 'utf8'));
+  for (const [name, repo] of Object.entries(repos)) {
+    const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim();
+    if (revision !== pins[name].commit) throw new Error(`${name} must use pinned revision ${pins[name].commit}; select its checkout with ${name.toUpperCase()}_DIR.`);
+    if (execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: repo, encoding: 'utf8' }).trim()) throw new Error(`${name} has tracked changes; use a clean checkout for acceptance evidence.`);
+    console.log(`${name}: ${revision}`);
+  }
+  const stack = await startPhase2Stack({ repos, base });
+  try { await verifyPhase2(stack.sites, repos.dba); }
+  finally { await stack.close(); }
+}

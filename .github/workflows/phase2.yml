@@ -1,0 +1,69 @@
+name: Phase 2 local integration
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  services:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # P2PMFA uses SHA-256 Git objects; actions/checkout cannot fetch its commit id.
+      - name: Checkout P2PMFA
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth=1 origin "${GITHUB_REF}"
+          git checkout -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read tested service revisions
+        id: revisions
+        run: node --input-type=module -e 'import{readFileSync,appendFileSync}from"node:fs";appendFileSync(process.env.GITHUB_OUTPUT,`json=${JSON.stringify(JSON.parse(readFileSync("scripts/phase2-revisions.json","utf8")))}\n`)'
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ fromJSON(steps.revisions.outputs.json).dba.repository }}
+          ref: ${{ fromJSON(steps.revisions.outputs.json).dba.commit }}
+          path: .phase2-services/dba
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ fromJSON(steps.revisions.outputs.json).hashbin.repository }}
+          ref: ${{ fromJSON(steps.revisions.outputs.json).hashbin.commit }}
+          path: .phase2-services/hashbin
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ fromJSON(steps.revisions.outputs.json).cronly.repository }}
+          ref: ${{ fromJSON(steps.revisions.outputs.json).cronly.commit }}
+          path: .phase2-services/cronly
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ fromJSON(steps.revisions.outputs.json).subetha.repository }}
+          ref: ${{ fromJSON(steps.revisions.outputs.json).subetha.commit }}
+          path: .phase2-services/subetha
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - run: npm ci
+        working-directory: .phase2-services/dba
+      - run: npm ci
+        working-directory: .phase2-services/hashbin
+      - run: npm ci
+        working-directory: .phase2-services/cronly
+      - run: pnpm install --frozen-lockfile
+        working-directory: .phase2-services/subetha
+      - run: pnpm build
+        working-directory: .phase2-services/subetha
+      - name: Check the actual service APIs, alarms and queue
+        env:
+          DBA_DIR: ${{ github.workspace }}/.phase2-services/dba
+          HASHBIN_DIR: ${{ github.workspace }}/.phase2-services/hashbin
+          CRONLY_DIR: ${{ github.workspace }}/.phase2-services/cronly
+          SUBETHA_DIR: ${{ github.workspace }}/.phase2-services/subetha
+        run: npm run test:phase2
