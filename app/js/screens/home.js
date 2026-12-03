@@ -1,6 +1,7 @@
 import { cleanName } from '../messages.js';
 import { allHistory, getSetting, listGrids, listPairs, setSetting } from '../store.js';
 import { button, go, h, link, mount, note, trustBadge } from '../ui.js';
+import { listSavedAlerts } from '../saved-alerts.js';
 
 export async function setupScreen() {
   const current = (await getSetting('myName')) || '';
@@ -26,7 +27,10 @@ const lastCheck = (history, pairId) => history.filter((x) => x.pairId === pairId
 const DAY = 24 * 3600 * 1000;
 
 export async function homeScreen() {
+  const requestedHash = location.hash;
   const [pairs, grids, history, myName] = await Promise.all([listPairs(), listGrids(), allHistory(), getSetting('myName')]);
+  const unread = (await listSavedAlerts().catch(() => [])).filter(row => !row.read).length;
+  if (location.hash !== requestedHash) return;
   const items = pairs.map((p) => {
     const last = lastCheck(history, p.id);
     const stale = !last || Date.now() - last.at > 30 * DAY;
@@ -37,6 +41,7 @@ export async function homeScreen() {
   });
   mount('',
     h('h1', {}, `Hello, ${myName}`),
+    link(unread ? `Saved alerts: ${unread} unread` : 'Read saved alerts on this device', '#/inbox', unread ? 'primary' : '', 'inbox-go'),
     pairs.length
       ? [h('h2', {}, 'Your people'), h('p', { class: 'note' }, 'Tap a name to check them, or to show your words.'), h('ul', { class: 'pairs', testid: 'pairs' }, ...items)]
       : h('p', {}, 'You have not paired with anyone yet. Pair with each person you want to be able to check, ideally in person.'),

@@ -21,8 +21,11 @@ import { presenceSetupScreen } from './screens/presence.js';
 import { slowDownScreen } from './screens/slowdown.js';
 import { remindersScreen } from './screens/reminders.js';
 import { callbackScreen } from './screens/callback.js';
+import { inboxScreen } from './screens/inbox.js';
 
 const routes = [
+  [/^#\/inbox$/, () => inboxScreen()],
+  [/^#\/p\/([0-9a-f]{32})\/inbox$/, m => inboxScreen(m[1])],
   [/^#\/p\/([0-9a-f]{32})\/callback$/, m => callbackScreen(m[1])],
   [/^#\/reminders$/, () => remindersScreen()],
   [/^#\/practice-publish$/, () => practiceScreen()],

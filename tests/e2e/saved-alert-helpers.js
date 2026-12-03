@@ -5,6 +5,7 @@ export const pairId = '03'.repeat(16);
 export async function savedAlertFixture(page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/'); await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect(page.getByTestId('my-name')).toBeVisible();
   return page.evaluate(async pairId => {
     const s = await import('/js/store.js'), a = await import('/js/alert-storage.js'), i = await import('/js/alert-inbox.js');
     const c = await import('/js/core/circle-alert.js'), p = await import('/js/core/protocol.js');

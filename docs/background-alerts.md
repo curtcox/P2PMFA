@@ -93,6 +93,8 @@ not become positive notifications. Full storage and a backwards clock fail close
 Only after that commit does it ask the browser to show **Open P2PMFA**. The body says only to
 open the app to check a new alert. Names, message text, codes and topic names never enter the
 notification preview. The existing app unlock applies when the person opens the app. The
+notification click now opens that person's [saved inbox](saved-inbox.md), with an explicit
+Open action before decrypting a message and no automatic account connection. The
 screen lock is not encryption of pair keys: choosing background alerts explicitly permits
 local cryptography while the screen/page is closed. A notification is not an approval, an A4
 identity result, or proof anyone saw it. A notification display failure still leaves the

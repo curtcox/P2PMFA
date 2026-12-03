@@ -3,7 +3,7 @@ import { handleAlertPush, stopWorkerPush } from './js/push-inbox.js';
  * Offline cache for the app's own files. Same-origin only; no data is sent anywhere
  * (disclosures/id-app.json). Bump VERSION whenever a file in FILES changes.
  */
-const VERSION = 'p2pmfa-app-0.1.0-38';
+const VERSION = 'p2pmfa-app-0.1.0-39';
 const FILES = [
   './',
   'index.html',
@@ -72,6 +72,7 @@ const FILES = [
   'js/screens/response.js',
   'js/screens/slowdown.js',
   'js/screens/callback.js',
+  'js/screens/inbox.js',
   'js/screens/unlock.js',
   'vendor/jsQR.js',
   'vendor/qrcode.mjs',
@@ -103,5 +104,5 @@ self.addEventListener('notificationclick', event => {
   event.notification.close();
   const pairId = event.notification.data?.pairId;
   if (typeof pairId !== 'string' || !/^[0-9a-f]{32}$/.test(pairId)) return;
-  event.waitUntil(self.clients.openWindow(new URL(`/#/p/${pairId}/alerts`, self.location.origin).href));
+  event.waitUntil(self.clients.openWindow(new URL(`/#/p/${pairId}/inbox`, self.location.origin).href));
 });
