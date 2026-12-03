@@ -9,6 +9,8 @@
   },
   "scripts": {
     "serve": "node scripts/serve.mjs",
+    "release:build": "python3 scripts/build-release.py",
+    "release:verify": "python3 scripts/build-release.py --verify",
     "lint": "eslint app/js site/js scripts tests workers --ext .js,.mjs --no-error-on-unmatched-pattern",
     "check:file-sizes": "node scripts/check-file-sizes.mjs",
     "check:disclosures": "node scripts/check-disclosures.mjs",
