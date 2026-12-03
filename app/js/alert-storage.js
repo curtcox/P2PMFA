@@ -9,7 +9,7 @@ export const ALERT_REPLAY_LIMIT = 1000;
 export const ALERT_CHANNEL_LIMIT = 32;
 export const ALERT_OUTBOX_LIMIT = 100;
 export const alertNow = () => Math.floor(Date.now() / 1000);
-const STORES = ['alertChannels', 'alertInbox', 'alertReplay', 'alertOutbox', 'alertMeta'];
+const STORES = ['pairs', 'alertChannels', 'alertInbox', 'alertReplay', 'alertOutbox', 'alertMeta'];
 
 /** Synchronous transforms only: crypto and transports must finish outside the transaction. */
 export async function alertTransaction(work, now = alertNow) {
@@ -56,6 +56,8 @@ export async function alertTransaction(work, now = alertNow) {
 export function requireChannel(state, handle, { localRead = false } = {}) {
   const row = state.tables.alertChannels.get(handle?.id);
   if (!row || row.generation !== handle.generation) throw new Error('This alert channel is closed. Set it up again.');
+  const pair = state.tables.pairs.get(row.pairId);
+  if (!pair || (pair.epoch ?? 0) !== row.epoch) throw new Error('This pair changed. Set this alert channel up again.');
   if (row.revoked && !localRead) throw new Error('Sharing settings changed. Set this alert channel up again.');
   return row;
 }
@@ -70,6 +72,8 @@ export function createAlertChannel({ pairId, epoch, direction }, { now = alertNo
   if (!consent.saved) throw new Error('Sharing settings could not be read');
   const handle = { id: crypto.randomUUID(), generation: crypto.randomUUID() };
   return alertTransaction(state => {
+    const pair = state.tables.pairs.get(binding.pairId);
+    if (!pair || (pair.epoch ?? 0) !== epoch) throw new Error('The saved pair and alert epoch must match');
     if (state.tables.alertChannels.size >= ALERT_CHANNEL_LIMIT) throw new Error('Too many alert channels on this device');
     if (!sharing.state().saved || sharing.state().revision !== consent.revision) throw new Error('Sharing settings changed. Set this alert channel up again.');
     state.put('alertChannels', { ...handle, ...binding, sharingRevision: consent.revision, revoked: false, created: state.time });

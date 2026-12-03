@@ -63,11 +63,44 @@ export const setSetting = (key, value) => run('settings', 'readwrite', (s) => s.
 
 export const listPairs = async () => (await run('pairs', 'readonly', (s) => s.getAll())).sort((a, b) => a.name.localeCompare(b.name));
 export const getPair = (id) => run('pairs', 'readonly', (s) => s.get(id));
-export const putPair = (pair) => run('pairs', 'readwrite', (s) => s.put(pair));
-export async function deletePair(id) {
-  await run('pairs', 'readwrite', (s) => s.delete(id));
-  const items = await historyFor(id);
-  await run('history', 'readwrite', (s) => { for (const item of items) s.delete(item.n); });
+export const putPair = (pair) => changePair(pair.id, pair);
+export const deletePair = (id) => changePair(id, null);
+
+/** Pair deletion/epoch changes retire mailboxes in the same transaction as the key change. */
+async function changePair(id, pair) {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['pairs', 'history', 'alertChannels', 'alertInbox', 'alertOutbox'], 'readwrite', { durability: 'strict' });
+    const pairs = tx.objectStore('pairs');
+    const old = pairs.get(id);
+    old.onsuccess = () => {
+      if (!pair || old.result && ((old.result.epoch ?? 0) !== (pair.epoch ?? 0) || old.result.role !== pair.role)) {
+        const request = tx.objectStore('alertChannels').getAll();
+        request.onsuccess = () => {
+          const channels = new Set(request.result.filter(row => row.pairId === id).map(row => row.id));
+          for (const channel of channels) tx.objectStore('alertChannels').delete(channel);
+          for (const name of ['alertInbox', 'alertOutbox']) {
+            const rows = tx.objectStore(name).getAll();
+            rows.onsuccess = () => {
+              for (const row of rows.result) if (channels.has(row.channel)) {
+                if (name === 'alertInbox') tx.objectStore(name).delete(row.id);
+                else if (['queued', 'unconfirmed'].includes(row.state)) tx.objectStore(name).put({ ...row, cancelled: true, state: row.state === 'queued' ? 'cancelled' : 'unconfirmed' });
+              }
+            };
+          }
+        };
+      }
+      if (pair) pairs.put(pair);
+      else {
+        pairs.delete(id);
+        const cursor = tx.objectStore('history').index('pairId').openCursor(IDBKeyRange.only(id));
+        cursor.onsuccess = () => { if (cursor.result) { cursor.result.delete(); cursor.result.continue(); } };
+      }
+    };
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('The pair change could not be saved'));
+  });
 }
 
 /** Records one check: kind (code|request|grid|refresh), result (verified|failed|declined|unanswered). */

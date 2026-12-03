@@ -15,7 +15,8 @@ The app's storage-persistence request is not a backup or an exactly-once deliver
 `createAlertChannel(context)` makes an immutable local binding to a pair id, epoch, sending
 direction and the current sharing revision. Its random handle and generation are local
 identifiers, not credentials or consent.
-The future setup must choose those values from trusted pairing/subscription state. No keys,
+The binding must match an existing saved pair and its current epoch; future setup must also
+verify the subscription and choose its direction from trusted pairing state. No keys,
 provider credentials, addresses, topic names, names or plaintext alert contents are stored in
 the mailboxes. Times, state, context, a request fingerprint and opaque receipt ids are local
 metadata; this is not encryption of all local metadata. The fingerprint can expose guesses
@@ -26,6 +27,14 @@ Replacing it means closing it and explicitly making a new binding. At most 32 bi
 Closing a channel deletes its visible inbox content and invalidates late writes. A handle
 from before a full device-data wipe cannot recreate a binding. The caller must suppress a UI
 result if it subsequently leaves or loses consent; storage cannot recall a returned object.
+
+Deleting a pair, refreshing its keys or undoing a refresh retires that pair's channels and
+visible inbox content in the same strict transaction as the pair change. Queued work is
+cancelled; attempted work stays unconfirmed. A failed transaction changes neither the pair
+nor its mailboxes. A rename preserves them. Replay markers remain until expiry, so undoing a
+refresh or making another local binding cannot replay an already-received old-epoch alert.
+Channel creation and all mailbox operations serialize with pair changes. A future key
+ratchet must keep using this pair-store path instead of writing keys around it.
 
 Transactions compare bindings to the sharing guard's current revision. Stopping sharing, even
 in another tab, disables old bindings on their next storage access: queued work is cancelled
