@@ -1,0 +1,69 @@
+{
+  "comment": "Public fixtures only. ECDSA deterministic signing is used only for repeatable reference vectors.",
+  "confirmation": [
+    "apple",
+    "sponge",
+    "flag"
+  ],
+  "questionDigest": "dr2Je0EF8leZ49M0AvpOaqB_segV71o1YxIv8CBbb1s",
+  "vectors": [
+    {
+      "secret": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "context": {
+        "pairId": "AAECAwQFBgcICQoLDA0ODw",
+        "epoch": 3,
+        "direction": "a2b"
+      },
+      "publicKey": "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU",
+      "event": [
+        "question",
+        "UFFSU1RVVldYWVpbXF1eXw",
+        1796212800,
+        1796212920,
+        "money",
+        null,
+        null,
+        null,
+        false
+      ],
+      "key": "4a146f55359ec436c878f313df68cac65892a329f0547bc0e6037b58d336c446",
+      "envelope": {
+        "type": "p2pmfa-presence",
+        "version": 1,
+        "salt": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8",
+        "iv": "ZGVmZ2hpamtsbW5v",
+        "ciphertext": "_uq-pJDh4WSpjI13hlXeIX6dUqPVDoVyhJIhSJMHJNElKdHdvPRSz_77smvYBe-MCDx_w7o7ZHNwxlcWuunDy9ercNGG8RAXkUJnDf946sN0vGMnJTxW44yBLcXKz1zTTs-tHXlZe4pthn1Pp44jECEnYv__buGogchF0nSBZa7c5xeBkidYx70UuJESnZiV_JaBG2AbZ0j1m1pxJ1_kOaEMtlQMHTs06xqbjmfnlUqaRkhCJeyZe7DNEUM0kdGstb1-IAPJdyoxOlWOyXw_V7nLfMx4upUNIUOCOL8ofY1OHBo9ON3Gqs3CWP9OT0_ICxNdW5q1x3WJ-EnVZLCzvd9WBJqAxyA7DGQFMLnB3tGiLIV2_ngSEUHEk8cTP540tf2kPzwUELPHAozLhgo_uSveu6OU-SDfWD_cWMx_uYFvqGPbrf_EUVnc4NSabkOTltJT22evBn9NbLyUcloKMwpfhMrveg4Jwp04KZs48UIRNgEVaOIO_Ez0q0ALJRtthMVcqhCWGSsfWVA6C3h5iT4CUtVN68U1nbrVM_Czfm1gNK__a9WHVCDesITDldTLdrKBES9PH2g5HYfGlyc1sM0hfuxy-H_-c5SuKSXAyxJBRdcYJFMm1GROmGkrGCWMfCa80phAJFhsp1BXryspvP4bTZZUip-WqZtV2q1sJftvgrxYHcPM6QLNAWw44fpGBUhP_uGVWOsPu2IRe_6uJ9Ho6PgBlQ5Jr25kPRFIsp3oMW0E5tfA0-4-U4Ej02qlbJEKcFPjjffl2MGvvoHRRg"
+      },
+      "offer": "P2PMFA-A4KEY1.WyIwMDAxMDIwMzA0MDUwNjA3MDgwOTBhMGIwYzBkMGUwZiIsMywiYTJiIiwiQkdzWDBmTGhMRUpILUx6bTVXT2tRUEozQTMyQkxlc3pvUFNoT1VYWW1NS1dULU5DNHY0YWY1dU81LXRLZkEtZUZpdk9NMWRyTVY3T3k3WkFhRGVfVWZVIiwiQlRHM2ZmLUcwdTR5WFN3a1ZrNDdvZTN5Y1BNZ09jMmtlWmxuNGxNV21WUSJd"
+    },
+    {
+      "secret": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "context": {
+        "pairId": "AAECAwQFBgcICQoLDA0ODw",
+        "epoch": 3,
+        "direction": "b2a"
+      },
+      "publicKey": "BHzyexiNA09-ilI4AwS1GsPAiWnid_IbNaYLSPxHZpl4B3dVENuO0EApPZrGn3Qw27p9reY86YIpngS3nSJ4c9E",
+      "event": [
+        "answer",
+        "UVJTVFVWV1hZWltcXV5fYA",
+        1796212801,
+        1796212920,
+        "money",
+        "not-me",
+        "UFFSU1RVVldYWVpbXF1eXw",
+        "dr2Je0EF8leZ49M0AvpOaqB_segV71o1YxIv8CBbb1s",
+        false
+      ],
+      "key": "ac96fc18209e4d686425f0a7305d233ebb341563b2c05cf7ba961050b1f3e5d9",
+      "envelope": {
+        "type": "p2pmfa-presence",
+        "version": 1,
+        "salt": "ISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0-P0A",
+        "iv": "ZWZnaGlqa2xtbm9w",
+        "ciphertext": "vrrsS9ElywFtzjdPPe0-tfJaXUg6NQpP9BFEDLciZUnYfllANyxMi4Q0H6GWajAIFua2NPcSrOfpu13ap4h5giiQOtTa78aJmfKyW2iQ3zzcQ-GZwE-nE7FUnzJec5O2VeoF8CWN-rsmd1hcOwIRMj5uWK9yRtf_fLg8A_eBXXIi7nhnBohLKcEBKlM_A-_HVyNSHRbClG-wELPjAT4Bk640HpCfUs2c0wDFv9Sp0VsDR733PnlPfDKv-wxRxNogqnMl2HOfQYrtckrgSnMpvgiGGpaGMHNfBjsljw2FJjSrDPAYbPGg9jFe1PPEJuMETvh3_OZ4yGh3HjDEUqkicetFXbkVEXi-hpYQ7o8pMYhWQ6NeAM9TLRzJwKWd5dR2Y_ibhf06EjIMugHPBUlQ9u_rBhLFUXUkjxP9mIeE0kS_b38uD44qyM7Xg4KVIukRHklvO6EPkahv0kt8PJrou94U_RJYODZMCyfdakrIKcYKG7zPivakKrr4Rjt6bfrYKgxvleDSf1Hb9e8HXdPOKUEBU_RGkcJdg44NgbD1kvfLC7T6UG5w1tx2qpK9hI6B1LOdGSbaGV50TmzzaGFO3oDUeEn_wmqA2BFe5TdfnnVhteRXsjKyL2LcRyMgElEm4XXBLLOdGhiu8BlE9WNDepHOquwpUh9oLQd-3E2EOAcRb7vXLmj_jX_bv4BsaRT6B6qJMY_UpFHSZ94UhyP140oHfkTDt_ymkUfluuvxuUKCq9cuBvfEMUafW_bUO36DBPQYVtblRlftXaVYdP0Avg"
+      },
+      "offer": "P2PMFA-A4KEY1.WyIwMDAxMDIwMzA0MDUwNjA3MDgwOTBhMGIwYzBkMGUwZiIsMywiYjJhIiwiQkh6eWV4aU5BMDktaWxJNEF3UzFHc1BBaVduaWRfSWJOYVlMU1B4SFpwbDRCM2RWRU51TzBFQXBQWnJHbjNRdzI3cDlyZVk4NllJcG5nUzNuU0o0YzlFIiwiamoyRG94WFFvd3hSTWd0bWhwSzJGVEJvc1hwYTRNSk12REZ5WWhKa3lHUSJd"
+    }
+  ]
+}
