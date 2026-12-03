@@ -74,6 +74,11 @@ price and time. Missing records remain unconfirmed. A replacement/expired DBA cr
 no longer have the same idempotency namespace: leave an unknown result unconfirmed and inspect
 the job's one-shots in Cronly; do not re-arm it. A known receipt can be checked/cancelled using
 fresh permission for the same account and job even after the original pair was removed.
+The ledger separately retains the last verified service state and run id through reloads,
+failed requests and unknown results. Once dispatch starts, a later receipt cannot substitute
+the run, return to scheduled/cancelled or change a terminal outcome. Older saved ledgers
+retain their known progress on their next check without a database migration. Contradictory
+receipts leave the current check unconfirmed and do not erase the prior verified progress.
 
 **Stop all app sharing** aborts app requests and prevents old prepared work from being sent.
 It cannot cancel an already accepted service reminder. No stop makes a silent cancellation
@@ -88,7 +93,8 @@ starts, shortens, extends or cancels a DBA wait.
 Unit checks cover dedicated definitions, scope, both quotes, charge bounds and receipt
 substitution. Chromium covers consent, encrypted content, schedule/readback, lost replies
 across reload, cancellation review, changed jobs/accounts/pairs, concurrent claims, failed
-writes, late-result fencing, cross-tab stops and clock rollback. The four pinned local
+writes, late-result fencing, cross-tab stops and clock rollback. It also checks persistent
+dispatch/run identity across inconclusive results and reloads. The four pinned local
 Workers additionally verify the actual normalized definitions/fingerprint, scoped DBA
 permissions, encrypted JSON template, keyed recovery, real alarm/queue and paired inbox
 receipt. There is no production account or real-device acceptance in these tests.

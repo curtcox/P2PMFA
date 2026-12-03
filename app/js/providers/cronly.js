@@ -10,6 +10,19 @@ const ISO_UTC = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{3}))?Z
 const STATES = ['scheduled', 'dispatching', 'dispatched', 'cancelled', 'refused', 'needs_attention'];
 const MAX_CAP = 10_000_000;
 
+/** The pinned service assigns one run at dispatch; its terminal states never re-arm. */
+export function verifyReminderProgress(previous, next) {
+  const started = ['dispatching', 'dispatched', 'refused', 'needs_attention'].includes(next.state);
+  if (!STATES.includes(next.state) || (started
+    ? typeof next.runId !== 'string' || !/^[A-Za-z0-9._:-]{1,512}$/.test(next.runId)
+    : next.runId !== null) ||
+      previous.runId != null && next.runId !== previous.runId ||
+      previous.state === 'dispatching' && ['scheduled', 'cancelled'].includes(next.state) ||
+      ['dispatched', 'cancelled', 'refused', 'needs_attention'].includes(previous.state) && next.state !== previous.state) {
+    throw new Error('Cronly receipt does not match the saved reminder progress');
+  }
+}
+
 export function cronlyBinding({ job, maxLimitMicrodollars = 1_000_000, maxOperationMicrodollars } = {}) {
   if (typeof job !== 'string' || !JOB.test(job) ||
       !Number.isSafeInteger(maxLimitMicrodollars) || maxLimitMicrodollars < 0 || maxLimitMicrodollars > MAX_CAP ||
@@ -46,7 +59,7 @@ function cleanInput(input) {
 }
 
 function validId(id) {
-  if (typeof id !== 'string' || !TOKEN.test(id) || id.includes('..')) throw new Error('Invalid Cronly reminder id');
+  if (typeof id !== 'string' || !TOKEN.test(id) || id === '.' || id.includes('..')) throw new Error('Invalid Cronly reminder id');
   return id;
 }
 
@@ -79,9 +92,7 @@ export function verifyOnce(value, binding, expected = {}) {
     throw new Error('Cronly receipt does not match this reminder');
   }
   if (!STATES.includes(once.state)) throw new Error('Invalid Cronly reminder state');
-  if (once.run_id !== undefined && once.run_id !== null && (typeof once.run_id !== 'string' || !TOKEN.test(once.run_id))) {
-    throw new Error('Invalid Cronly reminder reply');
-  }
+  verifyReminderProgress(expected, { state: once.state, runId: once.run_id ?? null });
   return Object.freeze({
     onceId: once.id,
     state: once.state,
@@ -116,7 +127,7 @@ export function createCronlyAdapter(config, options) {
       const { operationId, body, expected } = scheduleRequest(input, binding);
       const created = verifyOnce(verifyCost(await request(oncePath, { method: 'POST', body, idempotencyKey: operationId, signal }), binding), binding, expected);
       // Read back independently; a matching POST echo alone is not our persisted receipt.
-      const stored = verifyOnce(await request(`${oncePath}/${created.onceId}`, { signal }), binding, { ...expected, onceId: created.onceId });
+      const stored = verifyOnce(await request(`${oncePath}/${created.onceId}`, { signal }), binding, { ...expected, onceId: created.onceId, state: created.state, runId: created.runId });
       return Object.freeze({ outcome: stored.state, ...stored });
     },
     async reconcile(input, { signal }) {
@@ -131,7 +142,7 @@ export function createCronlyAdapter(config, options) {
       const found = verifyOnce(value, binding, expected);
       const valueStored = await request(`${oncePath}/${found.onceId}`, { signal, allowNotFound: true });
       if (valueStored === null) return Object.freeze({ outcome: 'unknown' });
-      const stored = verifyOnce(valueStored, binding, { ...expected, onceId: found.onceId });
+      const stored = verifyOnce(valueStored, binding, { ...expected, onceId: found.onceId, state: found.state, runId: found.runId });
       return Object.freeze({ outcome: stored.state, ...stored });
     },
     async status(onceId, { signal, expected = {} }) {

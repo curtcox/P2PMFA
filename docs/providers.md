@@ -84,6 +84,10 @@ independent readback must preserve that reminder's definition hash, execution ti
 limit, and show `state === 'cancelled'` before reporting success. An unverifiable existing
 record prevents a cancellation request.
 Status and cancellation capture the original receipt expectations before their first await.
+After dispatch starts, receipts must carry a bounded run identity. Independent readback and
+later status checks preserve that identity, reject a return to scheduled/cancelled after
+dispatching, and preserve terminal states. A run id proves only Cronly's dispatch claim;
+it is not a SubEtha storage receipt or proof that a person received anything.
 Scheduling or cancelling a Cronly reminder never starts, extends or cancels a DBA wait.
 
 `providers/cronly-setup.js` adds a read-only review boundary for a dedicated job/action with

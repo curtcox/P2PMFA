@@ -65,7 +65,7 @@ describe('Cronly lost-reply reconciliation', () => {
 
   it('preserves terminal outcomes and refuses reconciliation after sharing stops', async () => {
     for (const state of ['dispatched', 'cancelled', 'refused', 'needs_attention']) {
-      const f = providerFixture(() => Response.json({ once: { ...once, state } }));
+      const f = providerFixture(() => Response.json({ once: { ...once, state, run_id: state === 'cancelled' ? null : 'account:reminder:once:an_opaque_service_receipt' } }));
       expect(await createCronlyAdapter(binding, f).reconcile(input, { signal: signal() })).toMatchObject({ outcome: state, state });
     }
     const f = providerFixture(reply);

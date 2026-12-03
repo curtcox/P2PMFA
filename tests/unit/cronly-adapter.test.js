@@ -67,7 +67,10 @@ describe('Cronly provider adapter', () => {
     await expect(adapter.quote({ at, input: { pad: 'x'.repeat(600) } }, { signal: signal() })).rejects.toThrow('input');
     await expect(adapter.schedule({ operationId: 'not-a-uuid', at, definitionHash: quoteReply.definition_hash, executionLimitMicrodollars: 100 }, { signal: signal() })).rejects.toThrow();
     await expect(adapter.schedule({ operationId, at, definitionHash: quoteReply.definition_hash, executionLimitMicrodollars: 50001 }, { signal: signal() })).rejects.toThrow();
-    await expect(adapter.status('../other', { signal: signal() })).rejects.toThrow('reminder id');
+    for (const id of ['../other', '.', '..']) {
+      await expect(adapter.status(id, { signal: signal() })).rejects.toThrow('reminder id');
+      await expect(adapter.cancel(id, { signal: signal() })).rejects.toThrow('reminder id');
+    }
     expect(f.transport).not.toHaveBeenCalled();
   });
 
@@ -84,7 +87,7 @@ describe('Cronly provider adapter', () => {
     await expect(createCronlyAdapter(binding, changedLimit).schedule({ operationId, at,
       definitionHash: quoteReply.definition_hash, executionLimitMicrodollars: 1500 }, { signal: signal() })).rejects.toThrow('does not match');
     for (const state of ['scheduled', 'dispatching', 'dispatched', 'cancelled', 'refused', 'needs_attention']) {
-      const f = providerFixture(cronlyTransport({ ...scheduledOnce, state }));
+      const f = providerFixture(cronlyTransport({ ...scheduledOnce, state, run_id: ['scheduled', 'cancelled'].includes(state) ? null : 'account:phase2-reminder:once:once_01JTEST' }));
       const result = await createCronlyAdapter(binding, f).schedule({ operationId, at,
         definitionHash: quoteReply.definition_hash, executionLimitMicrodollars: 1500 }, { signal: signal() });
       expect(result).toMatchObject({ outcome: state, state, at });

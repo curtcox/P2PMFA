@@ -56,7 +56,8 @@ export async function quoteReminder(handle, at, { signal }) {
   const quote = await ctx.s.setup.quote(row, { ...ctx, definitionHash: reviewed.definitionHash });
   return saveReminderQuote(row.id, quote, ctx);
 }
-const expectation = row => ({ definitionHash: row.definitionHash, atMs: Date.parse(row.at), executionLimitMicrodollars: row.executionLimitMicrodollars });
+const expectation = row => ({ definitionHash: row.definitionHash, atMs: Date.parse(row.at), executionLimitMicrodollars: row.executionLimitMicrodollars,
+  state: row.receiptState, runId: row.runId });
 export async function scheduleReminder(id, { signal }) {
   const ctx = await current(signal);
   await ctx.s.setup.check(ctx);

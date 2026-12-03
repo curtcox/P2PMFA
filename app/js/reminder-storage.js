@@ -4,6 +4,7 @@ import { sharing } from './sharing.js';
 import { sealCircleAlert } from './core/circle-alert.js';
 import { channelContext } from './alert-storage.js';
 import { publicationFor } from './providers/subetha.js';
+import { verifyReminderProgress } from './providers/cronly.js';
 
 const KEY = 'cronly-reminders-v1', LIMIT = 50;
 const terminal = ['cancelled', 'refused', 'dispatched'];
@@ -94,6 +95,9 @@ export function claimReminder(id, action, account, job, { revision, signal }) {
       if (row.state !== 'prepared' || !row.quote || row.revision !== revision || state.now - row.quoted > 300000 || Date.parse(row.at) <= state.now) throw new Error('This reminder cannot be sent again. Check its saved status or prepare a fresh reminder.');
       route(state, row.handle);
     } else if (!row.quote || action === 'cancel' && !row.onceId) throw new Error('Find the saved service receipt before cancelling.');
+    // Older ledgers saved a verified state directly. Preserve it before marking the
+    // next request uncertain, and retain it through reloads, failed and missing reads.
+    if (!row.receiptState && row.onceId && ['scheduled', 'dispatching', ...terminal, 'needs_attention'].includes(row.state)) row.receiptState = row.state;
     row.fence = crypto.randomUUID();
     row.state = action === 'cancel' ? 'cancelling' : 'unconfirmed';
     return { ...row };
@@ -106,8 +110,12 @@ export function finishReminder(id, fence, result, { revision, signal }) {
     if (row.fence !== fence) throw new Error('A newer reminder check replaced this result. Check its status again.');
     const status = result.outcome === 'found' ? result.state : result.outcome;
     if (status !== 'unknown' && !['scheduled', 'dispatching', ...terminal, 'needs_attention'].includes(status)) throw new Error('Invalid reminder receipt.');
-    Object.assign(row, { state: status === 'unknown' ? 'unconfirmed' : status, onceId: result.onceId || row.onceId,
-      runId: result.runId ?? row.runId ?? null, checked: state.now });
+    if (status !== 'unknown') {
+      if (typeof result.onceId !== 'string' || !result.onceId || row.onceId && result.onceId !== row.onceId) throw new Error('Cronly receipt does not match this saved reminder.');
+      verifyReminderProgress({ state: row.receiptState, runId: row.runId }, { state: status, runId: result.runId ?? null });
+      Object.assign(row, { receiptState: status, onceId: result.onceId, runId: result.runId ?? null });
+    }
+    Object.assign(row, { state: status === 'unknown' ? 'unconfirmed' : status, checked: state.now });
     return row;
   });
 }

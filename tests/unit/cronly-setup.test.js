@@ -60,6 +60,7 @@ describe('Cronly reminder setup', () => {
     await expect(adapter.quote({ at, input: { other: 'x'.repeat(1000) } }, { signal: signal() })).rejects.toThrow('input');
     await expect(adapter.status(once.id, { signal: signal(), expected: { definitionHash: 'sha256:changed' } })).rejects.toThrow('does not match');
     once.state = 'dispatched';
+    once.run_id = 'account:p2pmfa-reminder:once:opaque_service_receipt';
     await expect(adapter.cancel(once.id, { signal: signal() })).rejects.toThrow('dispatch may have started');
     expect(f.transport.mock.calls.at(-1)[1].method).toBe('GET');
   });

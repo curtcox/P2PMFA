@@ -128,3 +128,39 @@ test('atomic reminder claims, failed writes, stale results and clock rollback ne
   expect(result.count).toBe(1); expect(result.stale).toContain('newer reminder check');
   expect(result.clock).toContain('clock moved back'); expect(result.row.state).toBe('unconfirmed'); expect(service.posts).toBe(0);
 });
+
+test('saved dispatch progress survives reload, unknown checks and conflicting service receipts', async ({ page, context }) => {
+  const service = reminderService();
+  await setupReminders(page, context, service); await connectReminders(page); await quoteReminder(page);
+  await page.getByTestId('reminder-schedule').click();
+  await expect(page.getByTestId('reminder-ledger')).toContainText('Scheduled by Cronly');
+  const row = [...service.rows.values()][0];
+  row.state = 'dispatching'; row.run_id = 'account:p2pmfa-reminder:once:saved_service_receipt';
+  await page.getByRole('button', { name: 'Check this saved reminder', exact: true }).click();
+  await expect(page.getByTestId('reminder-ledger')).toContainText('Cronly has started dispatch');
+  row.state = 'dispatched';
+  await page.getByRole('button', { name: 'Check this saved reminder', exact: true }).click();
+  await expect(page.getByTestId('reminder-ledger')).toContainText('handed the run to its queue');
+  // An inconclusive check must not erase the last authenticated service progress.
+  await page.evaluate(async () => {
+    const m = await import('/js/reminder-storage.js'), { sharing } = await import('/js/sharing.js');
+    // A ledger saved before receiptState existed must keep its verified progress too.
+    await m.reminderTransaction(state => { delete state.rows[0].receiptState; });
+    const row = (await m.listReminders())[0], opts = { revision: sharing.state().revision, signal: new AbortController().signal };
+    const claimed = await m.claimReminder(row.id, 'check', row.account, row.job, opts);
+    await m.finishReminder(row.id, claimed.fence, { outcome: 'unknown', onceId: 'unverified-id', runId: 'unverified-run' }, opts);
+  });
+  await page.reload(); await connectReminders(page);
+  row.state = 'scheduled'; delete row.run_id;
+  await page.getByRole('button', { name: 'Check this saved reminder', exact: true }).click();
+  await expect(page.getByTestId('reminder-status')).toContainText('does not match the saved reminder progress');
+  row.state = 'dispatched'; row.run_id = 'substituted-run';
+  await page.getByRole('button', { name: 'Check this saved reminder', exact: true }).click();
+  await expect(page.getByTestId('reminder-status')).toContainText('does not match the saved reminder progress');
+  expect(await page.evaluate(async () => (await (await import('/js/reminder-storage.js')).listReminders())[0]))
+    .toMatchObject({ state: 'unconfirmed', receiptState: 'dispatched', runId: 'account:p2pmfa-reminder:once:saved_service_receipt' });
+  row.run_id = 'account:p2pmfa-reminder:once:saved_service_receipt';
+  await page.getByRole('button', { name: 'Check this saved reminder', exact: true }).click();
+  await expect(page.getByTestId('reminder-ledger')).toContainText('handed the run to its queue');
+  expect(service.posts).toBe(1); expect(service.deletes).toBe(0);
+});
