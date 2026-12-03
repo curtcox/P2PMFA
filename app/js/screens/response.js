@@ -51,7 +51,7 @@ export async function responseScreen() {
       if (!text) return input.focus();
       return save({ ...record, entries: [...record.entries, { at: Date.now(), text }] });
     }, 'primary', 'response-save')] : note('These notes are full. Save a copy before starting a new set.'),
-    error, h('div', { class: 'no-print' }, download,
+    error, h('div', { class: 'no-print' }, link('Save an encrypted copy of my notes', '#/evidence/export', '', 'response-encrypted'), download,
       button('Print my notes', () => window.print(), '', 'response-print'),
       note('A saved file or printout is outside this app’s protection. Deleting here does not delete those copies.'), clear),
     ...sources, link('Back to the start', '#/'));

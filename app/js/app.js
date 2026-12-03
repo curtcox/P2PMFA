@@ -10,8 +10,11 @@ import { aboutScreen } from './screens/about.js';
 import { initializeUnlock, lockDevice, requireUnlock, unlockSettingsScreen } from './screens/unlock.js';
 import { limitsScreen } from './screens/limits.js';
 import { responseScreen } from './screens/response.js';
+import { evidenceExportScreen, evidenceOpenScreen } from './screens/evidence.js';
 
 const routes = [
+  [/^#\/evidence$/, () => evidenceOpenScreen()],
+  [/^#\/evidence\/export$/, () => evidenceExportScreen()],
   [/^#\/limits(?:\/([0-6]))?$/, (m) => limitsScreen(m[1] === undefined ? null : Number(m[1]))],
   [/^#\/response$/, () => responseScreen()],
   [/^#\/unlock-settings$/, () => unlockSettingsScreen()],
@@ -29,7 +32,7 @@ async function route() {
   startRoute();
   try {
     if (requireUnlock()) return;
-    if (!(await getSetting('myName')) && hash !== '#/setup' && hash !== '#/about') return setupScreen();
+    if (!(await getSetting('myName')) && !['#/setup', '#/about', '#/evidence'].includes(hash)) return setupScreen();
     for (const [re, fn] of routes) {
       const m = re.exec(hash);
       if (m) return await fn(m);

@@ -50,5 +50,6 @@ export async function homeScreen() {
       h('li', {}, 'Any request for money, a code or a secret means: check, and wait.')),
     h('h2', {}, 'Plan on a quiet day'),
     link('Limits checkup', '#/limits', '', 'limits'),
+    link('Open encrypted notes someone gave me', '#/evidence', '', 'evidence'),
     h('footer', {}, h('a', { href: '#/about', testid: 'about' }, 'About this app and what it sends'), ' · ', h('a', { href: '#/setup' }, 'Change your name')));
 }
