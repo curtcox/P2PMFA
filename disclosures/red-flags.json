@@ -1,0 +1,12 @@
+{
+  "feature": "red-flags",
+  "title": "Red-flag checker (on this device)",
+  "panel": { "label": "Red-flag checker", "route": "#/red-flags", "mode": "device" },
+  "files": ["app/js/red-flags.js", "app/js/screens/redflags.js"],
+  "summary": "Checklist answers and pasted text are checked by rules on this device. Nothing is saved or sent.",
+  "shown_on": "app/js/disclosures.js",
+  "sends": [
+    { "what": "Nothing. Checked answers and pasted messages stay only in this screen's memory while it is open. No AI model or external service is used.", "to": "Nobody from this app.", "kept": "Not saved. Pasted text and selections clear when you tap Clear or leave the screen.", "stop": "Tap Clear or leave the screen." }
+  ],
+  "network": []
+}

@@ -1,0 +1,91 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { evaluateRedFlags, RED_FLAG_CHECKLIST } from './red-flags.js';
+
+const SCENARIOS = [
+  'account-takeover-messaging.md',
+  'coached-victim.md',
+  'fake-bank.md',
+  'fake-police.md',
+  'family-emergency.md',
+  'lost-phone-recovery.md',
+  'new-number-text.md',
+  'relay.md',
+  'tech-support.md',
+  'virtual-kidnapping.md',
+];
+
+/** Extracts each numbered row { step, line, loss } from a scenario markdown table. */
+function scenarioRows(filename) {
+  const md = readFileSync(new URL(`../../docs/scenarios/${filename}`, import.meta.url), 'utf8');
+  return md.split('\n')
+    .filter((line) => /^\|\s*\d+\s*\|/.test(line))
+    .map((line) => {
+      const parts = line.split('|');
+      return { step: Number(parts[1]), line: parts[2]?.trim() || '', loss: parts[4]?.trim() || '' };
+    })
+    .filter((row) => row.line);
+}
+
+const ORDINARY_FAMILY_MESSAGES = [
+  'Hi Mom, are we still on for Sunday dinner at 5? I can bring dessert.',
+  'Don\'t tell Mom about her surprise birthday party on Saturday!',
+  'I got a new phone case today, it is bright blue so I stop losing it in the couch.',
+  'Heading to the bank to deposit my paycheck, I will call you when I get home.',
+  'Can you pick up milk and a birthday card for Sam on your way over?',
+  'My phone battery died at work earlier, sorry I missed your call. Free now!',
+  'Did the courier drop off the garden hoses yet? Tracking says delivered.',
+  'Can you lend me your step ladder this weekend to clean the gutters?',
+  'The airline refunded the extra seat fee automatically, we are all set for Friday.',
+  'Grandma, the kids loved the sweaters! Here are photos from the school play.',
+  'I am stuck in traffic on Route 9, will be about twenty minutes late.',
+  'Remember to bring your library card when we go downtown tomorrow.',
+  'Just checking in — how did the doctor appointment go this morning?',
+  'Can we transfer the photos from the old camera onto your laptop next visit?',
+  'Happy anniversary to you both! Call us tonight when you finish dinner.',
+];
+
+describe('S7 / A9 red-flag rules', () => {
+  it('flags every one of the 10 documented scam scenario scripts at or before its first loss step', () => {
+    for (const file of SCENARIOS) {
+      const rows = scenarioRows(file);
+      expect(rows.length, `${file} should have script steps`).toBeGreaterThan(0);
+      const firstLoss = rows.find((r) => !/^none\b/i.test(r.loss));
+      expect(firstLoss, `${file} should have a loss step`).toBeDefined();
+      let firstFlagStep = null;
+      for (let i = 0; i < rows.length; i++) {
+        const result = evaluateRedFlags({ text: rows.slice(0, i + 1).map((r) => r.line).join('\n') });
+        if (result.level === 'pause') {
+          firstFlagStep = rows[i].step;
+          expect(result.signals.length).toBeGreaterThan(0);
+          expect(result.steps.length).toBeGreaterThan(0);
+          break;
+        }
+      }
+      expect(firstFlagStep, `${file} must be flagged`).not.toBeNull();
+      expect(firstFlagStep, `${file} must flag at or before step ${firstLoss.step}`).toBeLessThanOrEqual(firstLoss.step);
+    }
+  });
+
+  it('produces zero alerts on the ordinary family conversation corpus', () => {
+    for (const message of ORDINARY_FAMILY_MESSAGES) {
+      const result = evaluateRedFlags({ text: message });
+      expect(result.level, `Unexpected alert for benign message: "${message}" (${result.signals.map(s => s.id).join(', ')})`).toBe('none');
+      expect(result.signals).toEqual([]);
+      expect(result.steps.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('treats a failed check as the first signal and never uses accusatory verdicts', () => {
+    const failed = evaluateRedFlags({ checkFailed: true });
+    expect(failed.level).toBe('pause');
+    expect(failed.signals[0]).toMatchObject({ id: 'failed-check', source: 'check' });
+
+    for (const item of RED_FLAG_CHECKLIST) {
+      const res = evaluateRedFlags({ checklist: [item.id] });
+      expect(res.level).toBe('pause');
+      expect(res.signals[0].id).toBe(item.id);
+      expect(JSON.stringify(res)).not.toMatch(/this is a fraud|confirmed scam/i);
+    }
+  });
+});
