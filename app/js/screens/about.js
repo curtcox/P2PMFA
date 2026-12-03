@@ -1,6 +1,7 @@
 import { wipe } from '../store.js';
 import { back, button, go, h, link, mount } from '../ui.js';
 import { initializeUnlock } from './unlock.js';
+import { sharing } from '../sharing.js';
 
 export const APP_VERSION = '0.1.0';
 
@@ -14,6 +15,7 @@ export async function aboutScreen() {
       wipeButton.classList.add('danger');
       return;
     }
+    sharing.forgetConsent();
     await wipe();
     await initializeUnlock();
     go('#/setup');
@@ -23,6 +25,7 @@ export async function aboutScreen() {
     h('h1', {}, 'About this app'),
     h('h2', {}, 'What this app sends'),
     h('p', { class: 'disclosure', testid: 'disclosure' }, 'Nothing you do in this app leaves this device. There is no account and no server.'),
+    link('See each feature and app sharing history', '#/disclosures', '', 'disclosures'),
     h('p', {}, 'Your pairs, their secret keys, your check history and your paper sheets are kept in this browser on this device. The keys are stored so that they cannot be copied out of the browser.'),
     h('p', {}, 'Your limits checkup and any response notes are kept here too. An exported file or printout is outside this app’s protection. An encrypted copy needs its separate opening key; anyone with both files can read it. Nothing is uploaded. Official guidance links open another website only when you choose them.'),
     h('p', {}, 'Once loaded, the app works with no internet connection. It only goes online to update its own files.'),

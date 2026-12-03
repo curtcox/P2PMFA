@@ -99,6 +99,10 @@ select { width: auto; min-width: 4rem; }
 .disclosure { font-weight: 700; font-size: 1.1rem; padding: 0.8rem; border-left: 4px solid var(--good); background: var(--good-bg); color: var(--good); }
 .history { font-size: 0.9rem; color: var(--muted); }
 .evidence-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sharing-feature { border-top: 1px solid var(--border); margin-top: 1.5rem; }
+.sharing-feature dt, .sharing-history dt { font-weight: 600; margin-top: 0.7rem; }
+.sharing-feature dd, .sharing-history dd { margin: 0.2rem 0 0; }
+.sharing-history { padding-left: 1.2rem; overflow-wrap: anywhere; }
 footer { margin-top: 2rem; font-size: 0.9rem; }
 table.grid { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
 table.grid th, table.grid td { border: 1px solid var(--border); padding: 0.4rem 0.2rem; text-align: center; }

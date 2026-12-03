@@ -1,0 +1,75 @@
+import { DISCLOSURES } from '../disclosures.js';
+import { sharing } from '../sharing.js';
+import { clearSharingHistory, sharingHistory } from '../store.js';
+import { back, button, formatDate, h, link, mount, note, onLeave } from '../ui.js';
+
+const results = {
+  requested: 'Requested. Delivery is not confirmed.',
+  completed: 'The service action completed. This does not prove anyone read it.',
+  unconfirmed: 'Delivery is not confirmed. Some data may have reached the service.',
+  cancelled: 'Stopped before sending.',
+};
+
+function details(sends) {
+  return sends.map((send) => h('dl', {}, ...[
+    ['What leaves this device', send.what], ['Who receives it', send.to],
+    ['How long it stays', send.kept], ['How to stop it', send.stop],
+  ].map(([label, text]) => [h('dt', {}, label), h('dd', {}, text)]).flat()));
+}
+
+export async function disclosuresScreen() {
+  let active = false;
+  let sequence = 0;
+  const status = h('p', { role: 'status', testid: 'sharing-status' });
+  const error = h('p', { role: 'alert', testid: 'sharing-error' });
+  const history = h('div', { testid: 'sharing-history', 'aria-live': 'polite' });
+  const updateStatus = (state) => {
+    status.textContent = state.saved
+      ? 'App sharing is off. Local checks and notes still work.'
+      : 'Sharing is stopped in this tab. The stop setting could not be saved. Close other app tabs too.';
+  };
+  const stop = button('Stop all app sharing', () => updateStatus(sharing.stopAll()), 'primary', 'sharing-stop');
+  const refreshHistory = async () => {
+    const current = ++sequence;
+    try {
+      const entries = await sharingHistory();
+      if (!active || current !== sequence) return;
+      history.replaceChildren(entries.length
+        ? h('ol', { class: 'sharing-history' }, ...entries.map((entry) => h('li', {},
+          h('h3', {}, entry.title), h('p', {}, formatDate(entry.at)),
+          h('p', {}, entry.mode === 'own-account' ? 'My own provider account' : 'Hosted service'),
+          h('p', {}, results[entry.result] || results.unconfirmed),
+          h('p', {}, entry.summary), ...details(entry.sends))))
+        : h('p', {}, 'No app sharing requests are recorded on this device.'));
+    } catch {
+      if (active && current === sequence) error.textContent = 'The sharing history could not be opened. No data was sent by opening this screen.';
+    }
+  };
+  const clear = button('Clear sharing history on this device', async () => {
+    clear.disabled = true;
+    error.textContent = '';
+    try { await clearSharingHistory(); await refreshHistory(); }
+    catch { if (active) error.textContent = 'The sharing history could not be cleared. Please try again.'; }
+    finally { if (active) clear.disabled = false; }
+  }, 'quiet', 'sharing-clear-history');
+  active = mount('What this app sends', back(), h('h1', {}, 'What this app sends'),
+    h('p', { class: 'disclosure' }, 'Nothing you do in this app leaves this device. There is no account and no server.'),
+    h('p', {}, 'Every feature in this build works on this device. Circle alerts, online checks and enforced waits are not available yet.'),
+    status, stop,
+    note('Stopping app sharing cannot recall data already sent or stop files you share yourself. It does not remove a wait or approval set up with another service. App files can still load and update.'),
+    ...DISCLOSURES.map((statement) => h('section', { class: 'sharing-feature', testid: `sharing-${statement.feature}`, 'aria-labelledby': `sharing-${statement.feature}-title` },
+      h('h2', { id: `sharing-${statement.feature}-title` }, statement.panel.label),
+      h('p', { class: 'badge trust-high' }, 'On this device'),
+      h('p', {}, statement.summary), ...details(statement.sends),
+      link('Open this feature', statement.panel.route))),
+    h('h2', {}, 'App sharing history'),
+    note('The latest 100 requests are kept here, with their disclosure text and outcome. Notes, keys, messages, account details and credentials are never part of this list. It does not record app updates, websites you open, printouts or files you share yourself.'),
+    note('An empty or cleared list does not prove nothing was sent. Clearing it does not delete data from anyone else. A stopped or failed request may already have reached a service.'),
+    history, clear, error);
+  if (active) {
+    updateStatus(sharing.state());
+    const unsubscribe = sharing.subscribe(updateStatus);
+    onLeave(() => { active = false; sequence++; unsubscribe(); });
+    await refreshHistory();
+  }
+}

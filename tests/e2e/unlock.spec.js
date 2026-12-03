@@ -20,6 +20,10 @@ test('device unlock guards private routes offline and survives reload', async ({
   await page.evaluate(() => { location.hash = '#/grid/new'; });
   await expect(page.getByTestId('locked')).toBeVisible();
   await expect(page.getByTestId('grid-name')).toHaveCount(0);
+  await page.evaluate(() => { location.hash = '#/disclosures'; });
+  await expect(page.getByTestId('locked')).toBeVisible();
+  await expect(page.getByTestId('sharing-history')).toHaveCount(0);
+  await page.evaluate(() => { location.hash = '#/grid/new'; });
   // Cancellation must leave the gate locked.
   await cdp.send('WebAuthn.setAutomaticPresenceSimulation', { authenticatorId, enabled: false });
   await page.getByTestId('unlock').click();

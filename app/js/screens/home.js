@@ -18,7 +18,8 @@ export async function setupScreen() {
     h('label', {}, 'What do the people you will pair with call you?', input),
     h('p', { id: 'name-help', class: 'note' }, 'For example "Grandma" or "Sam". It is shown only to the people you pair with.'),
     button('Save', save, 'primary', 'save-name'),
-    note('Nothing you do in this app leaves this device. There is no account and no server.'));
+    note('Nothing you do in this app leaves this device. There is no account and no server.'),
+    link('What this app sends', '#/disclosures', '', 'disclosures'));
 }
 
 const lastCheck = (history, pairId) => history.filter((x) => x.pairId === pairId).sort((a, b) => b.at - a.at)[0];
@@ -51,5 +52,6 @@ export async function homeScreen() {
     h('h2', {}, 'Plan on a quiet day'),
     link('Limits checkup', '#/limits', '', 'limits'),
     link('Open encrypted notes someone gave me', '#/evidence', '', 'evidence'),
+    link('What this app sends', '#/disclosures', '', 'disclosures'),
     h('footer', {}, h('a', { href: '#/about', testid: 'about' }, 'About this app and what it sends'), ' · ', h('a', { href: '#/setup' }, 'Change your name')));
 }

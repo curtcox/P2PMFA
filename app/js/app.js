@@ -11,8 +11,10 @@ import { initializeUnlock, lockDevice, requireUnlock, unlockSettingsScreen } fro
 import { limitsScreen } from './screens/limits.js';
 import { responseScreen } from './screens/response.js';
 import { evidenceExportScreen, evidenceOpenScreen } from './screens/evidence.js';
+import { disclosuresScreen } from './screens/disclosures.js';
 
 const routes = [
+  [/^#\/disclosures$/, () => disclosuresScreen()],
   [/^#\/evidence$/, () => evidenceOpenScreen()],
   [/^#\/evidence\/export$/, () => evidenceExportScreen()],
   [/^#\/limits(?:\/([0-6]))?$/, (m) => limitsScreen(m[1] === undefined ? null : Number(m[1]))],
@@ -32,7 +34,7 @@ async function route() {
   startRoute();
   try {
     if (requireUnlock()) return;
-    if (!(await getSetting('myName')) && !['#/setup', '#/about', '#/evidence'].includes(hash)) return setupScreen();
+    if (!(await getSetting('myName')) && !['#/setup', '#/about', '#/evidence', '#/disclosures'].includes(hash)) return setupScreen();
     for (const [re, fn] of routes) {
       const m = re.exec(hash);
       if (m) return await fn(m);
@@ -67,4 +69,10 @@ async function start() {
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
-start();
+start().catch((error) => {
+  console.error(error);
+  mount('Saved data could not be opened', h('h1', {}, 'Your saved data could not be opened'),
+    h('p', {}, String(error.message || error)),
+    h('p', {}, 'Your saved data has not been deleted.'),
+    h('button', { type: 'button', class: 'btn', onclick: () => location.reload() }, 'Reload this app'));
+});

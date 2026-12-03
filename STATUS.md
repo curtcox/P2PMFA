@@ -8,7 +8,8 @@ with it, this file wins.
   deploy done 2026-12-02 by hand: app.p2pmfa.org, p2pmfa.org, and .com/.net redirects are live.
   Device unlock, local limits checkup and response runbook deployed 2026-12-02; follow-up
   e54dc24 fixes live code rotation and late camera cleanup. Its CI and production checks pass.
-  Encrypted response-note export and offline opening are built; not deployed yet.
+  Encrypted response-note export, offline opening and the local disclosure panel are built;
+  not deployed yet. No online feature is enabled.
   CI deploys are off until a token is added (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).
@@ -62,7 +63,8 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 | S5/P6 golden-hour runbook | 🟨 | code/ops | Offline steps, payment-method guidance, private timeline and explicit unencrypted file/print export built. Official US guidance linked. Encrypted hashbin evidence publishing remains. |
 | S5 encrypted response-note export and opening | ✅ | code | Separate AES-256-GCM bundle and secret key files, offline recipient screen with no setup required, independent Python reader and shared vectors (`spec/evidence-v1.md`). Cross-device browser tests cover tampering, wrong keys, file limits and late-result cleanup. WebKit file tests block network requests because its offline switch blocks local file reads too. Original notes stay local and unencrypted. Not deployed; real-phone checks (`docs/owner-checks.md`) and hashbin publishing remain. |
 | D9 sibling dependency plans | ✅ | code | DBA `todo/p2pmfa_circle.md` (B19), Cronly `todo/one_shot_runs.md` (B5), SubEtha `docs/p2pmfa-dependencies.md`; committed and pushed in each repository. Runtime checkpoints are built on isolated branches; integration and production deployment remain. |
-| S2/S3/S4/S6 circle alerts, side-channel checks, approvals/waits and network disclosure panel | ⬜ | code | Sibling runtime implementation authorized in this chat. Cronly one-shots built on `codex/p2pmfa-one-shots` (2635ca3; 1,323 unit/integration and 51 browser tests). DBA waits, consented circle roster, announced 24-hour weakening and local dashboard built on `codex/p2pmfa-circle-waits` (778f537; 1,483 passing unit/integration tests, five skipped; ten related browser tests). Recovery/service-binding checks and joined integration remain. No P2PMFA network feature is enabled. |
+| S6 disclosure panel foundation | 🟨 | code | Offline panel generated from five reviewed feature statements, persistent stop control, cross-tab abort guard and bounded local request journal built (`docs/sharing.md`). All current features remain on-device; no online mode can be enabled. Synthetic-adapter regressions cover consent, stop races and journal failures; browser checks cover offline access, upgrade from database v1, concurrent history writes and blocked upgrades. Actual provider consent, transports, send outcomes and service integration remain; not deployed. |
+| S2/S3/S4 circle alerts, side-channel checks and approvals/waits | ⬜ | code | Sibling runtime implementation authorized in this chat. Cronly one-shots built on `codex/p2pmfa-one-shots` (2635ca3; 1,323 unit/integration and 51 browser tests). DBA waits, consented circle roster, announced 24-hour weakening and local dashboard built on `codex/p2pmfa-circle-waits` (778f537; 1,483 passing unit/integration tests, five skipped; ten related browser tests). Recovery/service-binding checks and joined integration remain. No P2PMFA network feature is enabled. |
 | Exit: circle reached within two minutes; waits and approver removal enforced | ⬜ | code/ops | Staged acceptance after real integration; D3, D5 and D9 accepted. |
 
 ## Later phases

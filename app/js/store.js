@@ -2,25 +2,37 @@
  * Local storage for the ID app: IndexedDB in this browser only. Pair secrets are stored as
  * non-extractable CryptoKeys, which IndexedDB keeps without exposing their bytes.
  *
- * Stores: settings (key/value), pairs (by id), history (auto id), grids (by id).
+ * Stores: settings (key/value), pairs (by id), history (auto id), grids (by id), sharing (by id).
  */
 const DB_NAME = 'p2pmfa';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 let dbPromise = null;
 
 function open() {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      db.createObjectStore('settings');
-      db.createObjectStore('pairs', { keyPath: 'id' });
-      const history = db.createObjectStore('history', { keyPath: 'n', autoIncrement: true });
-      history.createIndex('pairId', 'pairId');
-      db.createObjectStore('grids', { keyPath: 'id' });
+    let blocked = false;
+    req.onblocked = () => {
+      blocked = true;
+      reject(new Error('Close other P2PMFA tabs and windows, then reload this app.'));
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onupgradeneeded = (event) => {
+      const db = req.result;
+      if (event.oldVersion < 1) {
+        db.createObjectStore('settings');
+        db.createObjectStore('pairs', { keyPath: 'id' });
+        const history = db.createObjectStore('history', { keyPath: 'n', autoIncrement: true });
+        history.createIndex('pairId', 'pairId');
+        db.createObjectStore('grids', { keyPath: 'id' });
+      }
+      if (event.oldVersion < 2) db.createObjectStore('sharing', { keyPath: 'id' });
+    };
+    req.onsuccess = () => {
+      if (blocked) { req.result.close(); return; }
+      req.result.onversionchange = () => { req.result.close(); dbPromise = null; };
+      resolve(req.result);
+    };
     req.onerror = () => reject(req.error);
   });
   return dbPromise;
@@ -61,6 +73,29 @@ export const listGrids = () => run('grids', 'readonly', (s) => s.getAll());
 export const getGrid = (id) => run('grids', 'readonly', (s) => s.get(id));
 export const putGrid = (grid) => run('grids', 'readwrite', (s) => s.put(grid));
 export const deleteGrid = (id) => run('grids', 'readwrite', (s) => s.delete(id));
+
+export const SHARING_HISTORY_LIMIT = 100;
+export const sharingHistory = async () => (await run('sharing', 'readonly', (s) => s.getAll())).sort((a, b) => b.at - a.at || b.id.localeCompare(a.id));
+export const clearSharingHistory = () => run('sharing', 'readwrite', (s) => s.clear());
+
+/** Payload-free disclosure snapshots only. A transaction prevents concurrent-tab lost writes. */
+export async function recordSharing(entry) {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('sharing', 'readwrite');
+    const store = tx.objectStore('sharing');
+    const request = store.getAll();
+    request.onsuccess = () => {
+      const entries = request.result.filter((item) => item.id !== entry.id).concat(entry)
+        .sort((a, b) => b.at - a.at || b.id.localeCompare(a.id));
+      store.put(entry);
+      for (const old of entries.slice(SHARING_HISTORY_LIMIT)) store.delete(old.id);
+    };
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
 
 /** Deletes every pair, grid, setting and history entry on this device. */
 export async function wipe() {
