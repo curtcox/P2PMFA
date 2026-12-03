@@ -46,7 +46,8 @@ A late action cannot recreate the journal after that revision change.
 ## Journal and migration
 
 IndexedDB version 2 adds a `sharing` store without replacing the settings, pairs, check
-history or grids from version 1. New connections close on a version-change request. If an
+history or grids from version 1. Version 3 adds the local [alert mailboxes](alert-mailboxes.md)
+without replacing those records. New connections close on a version-change request. If an
 old app tab holds the upgrade open, startup shows a close-other-tabs and reload step rather
 than hanging on “Loading”. Do not clear site data to resolve that message.
 

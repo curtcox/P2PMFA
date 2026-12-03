@@ -1,0 +1,75 @@
+/** Durable local mailbox primitives. They grant no consent and perform no network actions. */
+import { openDatabase } from './store.js';
+import { fromHex, toHex } from './core/bytes.js';
+import { DIRECTIONS } from './core/protocol.js';
+
+export const ALERT_INBOX_LIMIT = 100;
+export const ALERT_REPLAY_LIMIT = 1000;
+export const ALERT_CHANNEL_LIMIT = 32;
+export const alertNow = () => Math.floor(Date.now() / 1000);
+const STORES = ['alertChannels', 'alertInbox', 'alertReplay', 'alertOutbox', 'alertMeta'];
+
+/** Synchronous transforms only: crypto and transports must finish outside the transaction. */
+export async function alertTransaction(work, now = alertNow) {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORES, 'readwrite', { durability: 'strict' });
+    const tables = {}, stores = Object.fromEntries(STORES.map(name => [name, tx.objectStore(name)]));
+    let remaining = STORES.length, result, failure;
+    const fail = error => { failure = error; tx.abort(); };
+    tx.oncomplete = () => resolve(result);
+    tx.onabort = () => reject(failure || tx.error || new Error('Alert storage transaction aborted'));
+    tx.onerror = () => { failure ||= tx.error; };
+    for (const name of STORES) {
+      const request = stores[name].getAll();
+      request.onsuccess = () => {
+        tables[name] = new Map(request.result.map(row => [row.id, row]));
+        if (--remaining) return;
+        try {
+          const time = now();
+          if (!Number.isSafeInteger(time) || time < 0 || time < (tables.alertMeta.get('clock')?.at ?? 0)) throw new Error('The device clock moved back. Check the time before using alerts.');
+          const put = (name, row) => { stores[name].put(row); tables[name].set(row.id, row); };
+          const remove = (name, id) => { stores[name].delete(id); tables[name].delete(id); };
+          put('alertMeta', { id: 'clock', at: time });
+          for (const name of ['alertInbox', 'alertReplay']) {
+            for (const row of tables[name].values()) if (row.expires <= time) remove(name, row.id);
+          }
+          result = work({ tables, put, remove, time });
+          if (result?.then) throw new Error('Alert transaction callbacks must be synchronous');
+        } catch (error) { fail(error); }
+      };
+    }
+  });
+}
+
+export function requireChannel(state, handle) {
+  const row = state.tables.alertChannels.get(handle?.id);
+  if (!row || row.generation !== handle.generation) throw new Error('This alert channel is closed. Set it up again.');
+  return row;
+}
+
+export const channelContext = row => ({ pairId: fromHex(row.pairId), epoch: row.epoch, direction: row.direction });
+
+/** Local binding only. A future setup must bind it to a verified subscription and consent. */
+export function createAlertChannel({ pairId, epoch, direction }, { now = alertNow } = {}) {
+  if (!(pairId instanceof Uint8Array) || pairId.length !== 16 || !Number.isSafeInteger(epoch) || epoch < 0 || !DIRECTIONS.includes(direction)) throw new Error('Invalid pair context');
+  const binding = { pairId: toHex(pairId), epoch, direction };
+  const handle = { id: crypto.randomUUID(), generation: crypto.randomUUID() };
+  return alertTransaction(state => {
+    if (state.tables.alertChannels.size >= ALERT_CHANNEL_LIMIT) throw new Error('Too many alert channels on this device');
+    state.put('alertChannels', { ...handle, ...binding, created: state.time });
+    return handle;
+  }, now);
+}
+
+export const readAlertChannel = (handle, now = alertNow) => alertTransaction(state => requireChannel(state, handle), now);
+
+/** A removed binding cannot be revived by late crypto or a handle from before a wipe. */
+export function closeAlertChannel(handle, { now = alertNow } = {}) {
+  return alertTransaction(state => {
+    requireChannel(state, handle);
+    state.remove('alertChannels', handle.id);
+    for (const row of state.tables.alertInbox.values()) if (row.channel === handle.id) state.remove('alertInbox', row.id);
+    // Keep replay markers until expiry, including across a new binding for the same pair.
+  }, now);
+}

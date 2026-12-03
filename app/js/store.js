@@ -2,10 +2,10 @@
  * Local storage for the ID app: IndexedDB in this browser only. Pair secrets are stored as
  * non-extractable CryptoKeys, which IndexedDB keeps without exposing their bytes.
  *
- * Stores: settings (key/value), pairs (by id), history (auto id), grids (by id), sharing (by id).
+ * Stores: settings, pairs, history, grids, sharing; alert channels, inbox, replay, outbox, meta.
  */
 const DB_NAME = 'p2pmfa';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 let dbPromise = null;
 
 function open() {
@@ -27,6 +27,9 @@ function open() {
         db.createObjectStore('grids', { keyPath: 'id' });
       }
       if (event.oldVersion < 2) db.createObjectStore('sharing', { keyPath: 'id' });
+      if (event.oldVersion < 3) {
+        for (const name of ['alertChannels', 'alertInbox', 'alertReplay', 'alertOutbox', 'alertMeta']) db.createObjectStore(name, { keyPath: 'id' });
+      }
     };
     req.onsuccess = () => {
       if (blocked) { req.result.close(); return; }
@@ -37,6 +40,9 @@ function open() {
   });
   return dbPromise;
 }
+
+// Shared connection and version-change handling for atomic mailbox transactions.
+export { open as openDatabase };
 
 async function run(storeName, mode, fn) {
   const db = await open();
