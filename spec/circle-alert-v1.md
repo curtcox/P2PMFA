@@ -69,7 +69,9 @@ an old request. A failed storage write must not become a successful receipt. Per
 storage and its cleanup must preserve these rules across tabs and restarts. Deleting that
 storage permits replay within the remaining lifetime, so a future reset flow must revoke the
 subscription or require renewed setup. The primitive requires a caller-supplied atomic `claim`
-function; it does not supply that browser storage or enable a receiver by itself.
+function; it does not supply that browser storage or enable a receiver by itself. The optional
+[durable mailbox layer](../docs/alert-mailboxes.md) supplies atomic ciphertext/replay storage,
+unread recovery and strict transaction completion without enabling a service subscription.
 
 ## Scope and limits
 

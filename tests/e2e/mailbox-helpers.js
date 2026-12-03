@@ -7,6 +7,7 @@ export async function loadMailbox(page) {
   await page.evaluate(async () => {
     window.mailbox = {
       ...await import('/js/alert-storage.js'), ...await import('/js/alert-inbox.js'),
+      ...await import('/js/alert-outbox.js'),
       ...await import('/js/core/circle-alert.js'), ...await import('/js/core/protocol.js'),
       ...await import('/js/core/bytes.js'),
     };

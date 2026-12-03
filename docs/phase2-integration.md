@@ -78,8 +78,9 @@ not been joined to these services. The reminder now uses the draft per-pair S2 e
 format in [`spec/circle-alert-v1.md`](../spec/circle-alert-v1.md). Keys and plaintext remain in
 the test process; Cronly and SubEtha see ciphertext plus account/topic/timing metadata.
 The replay claim uses an in-memory set for this disposable test, not durable browser storage.
-Receiver setup, key/subscription binding, consent, persistent replay storage, a durable outbox,
-lost-reply reconciliation and human acknowledgement remain. The envelope's shared-key
+The separate [durable mailbox layer](alert-mailboxes.md) now supplies local inbox/outbox storage,
+but is not joined to this Node API checkpoint. Receiver setup, key/subscription binding, consent,
+provider receipt/idempotency reconciliation and human acknowledgement remain. The envelope's shared-key
 authentication is not a signature and does not implement A4's presence question or answers.
 
 The upload checkpoint covers HashBin's scoped DBA credential path under an operator-configured

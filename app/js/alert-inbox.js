@@ -25,7 +25,7 @@ export async function storeIncomingAlert(handle, secret, envelope, { now = alert
 
 export function listAlertInbox(handle, { now = alertNow } = {}) {
   return alertTransaction(state => {
-    requireChannel(state, handle);
+    requireChannel(state, handle, { localRead: true });
     return [...state.tables.alertInbox.values()].filter(row => row.channel === handle.id).sort((a, b) => b.received - a.received || a.id.localeCompare(b.id));
   }, now);
 }
@@ -34,13 +34,13 @@ export function listAlertInbox(handle, { now = alertNow } = {}) {
 export async function openInboxAlert(handle, id, secret, { now = alertNow } = {}) {
   handle = { ...handle };
   const saved = await alertTransaction(state => {
-    const channel = requireChannel(state, handle);
+    const channel = requireChannel(state, handle, { localRead: true });
     const row = state.tables.alertInbox.get(id);
     if (!row || row.channel !== handle.id) throw new Error('That alert is no longer in the inbox');
     return { row, channel };
   }, now);
   return receiveCircleAlert(secret, channelContext(saved.channel), saved.row.envelope, { now, claim: (key, expires) => alertTransaction(state => {
-    requireChannel(state, handle);
+    requireChannel(state, handle, { localRead: true });
     const row = state.tables.alertInbox.get(id);
     return key === id && row?.channel === handle.id && row.envelope === saved.row.envelope && row.expires === expires && state.tables.alertReplay.has(key);
   }, now) });
@@ -49,7 +49,7 @@ export async function openInboxAlert(handle, id, secret, { now = alertNow } = {}
 /** Deleting visible content never deletes its still-live replay marker. */
 export function dismissInboxAlert(handle, id, { now = alertNow } = {}) {
   return alertTransaction(state => {
-    requireChannel(state, handle);
+    requireChannel(state, handle, { localRead: true });
     const row = state.tables.alertInbox.get(id);
     if (row?.channel === handle.id) state.remove('alertInbox', id);
   }, now);
@@ -57,7 +57,7 @@ export function dismissInboxAlert(handle, id, { now = alertNow } = {}) {
 
 export function markInboxAlertRead(handle, id, { now = alertNow } = {}) {
   return alertTransaction(state => {
-    requireChannel(state, handle);
+    requireChannel(state, handle, { localRead: true });
     const row = state.tables.alertInbox.get(id);
     if (!row || row.channel !== handle.id) throw new Error('That alert is no longer in the inbox');
     state.put('alertInbox', { ...row, read: true });

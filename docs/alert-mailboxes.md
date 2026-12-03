@@ -12,16 +12,31 @@ resolve only at transaction completion. See the [IndexedDB transaction specifica
 Browser eviction, device loss, clearing site data and faulty hardware can still destroy data.
 The app's storage-persistence request is not a backup or an exactly-once delivery guarantee.
 
-`createAlertChannel(context)` makes an immutable local binding to a pair id, epoch and sending
-direction. Its random handle and generation are local identifiers, not credentials or consent.
+`createAlertChannel(context)` makes an immutable local binding to a pair id, epoch, sending
+direction and the current sharing revision. Its random handle and generation are local
+identifiers, not credentials or consent.
 The future setup must choose those values from trusted pairing/subscription state. No keys,
 provider credentials, addresses, topic names, names or plaintext alert contents are stored in
-the mailboxes. A channel must never be repurposed for another pair, epoch or service destination.
+the mailboxes. Times, state, context, a request fingerprint and opaque receipt ids are local
+metadata; this is not encryption of all local metadata. The fingerprint can expose guesses
+about the small set of request kinds. A channel must never be repurposed for another pair,
+epoch or service destination.
 Replacing it means closing it and explicitly making a new binding. At most 32 bindings exist.
 
 Closing a channel deletes its visible inbox content and invalidates late writes. A handle
 from before a full device-data wipe cannot recreate a binding. The caller must suppress a UI
 result if it subsequently leaves or loses consent; storage cannot recall a returned object.
+
+Transactions compare bindings to the sharing guard's current revision. Stopping sharing, even
+in another tab, disables old bindings on their next storage access: queued work is cancelled
+and uncertain work remains unconfirmed with a cancellation flag. Another grant or new binding
+cannot revive old work. New incoming deliveries and late completions are rejected; stored inbox
+content stays readable locally. This revision check does not grant a remote mode: all current
+features still have no supported online mode. A future dispatcher must also use `sharing.run`,
+check its binding just before dispatch, and obey the abort signal. Suspended tabs and requests
+already dispatched cannot be recalled by storage. A stop that cannot be saved cannot guarantee
+propagation to another tab. Bindings from the earlier storage prototype without a sharing
+revision fail closed and require new local setup.
 
 Every mailbox transaction saves the highest device time it has observed. A backwards clock
 blocks further use until time catches up or is corrected. Cleanup removes expired inbox
@@ -48,3 +63,45 @@ even across a new binding for the same pair/context. Incoming data is never allo
 a live marker or unread item: a full inbox (100) or replay set (1,000) rejects receipt. A
 paired sender can still fill that allowance; future transport rate limits and user controls
 remain necessary. Clearing the sharing journal does not clear mailboxes or replay protection.
+
+## Outbox
+
+`queueOutgoingAlert(handle, secret, event, {operationId})` requires a caller-held random UUID
+for one intent. It seals outside the transaction, then commits one exact envelope with that
+operation id. Concurrent queue calls and a lost queue reply return the same stored record.
+A different request using the same id is rejected. Its SHA-256 request fingerprint is a local
+consistency check, not a credential or an integrity check against someone editing site data.
+No dispatch authorization is returned until the write commits. A caller must reuse the same
+operation id after a lost reply and must use a new id only for a genuinely new request.
+
+`beginOutgoingAttempt` atomically changes one queued intent to `unconfirmed`, records a new
+attempt token and returns the stored envelope. Only one tab can claim it. This happens *before*
+any future service request: closing or restarting the app leaves uncertainty, not a retryable
+queue item. Exceptions, an expired lease, HTTP success, local expiry, cancellation and stopping
+sharing do not establish that nothing arrived. There is no lease recovery or automatic retry.
+
+`reconcileOutgoingAttempt` takes the current attempt token and an adapter-verified service
+receipt or definitive absence. A confirmed delivery stores only a bounded opaque receipt id;
+it means a service accepted the message, not that anyone read it. Definitive absence may
+return an unexpired, uncancelled intent to the queue. Retry uses the exact envelope and the
+same `operationId` as the service idempotency key. Stale or repeated completion tokens cannot
+change the newer attempt. A failed terminal write leaves the earlier state unconfirmed.
+
+This module implements storage for reconciliation, not a receipt verifier or service query.
+The future adapter must ensure the service enforces idempotency and that an absence result
+cannot race an outstanding request. If it cannot establish a conclusive result, the record
+stays unconfirmed. Neither a timeout nor a generic HTTP error is a safe absence result.
+
+`cancelOutgoingAlert` cancels queued work but leaves an attempted message unconfirmed with a
+cancellation flag. Closing a channel does the same and rejects late completion writes. A
+closed channel's unresolved record remains inspectable in `listAlertOutbox`; remote manual
+reconciliation and user-driven history cleanup remain future work. No stored row itself can
+send, schedule or waive a service wait.
+
+At most 100 outbox entries exist. Capacity pressure may discard expired terminal records
+(`delivered`, `cancelled`, `expired`), but never an uncertain send or a live idempotency record.
+Queued messages expire after their envelope deadline. Unconfirmed messages remain unconfirmed
+after expiry and can fill the outbox until resolved or all device data is deliberately wiped.
+The local idempotency record is retained through its alert lifetime, not forever. Callers must
+never recycle an operation id for a different intent. Full wipe removes all mailboxes and
+bindings; late results cannot recreate them with the old handle.
