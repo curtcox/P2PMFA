@@ -63,7 +63,7 @@ export function presenceControls(pair, { handle, signal, active, canSend = () =>
             ? 'stored by SubEtha. This is only a service receipt.' : message.state === 'unconfirmed' ? 'send unconfirmed. Do not send again.'
               : message.state === 'cancelled' ? 'cancelled here before dispatch.' : 'not confirmed as sent.'}`),
           message.receiptId && h('p', { class: 'receipt' }, `Service receipt: ${message.receiptId}`),
-          message.state === 'unconfirmed' && button('Check this message’s saved receipt', () => checkMessage(message.id), '', `presence-receipt-${message.id}`)))));
+          message.state === 'unconfirmed' && button('Check this message’s saved receipt', () => checkMessage(message.id), '', `presence-receipt-${message.id}`))));
     }));
     if (!items.length) rows.append(note('There are no signed checks on this device.'));
     rows.querySelectorAll('button').forEach(el => { el.disabled = busy || !canSend(); });
