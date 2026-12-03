@@ -6,6 +6,7 @@ import { quoteBackgroundAlerts, enableBackgroundAlerts, removeBackgroundEndpoint
 import { sharing } from '../sharing.js';
 import { DISCLOSURES } from '../disclosures.js';
 import { back, button, h, link, mount, note, onLeave } from '../ui.js';
+import { presenceControls, presenceMessage } from './presence-controls.js';
 
 export async function alertsScreen(pairId) {
   const pair = await getPair(pairId);
@@ -17,6 +18,7 @@ export async function alertsScreen(pairId) {
   const approvalController = new AbortController();
   const frameBox = h('section', { class: 'dba-approval', 'aria-label': 'DBA approval' });
   let active = false, handle = null, selected = null, lastReceipt = null;
+  const signed = presenceControls(pair, { handle: () => requireHandle(), signal, active: () => active && !signal.aborted });
   const error = h('p', { role: 'alert', testid: 'alert-error' });
   const status = h('p', { role: 'status', testid: 'alert-status' }, 'Off. No account is connected in this page.');
   const receipt = h('p', { class: 'receipt', testid: 'alert-sent-receipt' });
@@ -115,17 +117,15 @@ export async function alertsScreen(pairId) {
   const send = action('Ask them to call me back', 'alert-send', async () => showReceipt(await sendProviderAlert(requireHandle(), { signal })));
   const poll = action('Check for alerts now', 'alert-poll', async () => {
     const result = await pollProviderAlerts(requireHandle(), { signal });
-    if (active) messages.replaceChildren(...(result.received.length ? result.received.map(item => note(item.event.practice
-      ? `PRACTICE from ${pair.name}. No real help is being requested.`
-      : `${pair.name} asks you to call back on the number you already have. Slow down and use another way to check.`)) : [note('No new alert was confirmed.')]));
+    if (active) messages.replaceChildren(...(result.received.length ? result.received.map(item => note(presenceMessage(item.event, pair.name))) : [note('No new alert was confirmed.')]));
+    await signed.refresh();
   });
   const readSaved = action('Read saved alerts on this device', 'alert-read-saved', async () => {
     const target = handle || selected;
     if (!target) throw new Error('Choose a saved receiving route first.');
     const events = await readSavedProviderAlerts(target);
-    if (active) messages.replaceChildren(...(events.length ? events.map(event => note(event.practice
-      ? `PRACTICE from ${pair.name}. No real help is being requested.`
-      : `${pair.name} asks you to call back on the number you already have. Slow down and use another way to check.`)) : [note('No saved alert is current.')]));
+    if (active) messages.replaceChildren(...(events.length ? events.map(event => note(presenceMessage(event, pair.name))) : [note('No saved alert is current.')]));
+    await signed.refresh();
   });
   const stop = button('Stop all app sharing', () => {
     selected = handle || selected; sharing.stopAll(); void stopBackgroundAlerts().catch(() => {}); token.input.value = ''; handle = null;
@@ -168,7 +168,7 @@ export async function alertsScreen(pairId) {
     h('label', {}, 'Choose a direction', purpose),
     h('label', {}, inbox, ' Use a receiver-owned inbox for optional background alerts. The receiver pays push delivery and endpoint rent.'),
     actor.el, topic.el, reader.el, token.el, connect, monthly.el, signIn,
-    status, error, stop, sending, receiving, readSaved, messages,
+    status, error, stop, sending, receiving, readSaved, messages, signed.el,
     h('h2', {}, 'Optional background alerts'),
     h('p', {}, 'Background alerts need separate permission. Notifications say only Open P2PMFA. Your pair keys stay on this device.'),
     ...backgroundStatement.sends.map(item => h('dl', {}, ...Object.entries(item).flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)]))),
@@ -183,6 +183,9 @@ export async function alertsScreen(pairId) {
       if (active) status.textContent = 'Local route removed. Revoke its token and reader access in SubEtha too.';
     }));
   if (!active) return;
+  await signed.refresh();
+  const signedTimer = setInterval(() => { void signed.refresh().catch(() => {}); }, 3000);
+  onLeave(() => clearInterval(signedTimer));
   for (const input of [purpose, inbox, actor.input, topic.input, reader.input]) input.addEventListener('change', () => {
     if (handle) disconnectAlertProvider(handle); handle = null; selected = null; lastReceipt = null; human.checked = false;
     receipt.textContent = ''; status.textContent = 'Route changed. Connect this account again before using it.'; updateActions();

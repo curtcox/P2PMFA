@@ -1,10 +1,10 @@
 /** Service-worker inbox: local crypto/storage only. No credentials, frames or remote requests. */
 import { openDatabase } from './store.js';
-import { receiveCircleAlert } from './core/circle-alert.js';
-import { fromHex } from './core/bytes.js';
+import { receivePairedMessage } from './paired-message.js';
+import { applyPresenceIncoming } from './presence-state.js';
 import { ALERT_INBOX_LIMIT, ALERT_REPLAY_LIMIT } from './alert-storage.js';
 
-const STORES = ['alertPush', 'alertChannels', 'pairs', 'alertInbox', 'alertReplay', 'alertMeta'];
+const STORES = ['alertPush', 'alertChannels', 'pairs', 'alertInbox', 'alertReplay', 'alertMeta', 'presence'];
 const now = () => Math.floor(Date.now() / 1000);
 
 export async function pushTransaction(work) {
@@ -22,7 +22,7 @@ export async function pushTransaction(work) {
         tables[name] = new Map(req.result.map(row => [row.id, row]));
         if (--left) return;
         try {
-          result = work({ tables, put: (name, row) => { stores[name].put(row); tables[name].set(row.id, row); },
+          result = work({ tables, time: now(), put: (name, row) => { stores[name].put(row); tables[name].set(row.id, row); },
             remove: (name, id) => { stores[name].delete(id); tables[name].delete(id); } });
           if (result?.then) throw new Error('Background storage work must be synchronous');
         } catch (error) { failure = error; tx.abort(); }
@@ -73,14 +73,17 @@ export async function handleAlertPush(text, registration) {
       .filter(row => row.providerBinding?.topic === value.topic && active(state, row.id, now()))
       .map(row => ({ ...active(state, row.id, now()), id: row.id })));
     for (const candidate of candidates) {
-      const context = { pairId: fromHex(candidate.channel.pairId), epoch: candidate.channel.epoch, direction: candidate.channel.direction };
       let claimed;
       try {
-        await receiveCircleAlert(candidate.pair.secret, context, value.message, { now, claim: (id, expires) => pushTransaction(state => {
+        await receivePairedMessage(candidate.pair.secret, candidate.channel, candidate.pair, value.message, { now, claim: (id, expires, authenticated) => pushTransaction(state => {
           const current = active(state, candidate.id, now());
           if (!current || current.channel.generation !== candidate.channel.generation || expires <= now()) return false;
           for (const table of ['alertInbox', 'alertReplay']) for (const row of state.tables[table].values()) if (row.expires <= now()) state.remove(table, row.id);
           if (state.tables.alertReplay.has(id) || state.tables.alertInbox.size >= ALERT_INBOX_LIMIT || state.tables.alertReplay.size >= ALERT_REPLAY_LIMIT) return false;
+          if (authenticated?.phase) {
+            if (current.pair.presence?.binding !== candidate.pair.presence?.binding) return false;
+            applyPresenceIncoming(state, current.channel, authenticated);
+          }
           state.put('alertMeta', { id: 'clock', at: now() });
           state.put('alertReplay', { id, expires });
           state.put('alertInbox', { id, channel: candidate.id, envelope: value.message, received: now(), expires, read: false, push: true });

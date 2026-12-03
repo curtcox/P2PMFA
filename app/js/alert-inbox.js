@@ -1,17 +1,22 @@
 /** Encrypted, durable inbox. No subscription, background listener or automatic UI exists. */
-import { receiveCircleAlert } from './core/circle-alert.js';
-import { ALERT_INBOX_LIMIT, ALERT_REPLAY_LIMIT, alertNow, alertTransaction, channelContext, readAlertChannel, requireChannel } from './alert-storage.js';
+import { receivePairedMessage } from './paired-message.js';
+import { applyPresenceIncoming } from './presence-state.js';
+import { ALERT_INBOX_LIMIT, ALERT_REPLAY_LIMIT, alertNow, alertTransaction, readAlertChannel, requireChannel } from './alert-storage.js';
 
 /** Commit ciphertext and replay marker together, after authentication and before returning. */
 export async function storeIncomingAlert(handle, secret, envelope, { now = alertNow } = {}) {
   handle = { ...handle };
-  const channel = await readAlertChannel(handle, now);
+  const { channel, pair } = await alertTransaction(state => { const channel = requireChannel(state, handle); return { channel, pair: state.tables.pairs.get(channel.pairId) }; }, now);
   let storedId;
-  const event = await receiveCircleAlert(secret, channelContext(channel), envelope, { now, claim: (id, expires) => alertTransaction(state => {
+  const event = await receivePairedMessage(secret, channel, pair, envelope, { now, claim: (id, expires, authenticated) => alertTransaction(state => {
     requireChannel(state, handle);
     if (expires <= state.time) throw new Error('Alert is not current');
     if (state.tables.alertReplay.has(id)) return false;
     if (state.tables.alertInbox.size >= ALERT_INBOX_LIMIT || state.tables.alertReplay.size >= ALERT_REPLAY_LIMIT) throw new Error('The alert inbox is full. Nothing was received.');
+    if (authenticated?.phase) {
+      if (state.tables.pairs.get(channel.pairId)?.presence?.binding !== pair.presence?.binding) throw new Error('The signing setup changed. Compare the keys again.');
+      applyPresenceIncoming(state, channel, authenticated);
+    }
     state.put('alertReplay', { id, expires });
     state.put('alertInbox', { id, channel: handle.id, envelope, received: state.time, expires, read: false });
     storedId = id;
@@ -37,9 +42,9 @@ export async function openInboxAlert(handle, id, secret, { now = alertNow } = {}
     const channel = requireChannel(state, handle, { localRead: true });
     const row = state.tables.alertInbox.get(id);
     if (!row || row.channel !== handle.id) throw new Error('That alert is no longer in the inbox');
-    return { row, channel };
+    return { row, channel, pair: state.tables.pairs.get(channel.pairId) };
   }, now);
-  return receiveCircleAlert(secret, channelContext(saved.channel), saved.row.envelope, { now, claim: (key, expires) => alertTransaction(state => {
+  return receivePairedMessage(secret, saved.channel, saved.pair, saved.row.envelope, { now, claim: (key, expires) => alertTransaction(state => {
     requireChannel(state, handle, { localRead: true });
     const row = state.tables.alertInbox.get(id);
     return key === id && row?.channel === handle.id && row.envelope === saved.row.envelope && row.expires === expires && state.tables.alertReplay.has(key);

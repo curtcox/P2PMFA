@@ -59,8 +59,8 @@ export async function disclosuresScreen() {
   }, 'quiet', 'sharing-clear-history');
   active = mount('What this app sends', back(), h('h1', {}, 'What this app sends'),
     h('p', { class: 'disclosure' }, 'Pairing and code checks stay on this device. Online alerts need your separate consent.'),
-    h('p', {}, 'Local checks work offline. Optional SubEtha alerts require setup with each paired person. Online identity checks, service reminders and enforced waits are not available here.'),
-    h('p', {}, 'Online alerts use your SubEtha account only after you agree. Pair keys and readable alert text stay on your devices.'),
+    h('p', {}, 'Local checks work offline. Optional SubEtha alerts require setup with each paired person. Signed side-channel checks need signing-key setup together. Service reminders are not available here.'),
+    h('p', {}, 'Online alerts and signed identity checks use your SubEtha account only after you agree. Pair keys and readable messages stay on your devices.'),
     status, stop,
     note('Stopping app sharing cannot recall data already sent or stop files you share yourself. It does not remove a wait or approval set up with another service. App files can still load and update.'),
     ...DISCLOSURES.map((statement) => h('section', { class: 'sharing-feature', testid: `sharing-${statement.feature}`, 'aria-labelledby': `sharing-${statement.feature}-title` },

@@ -10,7 +10,7 @@ export const ALERT_REPLAY_LIMIT = 1000;
 export const ALERT_CHANNEL_LIMIT = 32;
 export const ALERT_OUTBOX_LIMIT = 100;
 export const alertNow = () => Math.floor(Date.now() / 1000);
-const STORES = ['pairs', 'alertChannels', 'alertInbox', 'alertReplay', 'alertOutbox', 'alertMeta'];
+const STORES = ['pairs', 'alertChannels', 'alertInbox', 'alertReplay', 'alertOutbox', 'alertMeta', 'presence'];
 
 /** Synchronous transforms only: crypto and transports must finish outside the transaction. */
 export async function alertTransaction(work, now = alertNow) {
@@ -34,6 +34,7 @@ export async function alertTransaction(work, now = alertNow) {
           const put = (name, row) => { stores[name].put(row); tables[name].set(row.id, row); };
           const remove = (name, id) => { stores[name].delete(id); tables[name].delete(id); };
           put('alertMeta', { id: 'clock', at: time });
+          for (const row of tables.presence.values()) if (row.expires <= time && ['pending', 'waiting'].includes(row.state)) put('presence', { ...row, state: 'no-answer' });
           const consent = sharing.state();
           for (const row of tables.alertChannels.values()) {
             if (!row.revoked && (!consent.saved || row.sharingRevision !== consent.revision)) put('alertChannels', { ...row, revoked: true });
@@ -109,7 +110,7 @@ export function verifyAlertChannel(handle, proof, { now = alertNow, signal } = {
     if (!channel.providerBinding) throw new Error('This alert channel has no provider binding');
     const row = channel.providerBinding.purpose === 'send'
       ? [...state.tables.alertOutbox.values()].find(item => item.channel === handle.id && item.practice === true &&
-          item.state === 'delivered' && item.receiptId === proof?.receiptId)
+          item.state === 'delivered' && item.receiptId === proof?.receiptId && item.protocol !== 'presence')
       : state.tables.alertInbox.get(proof?.inboxId);
     if (!row || row.channel !== handle.id || row.expires <= state.time) throw new Error('A current stored practice receipt is required.');
     state.put('alertChannels', { ...channel, verified: true, verification: {

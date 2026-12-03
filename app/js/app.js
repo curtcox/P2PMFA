@@ -16,9 +16,11 @@ import { promptsScreen } from './screens/prompts.js';
 import { redFlagsScreen } from './screens/redflags.js';
 import { initializeBackgroundAlerts } from './background-alerts.js';
 import { alertsScreen } from './screens/alerts.js';
+import { presenceSetupScreen } from './screens/presence.js';
 import { slowDownScreen } from './screens/slowdown.js';
 
 const routes = [
+  [/^#\/p\/([0-9a-f]{32})\/presence-setup$/, m => presenceSetupScreen(m[1])],
   [/^#\/slow-down$/, () => slowDownScreen()],
   [/^#\/red-flags$/, () => redFlagsScreen()],
   [/^#\/disclosures$/, () => disclosuresScreen()],

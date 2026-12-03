@@ -7,6 +7,7 @@ import { createProviderHttp } from './providers/http.js';
 import { sharing } from './sharing.js';
 import { alertNow, createAlertChannel, readAlertChannel, readLocalAlertChannel, verifyAlertChannel, allProviderAlertChannels } from './alert-storage.js';
 import { queueOutgoingAlert, listAlertOutbox } from './alert-outbox.js';
+import { queuePresence } from './presence-mailbox.js';
 import { storeIncomingAlert, listAlertInbox, openInboxAlert } from './alert-inbox.js';
 import { dispatchOutgoingAlert, reconcileOutgoingAlert, receiveIncomingAlerts } from './alert-dispatch.js';
 import { createSubethaAdapter } from './providers/subetha.js';
@@ -102,6 +103,16 @@ export async function sendProviderAlert(handle, { practice = false, signal }) {
   return dispatchOutgoingAlert(handle, row.id, ctx.session.adapter, { signal: ctx.signal });
 }
 
+/** Transport receipt is separate from the pinned peer's signed answer. */
+export async function sendProviderPresence(handle, { signal, ...intent }) {
+  const ctx = await current(handle, 'send', signal);
+  if (!ctx.channel.verified) throw new Error('Finish the practice check together first.');
+  if ((await listAlertOutbox()).some(row => row.channel === handle.id && ['queued', 'unconfirmed'].includes(row.state) && !row.cancelled)) throw new Error('Check the previous send first.');
+  if (!ctx.channel.providerBinding.topology) await ctx.session.setup.check({ signal: ctx.signal });
+  const row = await queuePresence(handle, { ...intent, operationId: crypto.randomUUID() });
+  return dispatchOutgoingAlert(handle, row.id, ctx.session.adapter, { signal: ctx.signal });
+}
+
 export async function checkPreviousProviderAlert(handle, { signal }) {
   const ctx = await current(handle, 'send', signal);
   const rows = (await listAlertOutbox()).filter(row => row.channel === handle.id).sort((a, b) => b.queued - a.queued || b.id.localeCompare(a.id));
@@ -131,7 +142,7 @@ export async function verifyProviderReceiver(handle, receiptId, { signal }) {
   const stored = prior
     ? { id: prior.id, event: await openInboxAlert(handle, prior.id, ctx.pair.secret) }
     : await storeIncomingAlert(handle, ctx.pair.secret, found[0].envelope);
-  if (!stored.event.practice) throw new Error('This is not a practice alert. Ask for a fresh practice.');
+  if (!stored.event.practice || stored.event.phase) throw new Error('This is not a route practice alert. Ask for a fresh practice.');
   ctx.signal.throwIfAborted();
   await verifyAlertChannel(handle, { inboxId: stored.id }, { signal: ctx.signal });
   return stored;

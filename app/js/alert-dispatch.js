@@ -19,6 +19,7 @@ function classifyReceiveError(error) {
   if (!error) return 'fatal';
   if (error.message === 'Alert already received') return 'duplicate';
   if (error.name === 'OperationError' || error.name === 'SyntaxError' || error.name === 'TypeError') return 'rejected';
+  if (/^(Invalid signed|Signed check|Signed answer|The signed check|Unsupported signed)/.test(error.message)) return 'rejected';
   if (REJECTABLE_MESSAGES.has(error.message)) return 'rejected';
   return 'fatal';
 }

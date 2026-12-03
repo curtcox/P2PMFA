@@ -53,9 +53,13 @@ export function beginOutgoingAttempt(handle, id, { now = alertNow } = {}) {
   handle = { ...handle };
   const attempt = crypto.randomUUID();
   return alertTransaction(state => {
-    requireChannel(state, handle);
+    const channel = requireChannel(state, handle);
     const row = state.tables.alertOutbox.get(id);
     if (!row || row.channel !== handle.id || row.state !== 'queued' || row.cancelled) return null;
+    if (row.protocol === 'presence' && (state.tables.pairs.get(channel.pairId)?.presence?.binding !== row.keyBinding ||
+        row.decision === 'yes' && state.tables.presence.get(row.questionId)?.state === 'not-me')) {
+      state.put('alertOutbox', { ...row, state: 'cancelled', cancelled: true }); return null;
+    }
     const next = { ...row, state: 'unconfirmed', attempt, started: state.time };
     state.put('alertOutbox', next);
     return next;

@@ -16,8 +16,8 @@ export async function publicationFor(row, binding) {
       !Number.isSafeInteger(row.expires) || row.expires <= row.queued || row.expires > row.queued + 600 ||
       typeof row.envelope !== 'string' || row.envelope.length > 1024) throw new Error('Invalid outgoing alert');
   const envelope = JSON.parse(row.envelope);
-  if (!envelope || Object.keys(envelope).sort().join(',') !== 'ciphertext,iv,salt,type,version' || envelope.type !== 'p2pmfa-circle-alert' || envelope.version !== 1) throw new Error('Invalid encrypted alert');
-  for (const [field, size] of [['salt', 32], ['iv', 12], ['ciphertext', 272]]) {
+  if (!envelope || Object.keys(envelope).sort().join(',') !== 'ciphertext,iv,salt,type,version' || !['p2pmfa-circle-alert', 'p2pmfa-presence'].includes(envelope.type) || envelope.version !== 1) throw new Error('Invalid encrypted alert');
+  for (const [field, size] of [['salt', 32], ['iv', 12], ['ciphertext', envelope.type === 'p2pmfa-presence' ? 592 : 272]]) {
     if (typeof envelope[field] !== 'string') throw new Error('Invalid encrypted alert');
     const bytes = fromBase64Url(envelope[field]);
     if (bytes.length !== size || toBase64Url(bytes) !== envelope[field]) throw new Error('Invalid encrypted alert');

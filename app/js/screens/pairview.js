@@ -20,6 +20,7 @@ export async function pairViewScreen(id) {
       link('They gave me two words to answer', `#/p/${id}/answer`, '', 'go-answer'),
       link('Private questions (extra check)', `#/p/${id}/prompts`, '', 'go-prompts')),
     link('Set up optional online alerts', `#/p/${id}/alerts`, '', 'go-alerts'),
+    link('Set up signed side-channel checks', `#/p/${id}/presence-setup`, '', 'go-presence-setup'),
     h('h2', {}, 'Practice'),
     h('p', { class: 'note' }, lastDrill ? `Last practice: ${formatDate(lastDrill.at)}.` : 'You have not practised with them yet. A short practice each month makes it easy when it matters.'),
     h('div', { class: 'actions' },
