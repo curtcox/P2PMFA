@@ -2,7 +2,7 @@
  * Offline cache for the app's own files. Same-origin only; no data is sent anywhere
  * (disclosures/id-app.json). Bump VERSION whenever a file in FILES changes.
  */
-const VERSION = 'p2pmfa-app-0.1.0-7';
+const VERSION = 'p2pmfa-app-0.1.0-8';
 const FILES = [
   './',
   'index.html',
@@ -13,6 +13,7 @@ const FILES = [
   'icons/icon-512.png',
   'js/app.js',
   'js/device-unlock.js',
+  'js/disclosures.js',
   'js/evidence.js',
   'js/messages.js',
   'js/qr.js',

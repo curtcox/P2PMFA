@@ -1,0 +1,12 @@
+{
+  "feature": "device-unlock",
+  "title": "Device unlock",
+  "panel": { "label": "Device unlock", "route": "#/unlock-settings", "mode": "device" },
+  "files": ["app/js/device-unlock.js", "app/js/screens/unlock.js"],
+  "summary": "This app receives no fingerprint, face image or device passcode.",
+  "shown_on": "app/js/disclosures.js",
+  "sends": [
+    { "what": "Nothing from this app. The unlock credential ID and public key stay in this browser. Your device or passkey provider handles the unlock and may manage or sync the credential under its own settings.", "to": "Nobody from this app. Check your device or passkey provider's settings for its own data handling.", "kept": "The app's unlock setting stays until you turn it off or clear this site's data. Your provider manages any credential it keeps separately.", "stop": "Turn off device unlock in its settings. Remove a provider's saved credential separately if you want. This locks the screen; it does not encrypt the stored pair keys." }
+  ],
+  "network": []
+}

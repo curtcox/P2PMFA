@@ -34,3 +34,18 @@ here. `npm run check:disclosures` (in CI) fails when:
 `files` are path prefixes. `target` is `same-origin` or a host name. Later features that send
 data (circle alerts, side-channel checks, a guarded line) each add a statement here, and the
 app's disclosure panel (S6) is built from these files.
+
+## Offline panel text
+
+Every statement covering app files has a `panel` entry, for example:
+
+```json
+"panel": { "label": "Encrypted note files", "route": "#/evidence", "mode": "device" }
+```
+
+Run `npm run disclosures:write` after editing a statement. It generates
+`app/js/disclosures.js`, cached with the app; showing the panel makes no network request.
+`npm run check:disclosures` also verifies that this generated text matches the JSON sources.
+All current features work on the device. The generator rejects other modes until an online
+feature, its consent controls and its transport are implemented and reviewed together.
+The public site's statement is separate and is not part of the app panel.

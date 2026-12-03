@@ -1,6 +1,7 @@
 {
   "feature": "id-app",
   "title": "ID app: local checks, device unlock, limits checkup, response notes and encrypted files",
+  "panel": { "label": "Pairing, code checks and paper sheets", "route": "#/", "mode": "device" },
   "files": ["app/"],
   "summary": "Nothing you do in this app leaves this device. There is no account and no server.",
   "shown_on": "app/index.html",

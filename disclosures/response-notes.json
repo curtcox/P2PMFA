@@ -1,0 +1,12 @@
+{
+  "feature": "response-notes",
+  "title": "Response notes",
+  "panel": { "label": "Help and response notes", "route": "#/response", "mode": "device" },
+  "files": ["app/js/screens/response.js"],
+  "summary": "Your response notes stay in this browser. Nobody is alerted by this app.",
+  "shown_on": "app/js/disclosures.js",
+  "sends": [
+    { "what": "Nothing. Payment type, completed steps and timeline notes stay here. Your saved notes are readable in this browser. File exports and printouts are made only when you choose them.", "to": "Nobody from this app. You choose anyone who receives a file or printout.", "kept": "Until you delete the notes, clear this site's data or delete everything in About. Files, printouts and shared copies remain outside this app.", "stop": "Leave the runbook or delete its notes. Deleting them here cannot recall copies or delete reports you made elsewhere." }
+  ],
+  "network": []
+}
