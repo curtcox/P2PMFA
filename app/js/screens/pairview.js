@@ -22,6 +22,7 @@ export async function pairViewScreen(id) {
     link(`Ask ${pair.name} to call back`, `#/p/${id}/callback`, '', 'go-callback'),
     link(`Read saved alerts from ${pair.name}`, `#/p/${id}/inbox`, '', 'go-inbox'),
     link(`Check for new alerts from ${pair.name}`, `#/p/${id}/receive`, '', 'go-receive'),
+    link(`Ask or answer a signed check with ${pair.name}`, `#/p/${id}/signed-check`, '', 'go-signed-check'),
     link('Set up optional online alerts', `#/p/${id}/alerts`, '', 'go-alerts'),
     link('Set up signed side-channel checks', `#/p/${id}/presence-setup`, '', 'go-presence-setup'),
     h('h2', {}, 'Practice'),

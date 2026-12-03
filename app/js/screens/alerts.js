@@ -20,7 +20,8 @@ export async function alertsScreen(pairId) {
   const frameBox = h('section', { class: 'dba-approval', 'aria-label': 'DBA approval' });
   let active = false, handle = null, selected = null, lastReceipt = null;
   const reminders = reminderReceiptControls(pair, { handle: () => handle, signal, active: () => active });
-  const signed = presenceControls(pair, { handle: () => requireHandle(), signal, active: () => active && !signal.aborted });
+  const signed = presenceControls(pair, { handle: () => handle, signal, active: () => active && !signal.aborted,
+    canSend: () => !!handle && consent.checked && purpose.value === 'send' });
   const error = h('p', { role: 'alert', testid: 'alert-error' });
   const status = h('p', { role: 'status', testid: 'alert-status' }, 'Off. No account is connected in this page.');
   const receipt = h('p', { class: 'receipt', testid: 'alert-sent-receipt' });

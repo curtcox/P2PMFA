@@ -9,10 +9,34 @@ three signing words on both screens. Both must explicitly save. Saving retires t
 online routes and disables local background registrations atomically. Remove old service
 endpoints in SubEtha to stop rent, then verify both online directions again.
 
-The online-alert screen can ask whether the other person just requested money, a code, a pickup
-or something else. A practice is labelled. Use a verified sending route to ask or answer;
-connect the receiving route and tap to poll, or separately enable background delivery.
-Background notifications remain generic. No automatic polling or sending is added.
+Choose **Ask or answer a signed check with [name]** on the pair page. Opened signed alerts
+in the saved inbox also link to this short page. It reads saved questions, answers and service
+receipts locally, including offline and after sharing stops. Without signing keys it offers
+the trusted setup above; without a verified sending route it offers local reading and alert
+setup. Opening the page makes no provider request.
+
+Expand **Connect my account to ask or answer**, review the disclosure and agree separately.
+Connect your own DBA device or use a short-lived SubEtha token. Only an existing verified
+sending route is accepted. DBA grants pin that route and cap each permission group at ten
+cents per month; wider approved grants are refused. Connecting sends no signed message.
+Tokens stay in the tab and clear when leaving, hiding, locking or stopping sharing.
+
+Choose whether the request concerns money, a code, a pickup or something else, then explicitly
+ask. Practice starts selected and is labelled on each saved question or answer. Pending
+questions share one durable intent across tabs. Incoming questions offer **Yes, I just asked
+for this** and **That was not me**. A Yes can still be corrected to not-me even if its send is
+uncertain; the negative answer has its own durable intent and receipt.
+
+An uncertain message offers **Check this message’s saved receipt** after reconnecting to its
+original sending route. This action only reads back the exact saved publication; it never
+resends a question or answer. A cancelled or unconfirmed send remains labelled separately
+from the chosen local answer. Signing, navigation, hidden-page and stop fences prevent late
+results from reappearing. The full online-alert screen keeps the same controls.
+
+To receive new questions or answers, use **Connect to check for new questions and answers**
+and explicitly connect and check on the [receiving page](receiving.md), then return here.
+Optional background delivery remains separate and notifications remain generic. Local state
+refreshes and expiry checks make no provider requests. No automatic polling or sending is added.
 
 A transport receipt means stored by SubEtha. A signed yes means the pinned paired device
 answered that exact question. Neither proves the person is free from coercion or that the
@@ -22,6 +46,10 @@ shortens a service wait. Signed checks do not disclose request amounts, secrets,
 free text. The most recent hundred local question/answer states can include the request kind.
 
 Chromium exercises separate browser stores, key comparison, signed replies, durable not-me,
-expiry and key replacement during verification. The worker shares the authenticated atomic
+expiry and key replacement during verification. Short-page checks also cover consent,
+scoped DBA and token connection, lost replies and exact read-only recovery, offline saved
+answers/receipts, uncertain Yes corrections, concurrent tabs, navigation/hide/stop during
+signing, late dispatch replies, policy/key changes, missing routes and mobile layout.
+The worker shares the authenticated atomic
 state transition; OS and phone delivery still need the background acceptance checklist.
 The existing alert stop/restart/replay and provider receipt checks also apply.

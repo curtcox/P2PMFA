@@ -50,7 +50,7 @@ export async function inboxScreen(pairId = null) {
           : `${name} asks you to call back. Use the number you already had. Slow down and check any request for money, a code or a secret.`);
       return h('section', { 'data-inbox-id': row.id }, h('h2', {}, heading), h('p', {}, `Saved ${formatDate(row.received * 1000)}.`),
         event && note(body),
-        event?.phase && link('Read signed questions and answers', `#/p/${row.pairId}/alerts`),
+        event?.phase && link('Read signed questions and answers', `#/p/${row.pairId}/signed-check`),
         event && !event.phase && !event.practice && link(`Open my checks with ${name}`, `#/p/${row.pairId}`),
         !event && button('Open this saved alert', () => act(async () => {
           const value = await openSavedAlert(row.handle, row.id, { signal });

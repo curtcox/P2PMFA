@@ -10,41 +10,50 @@ export const presenceMessage = (event, name) => event.phase
     : `${name} asks you to call back on the number you already have. Slow down and use another way to check.`;
 
 /** Transport reconnects and polls remain explicit in the surrounding online-alert screen. */
-export function presenceControls(pair, { handle, signal, active, canSend = () => true }) {
+export function presenceControls(pair, { handle, signal, active, canSend = () => true, onBusyChange = () => {}, compact = false }) {
   const rows = h('div', { testid: 'presence-list' }), status = h('p', { role: 'status' });
   const kind = h('select', { testid: 'presence-kind' }, ...Object.entries(kinds).map(([value, text]) => h('option', { value }, text)));
   const practice = h('input', { type: 'checkbox', checked: true, testid: 'presence-practice' });
-  let busy = false, rendered = '';
+  let busy = false, rendered = '', version = 0;
+  const setBusy = value => {
+    busy = value;
+    ask.disabled = busy || !canSend() || signal.aborted;
+    rows.querySelectorAll('button').forEach(el => { el.disabled = busy || !canSend() || signal.aborted; });
+    kind.disabled = practice.disabled = busy || signal.aborted;
+    onBusyChange();
+  };
   const send = async intent => {
     if (busy || !active() || signal.aborted) return;
     if (!canSend()) { status.textContent = 'Connect a verified sending route and agree before sending.'; return; }
-    busy = true;
+    setBusy(true);
     try {
       const result = await sendProviderPresence(handle(), { ...intent, signal });
-      if (active()) status.textContent = result?.outcome === 'delivered'
+      if (active() && !signal.aborted) status.textContent = result?.outcome === 'delivered'
         ? 'SubEtha saved this message. A service receipt is not a signed answer. Connect your receiving route and check for replies.'
         : 'The send is unconfirmed. Use Check the previous send. Do not send it again.';
-    } catch (e) { if (active()) status.textContent = e.message; }
-    finally { busy = false; if (active() && !signal.aborted) await refresh(); }
+    } catch (e) { if (active() && !signal.aborted) status.textContent = e.message; }
+    finally { setBusy(false); if (active() && !signal.aborted) await refresh(); }
   };
   const checkMessage = async id => {
     if (busy || !active() || signal.aborted || !canSend()) return;
-    busy = true;
+    setBusy(true);
     try {
       const result = await checkProviderPresenceMessage(handle(), id, { signal });
       if (active() && !signal.aborted) status.textContent = result.outcome === 'delivered'
         ? 'SubEtha storage receipt confirmed. This is not a signed identity answer or an approval.'
         : 'The signed send remains unconfirmed. Do not send it again. Check another way.';
     } catch (e) { if (active() && !signal.aborted) status.textContent = e.message; }
-    finally { busy = false; if (active() && !signal.aborted) await refresh(); }
+    finally { setBusy(false); if (active() && !signal.aborted) await refresh(); }
   };
   async function refresh() {
-    const [items, messages] = await Promise.all([listPresence(pair.id), listPresenceMessages(pair.id)]);
     if (!active() || signal.aborted) return;
+    const currentVersion = ++version;
+    const [items, messages] = await Promise.all([listPresence(pair.id), listPresenceMessages(pair.id)]);
+    if (!active() || signal.aborted || currentVersion !== version) return;
     const time = Math.floor(Date.now() / 1000);
     ask.disabled = busy || !canSend() || items.some(row => row.side === 'outgoing' && row.state === 'pending' &&
       row.expires > time && row.kind === kind.value && row.practice === practice.checked);
-    const key = JSON.stringify([items, messages, items.map(row => row.expires > time), canSend(), busy]);
+    const key = JSON.stringify([items, messages, items.map(row => row.expires > time), canSend(), busy, handle()?.id]);
     if (key === rendered) return;
     rendered = key;
     rows.replaceChildren(...items.map(row => {
@@ -67,15 +76,21 @@ export function presenceControls(pair, { handle, signal, active, canSend = () =>
     }));
     if (!items.length) rows.append(note('There are no signed checks on this device.'));
     rows.querySelectorAll('button').forEach(el => { el.disabled = busy || !canSend(); });
+    for (const message of messages) if (message.channel !== handle()?.id) {
+      const check = rows.querySelector(`[data-testid="presence-receipt-${message.id}"]`);
+      if (check) check.disabled = true;
+    }
   }
   const ask = button('Ask: did you just request this?', () => send({ kind: kind.value, practice: practice.checked }), '', 'presence-ask');
-  const el = h('section', {}, h('h2', {}, 'Signed side-channel checks'),
-    note('Use this separate paired-device channel to check a request made by phone or message. Both directions must have verified online routes. A reply lasts at most two minutes. A missing reply means slow down.'),
-    link('Set up and compare signing keys first', `#/p/${pair.id}/presence-setup`),
+  const el = h('section', {}, h('h2', {}, compact ? 'Saved questions and answers' : 'Signed side-channel checks'),
+    compact ? rows : note('Use this separate paired-device channel to check a request made by phone or message. Both directions must have verified online routes. A reply lasts at most two minutes. A missing reply means slow down.'),
+    !compact && link('Set up and compare signing keys first', `#/p/${pair.id}/presence-setup`),
+    compact && h('h3', {}, 'Ask a new signed question'),
     h('label', {}, 'What did they ask for?', kind), h('label', {}, practice, ' This is a practice.'),
     ask,
-    button('Read signed checks saved on this device', refresh, '', 'presence-read'), status, rows,
-    note('To reply, connect your saved sending route. To receive, connect your receiving route and tap Check for alerts now. Optional background delivery can also receive signed checks. A yes answer never skips DBA approvals or waits.'));
+    button('Read signed checks saved on this device', refresh, '', 'presence-read'), status, !compact && rows,
+    note(compact ? 'Both people need verified sending and receiving routes. Answers last at most two minutes. No answer means slow down and check another way.'
+      : 'To reply, connect your saved sending route. To receive, connect your receiving route and tap Check for alerts now. Optional background delivery can also receive signed checks. A yes answer never skips DBA approvals or waits.'));
   for (const input of [kind, practice]) input.addEventListener('change', () => { void refresh(); });
   return { el, refresh, isBusy: () => busy };
 }
