@@ -6,6 +6,14 @@ topic-to-pair binding, encrypted practice verification and explicit foreground t
 
 ## Database and binding lifecycle
 
+`callback-outbox.js` adds a durable per-route callback reservation in `alertMeta`. It pins one
+operation UUID and ten-minute event before encryption. Concurrent tabs and interrupted crypto
+reuse that intent and the committed ciphertext; the ordinary atomic dispatch claim permits
+only one publication. A live confirmed callback reuses its local receipt. An expired uncertain
+send still blocks a fresh intent. Reservations contain no credential, key or readable message;
+expired reservations and those without a route are cleaned when another callback is prepared.
+This does not queue a background retry, schedule a call or change any enforced wait.
+
 IndexedDB version 3 added `alertChannels`, `alertInbox`, `alertReplay`, `alertOutbox` and
 `alertMeta`, preserving version 1 and 2 data. Mailbox writes request `durability: strict` and
 resolve only at transaction completion. See the [IndexedDB transaction specification](https://www.w3.org/TR/IndexedDB/#transaction-concept).

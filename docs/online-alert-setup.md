@@ -75,6 +75,12 @@ checks; this is not permanent account-wide service protection.
 
 ## Token, stop and recovery behavior
 
+Real callback requests share one durable intent on a route during its ten-minute lifetime.
+Repeated taps or concurrent tabs cannot publish that callback twice. A confirmed live request
+returns its saved receipt; uncertainty requires a separate read-only check, including after
+the message expires. Practice alerts and signed questions keep their separate flows. The
+callback-only recovery operation excludes practice and signed-message receipts.
+
 Tokens live only in the visible setup page's memory. They are never saved, put in a URL,
 written to the sharing journal or sent to another provider. Leaving, hiding, locking,
 reloading, page closure and stopping sharing disconnect the session and abort pending work.

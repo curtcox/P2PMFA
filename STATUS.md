@@ -28,6 +28,8 @@ with it, this file wins.
   Saved reminders now have separately consented SubEtha storage checks using the original
   connected sending route, with exact receipt verification and offline proof display.
   Independent local claims and stop/pair-change fences prevent stale results. No reminder is re-sent.
+  Real callback requests now share a durable ten-minute intent per route across tabs and
+  restarts; only one dispatch claim succeeds. The shorter slow-down callback flow is next.
   CI deploys are off until a token is added (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).

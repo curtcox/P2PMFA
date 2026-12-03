@@ -7,6 +7,7 @@ import { createProviderHttp } from './providers/http.js';
 import { sharing } from './sharing.js';
 import { alertNow, createAlertChannel, readAlertChannel, readLocalAlertChannel, verifyAlertChannel, allProviderAlertChannels } from './alert-storage.js';
 import { queueOutgoingAlert, listAlertOutbox } from './alert-outbox.js';
+import { queueCallbackAlert } from './callback-outbox.js';
 import { queuePresence } from './presence-mailbox.js';
 import { storeIncomingAlert, listAlertInbox, openInboxAlert } from './alert-inbox.js';
 import { dispatchOutgoingAlert, reconcileOutgoingAlert, receiveIncomingAlerts } from './alert-dispatch.js';
@@ -99,9 +100,22 @@ export async function sendProviderAlert(handle, { practice = false, signal }) {
   const unresolved = (await listAlertOutbox()).find(row => row.channel === handle.id && ['queued', 'unconfirmed'].includes(row.state) && !row.cancelled);
   if (unresolved) throw new Error('Check the previous send before sending another alert.');
   const created = alertNow();
-  const row = await queueOutgoingAlert(handle, ctx.pair.secret,
-    { created, expires: created + 600, reason: 'asked-to-wait', practice }, { operationId: crypto.randomUUID() });
-  return dispatchOutgoingAlert(handle, row.id, ctx.session.adapter, { signal: ctx.signal });
+  const row = practice ? await queueOutgoingAlert(handle, ctx.pair.secret,
+    { created, expires: created + 600, reason: 'asked-to-wait', practice }, { operationId: crypto.randomUUID() })
+    : await queueCallbackAlert(handle, ctx.pair.secret);
+  if (row.state === 'delivered') return { outcome: 'delivered', receiptId: row.receiptId, alreadyConfirmed: true };
+  if (row.state !== 'queued') throw new Error('Check the previous send before asking again.');
+  return await dispatchOutgoingAlert(handle, row.id, ctx.session.adapter, { signal: ctx.signal }) || { outcome: 'unknown' };
+}
+
+export async function checkPreviousProviderCallback(handle, { signal }) {
+  const ctx = await current(handle, 'send', signal);
+  const rows = (await listAlertOutbox()).filter(row => row.channel === handle.id && row.practice === false && !row.protocol)
+    .sort((a, b) => b.queued - a.queued || b.id.localeCompare(a.id));
+  const row = rows[0];
+  if (!row) throw new Error('There is no saved callback request on this route.');
+  if (row.state === 'queued') throw new Error('The saved request was not sent. Use another way to reach your person.');
+  return reconcileOutgoingAlert(handle, row.id, ctx.session.adapter, { signal: ctx.signal });
 }
 
 /** Transport receipt is separate from the pinned peer's signed answer. */
