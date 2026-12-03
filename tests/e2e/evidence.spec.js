@@ -5,6 +5,14 @@ import { offlineDevice } from './helpers.js';
 const upload = (name, text) => ({ name, mimeType: 'application/json', buffer: Buffer.from(text) });
 const sample = '<img src=x onerror=alert(1)> Called my bank — café. ' + 'a'.repeat(150);
 
+async function allowLocalFilesOffline(context, browser) {
+  if (browser.browserType().name() !== 'webkit') return;
+  // Playwright WebKit's offline switch blocks File.text/FileReader too (NotReadableError),
+  // even for real disk files. Block network requests while allowing local file reads.
+  await context.route('**/*', (route) => route.abort('internetdisconnected'));
+  await context.setOffline(false);
+}
+
 test('encrypted notes open offline on a fresh recipient device and do not replace local notes', async ({ browser }) => {
   const { context, page } = await offlineDevice(browser, 'Pat');
   await page.getByTestId('response').click();
@@ -34,6 +42,7 @@ test('encrypted notes open offline on a fresh recipient device and do not replac
   await other.reload();
   await receiver.setOffline(true);
   if (browser.browserType().name() !== 'webkit') await other.reload();
+  await allowLocalFilesOffline(receiver, browser);
   await expect(other.getByRole('heading', { name: 'Open encrypted notes', exact: true })).toBeVisible();
   await other.getByTestId('evidence-open').click();
   await expect(other.getByTestId('evidence-error')).toContainText('Choose both');
@@ -120,6 +129,7 @@ test('leaving during encryption discards the late result and revokes finished do
 
 test('changing a selected file discards a late decryption result', async ({ browser }) => {
   const { context, page } = await offlineDevice(browser, 'Pat');
+  await allowLocalFilesOffline(context, browser);
   const { vectors } = JSON.parse(await readFile('spec/evidence-vectors.json', 'utf8'));
   const vector = vectors[1];
   await page.getByTestId('evidence').click();

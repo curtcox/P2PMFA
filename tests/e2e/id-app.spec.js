@@ -5,7 +5,8 @@ test('leaving pairing stops a camera stream whose permission resolves late', asy
   const { context, page } = await offlineDevice(browser, 'Pat');
   await page.evaluate(() => {
     window.stoppedTracks = 0;
-    navigator.mediaDevices.getUserMedia = () => new Promise((resolve) => {
+    // WebKit can replace the MediaDevices wrapper between routes. Mock its shared prototype.
+    Object.getPrototypeOf(navigator.mediaDevices).getUserMedia = () => new Promise((resolve) => {
       window.grantCamera = () => {
         const stream = new MediaStream();
         stream.getTracks = () => [{ stop: () => { window.stoppedTracks++; } }];

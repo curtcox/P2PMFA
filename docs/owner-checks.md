@@ -1,4 +1,4 @@
-# Phase 1: checks to run with people and phones
+# Checks to run with people and phones
 
 These checks need real devices and volunteers. Automated browser tests do not replace them.
 Record results in `docs/security/`, including failures. Keep `STATUS.md` pending until there
@@ -37,6 +37,26 @@ until any useful failure details have been collected. Never send a real payment.
 Repeat storage checks after one day, one week and eight weeks without opening the app in
 between the agreed checks. Record installation and storage-persistence status. These longer
 checks inform the storage spike; they do not block recording the initial offline result.
+
+## Encrypted response notes on real phones
+
+Run this after the tested build has been deployed. Use invented notes only.
+
+1. Start response notes and add a short message. Choose **Save an encrypted copy of my notes**,
+   then make the copy. Save both files. Confirm that you can find them in the phone's Files
+   or Downloads app, and move the opening key to a separate safe place.
+2. Give both files to the second phone for this test. Load **Open encrypted notes** at
+   `https://app.p2pmfa.org/#/evidence` before disconnecting. It should not ask for a name or pairing.
+3. Put that phone in airplane mode with Wi-Fi off. Choose both files and open them. Check
+   every line, including accented words. Try a key from another export: no text should appear.
+4. Close the notes with the screen's button. Both file choices and the opened text must clear.
+   Open them again, leave the screen, then return: neither the text nor selected files may remain.
+5. If device unlock is on, open the notes and leave the app. Returning must show the lock
+   instead of the opened text. After unlocking, choose the files again.
+
+Record file-picker, download and sharing problems separately from the code-check timing.
+Playwright's WebKit offline switch also blocks local file reads, so its automated file tests
+block network requests instead. They do not replace this real airplane-mode test.
 
 ## Five people over 65
 
@@ -81,7 +101,9 @@ vectors, `app/js/core/`, storage and service-worker code, the device unlock impl
 present, disclosures, threat model and scenario scripts. Include the checks above and their
 results. Ask for review of commitment binding, entropy and guessing limits, live relay,
 challenge reuse, key storage, refresh rollback, enrollment and lost-phone recovery, local
-unlock bypasses, cache updates and origin isolation. Review online features separately as
+unlock bypasses, cache updates and origin isolation. Include `spec/evidence-v1.md`, its vectors
+and reference reader, `app/js/evidence.js` and the evidence screens when reviewing encrypted
+note export. Review online features separately as
 they arrive; a Phase 1 review does not cover Phase 2.
 
 Ask for reproducible findings with severity and suggested remedies. Log date, scope, reviewer,
