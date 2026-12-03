@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createSharingControls } from '../app/js/sharing.js';
 import { DISCLOSURES } from '../app/js/disclosures.js';
 import { createSubethaAdapter } from '../app/js/providers/subetha.js';
+import { createCronlyAdapter } from '../app/js/providers/cronly.js';
 import { prepareEncryptedReminder } from './phase2-alert.mjs';
 
 export function localProviderOptions(sites, authorization) {
@@ -56,4 +57,34 @@ export async function verifySubethaAdapter(api, sites, pubAuth, readAuth, reader
   const different = await prepareEncryptedReminder();
   await assert.rejects(adapter.publish({ ...row, envelope: different.envelope }, { signal }));
   console.log('ok actual SubEtha adapter: lost POST reply reconciled by exact stored ciphertext, same-key replay has one message, conflicting payload refused');
+}
+
+export async function verifyCronlyAdapter(sites, job, auth = 'LocalDev phase2-owner') {
+  const options = localProviderOptions(sites, auth), realTransport = options.transport;
+  let lost = false;
+  options.transport = async (url, init) => {
+    const response = await realTransport(url, init);
+    if (init.method === 'POST' && !url.includes('dry_run=1') && !lost) {
+      assert.equal(response.status, 200, 'Local Cronly schedule must succeed before its reply is deliberately lost');
+      lost = true; await response.body?.cancel(); throw new Error('Invented lost schedule reply');
+    }
+    return response;
+  };
+  const adapter = createCronlyAdapter({ job, maxLimitMicrodollars: 1_000_000 }, options);
+  const signal = new AbortController().signal;
+  const at = new Date(Date.now() + 60_000).toISOString();
+  const input = { case: 'adapter-check' };
+  const quote = await adapter.quote({ at, input }, { signal });
+  const operationId = crypto.randomUUID();
+  const request = { operationId, at, input, definitionHash: quote.definitionHash, executionLimitMicrodollars: quote.executionQuoteMicrodollars };
+  await assert.rejects(adapter.schedule(request, { signal }), /lost schedule reply/);
+  const scheduled = await adapter.schedule(request, { signal });
+  assert.equal(scheduled.outcome, 'scheduled');
+  const status = await adapter.status(scheduled.onceId, { signal });
+  assert.equal(status.outcome, 'found');
+  assert.equal(status.onceId, scheduled.onceId);
+  const cancelled = await adapter.cancel(scheduled.onceId, { signal });
+  assert.equal(cancelled.outcome, 'cancelled');
+  assert.equal((await adapter.status(scheduled.onceId, { signal })).state, 'cancelled');
+  console.log('ok actual Cronly adapter: dry-run quote, lost schedule replay, readback status and confirmed cancellation');
 }

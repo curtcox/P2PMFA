@@ -41,3 +41,13 @@ push delivery, approval, DBA gate decision or enforced wait. SubEtha is trusted 
 storage honestly; this is authenticated API evidence, not a signed public receipt. The S2
 ciphertext separately authenticates to its paired recipient. Retention, deletion and bounded
 reads can make a real acceptance impossible to confirm; leave it unconfirmed.
+
+## Cronly one-shot reminders
+
+`providers/cronly.js` pins one named job and a bounded `maxLimitMicrodollars` price cap.
+`quote` requests a `dry_run=1` quote and refuses quotes above the cap. `schedule` sends the
+operation UUID as `Idempotency-Key` alongside the reviewed `definition_hash` and price limit,
+then independently reads back the created one-shot record. `status` maps 404 to `unknown`
+because absence never proves an earlier attempt did not run. `cancel` sends `DELETE` and
+requires an independent readback showing `state === 'cancelled'` before reporting success.
+Scheduling or cancelling a Cronly reminder never starts, extends or cancels a DBA wait.
