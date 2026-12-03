@@ -39,3 +39,18 @@ describe('verified private topic setup', () => {
     expect(f.transport).toHaveBeenCalledTimes(1);
   });
 });
+
+it('binds a receiver-owned inbox to one paired publisher/reader and only poll plus Web Push', () => {
+  const receiver = subscriptionBinding({ topic: '@receiver/alerts', actorHandle: 'receiver', purpose: 'receive',
+    topology: 'receiver-inbox', peerAccountId: reader });
+  const value = { name: receiver.topic, owner: meta.owner, policy: { ...meta.policy,
+    allowed_publishers: [reader], allow_transports: ['poll', 'webpush'] } };
+  expect(verifyPrivateTopic(value, receiver)).toEqual({ topic: receiver.topic, owner: meta.owner });
+  for (const policy of [{ allowed_publishers: [] }, { allowed_publishers: [reader, '*'] },
+    { allow_transports: ['poll', 'webpush', 'sms'] }, { deny_transports: ['webpush'] }]) {
+    expect(() => verifyPrivateTopic({ ...value, policy: { ...value.policy, ...policy } }, receiver)).toThrow();
+  }
+  expect(() => subscriptionBinding({ ...receiver, actorHandle: 'other' })).toThrow();
+  expect(subscriptionBinding({ topic: '@receiver/alerts', actorHandle: 'sender', purpose: 'send',
+    topology: 'receiver-inbox', peerAccountId: meta.owner }).purpose).toBe('send');
+});

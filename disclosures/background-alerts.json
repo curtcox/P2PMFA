@@ -1,0 +1,15 @@
+{
+  "feature": "background-alerts",
+  "title": "Optional background browser alerts",
+  "panel": { "label": "Background alerts", "route": "#/disclosures", "mode": "off", "modes": ["own-account"] },
+  "files": ["app/js/background-alerts.js", "app/js/push-inbox.js", "app/js/providers/http.js"],
+  "summary": "Background alerts need separate permission. Notifications say only Open P2PMFA. Your pair keys stay on this device.",
+  "shown_on": "app/js/screens/alerts.js",
+  "sends": [
+    { "what": "After a verified practice and your agreement, this browser creates a push subscription. Its delivery address and push-encryption public/authentication data are sent to SubEtha through your DBA device. SubEtha sends the encrypted alert to your browser's push service. The service worker authenticates it with your saved pair key, stores ciphertext and replay protection, and shows only a generic notification. No DBA credential or readable alert is sent to the push service.", "to": "Your own receiving SubEtha account, devicebasedauth.org for device sign-in and signed requests, and the push service chosen by your browser. They see subscription, topic, account, timing and delivery metadata. The receiving account pays push delivery and endpoint rent.", "kept": "The browser keeps its push subscription until you remove it or the browser clears it. SubEtha keeps the registered endpoint until confirmed removal, revocation or provider cleanup. Charges may continue while an endpoint remains. Alert ciphertext and replay markers expire after at most ten minutes; local route and endpoint status contain no DBA key or credential.", "stop": "Stop all app sharing disables local background processing, closes app notifications and asks the browser to unsubscribe. It cannot recall an in-flight push or guarantee a suspended browser handles the stop instantly. Remove the provider endpoint while signed in to confirm service-side cancellation and stop rent. A failed or lost removal reply leaves service cancellation unconfirmed. Revoke the device or endpoint in SubEtha or DBA if needed." }
+  ],
+  "network": [
+    { "file": "app/js/background-alerts.js", "api": "PushManager.subscribe", "target": "browser-push-service", "why": "Explicit browser notification permission and push subscription for authenticated, generic background alerts." },
+    { "file": "app/js/providers/http.js", "api": "fetch", "target": "subetha.us", "why": "Guarded endpoint quotes, registration, bounded subscription readback and confirmed removal; DBA mode uses the signing frame instead of a token." }
+  ]
+}

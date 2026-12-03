@@ -2,10 +2,10 @@
 
 This build can use a person's own SubEtha account with an explicitly entered token. Open a
 paired person's page and choose **Set up optional online alerts**. It does not deploy or
-configure a production account. DBA device sign-in is later work; tab-only tokens were chosen
-by the owner on 2026-12-03.
+configure a production account. Tab-only tokens remain available. [DBA device sign-in and background alerts](background-alerts.md)
+now add a separate opt-in flow; no production account is configured.
 
-There is no background subscription: the receiving person must keep the page visible and tap
+For original poll-only token routes, there is no background subscription: the receiving person must keep the page visible and tap
 **Check for alerts now**. There is no push, SMS, email, voice escalation or two-minute reach
 guarantee. The slow-down button still sends nothing automatically. An alert neither proves
 identity nor approves a request or starts/cancels an enforced wait.
@@ -43,7 +43,7 @@ Create short-lived tokens with small spending limits in SubEtha. The sender need
 `publish:@sender/p2pmfa_sam` and `subscribe:@sender/p2pmfa_sam`; the receiver needs only
 `subscribe:@sender/p2pmfa_sam`. SubEtha's `topics` permission applies to the account's topics,
 not only this one. Do not use an account admin token. The app does not introspect token scopes;
-the service enforces them. DBA credentials are not used by this setup.
+the service enforces them. The token path uses no DBA credential. The separate signing-frame path keeps it on DBA’s origin.
 
 ## Consent and practice
 

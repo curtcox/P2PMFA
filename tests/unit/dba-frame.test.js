@@ -20,6 +20,7 @@ describe('DBA frame boundary', () => {
   it('asks for exact topics, limited actions and a bounded budget; no session/admin permission', () => {
     expect(subethaDeviceGrants(['@person/inbox'], { receive: true })).toEqual([{ audience: 'subetha.us',
       actions: ['subetha:subscribe', 'subetha:notify'], resources: ['@person/inbox'], limits: { spend_usd_per_month: 1 } }]);
+    expect(subethaDeviceGrants(['@person/inbox'], { readOnly: true })[0].actions).toEqual(['subetha:subscribe']);
     for (const topics of [[], ['*'], ['https://elsewhere'], ['@person/*']]) expect(() => subethaDeviceGrants(topics)).toThrow();
     expect(() => subethaDeviceGrants(['@person/inbox'], { monthlyDollars: 100 })).toThrow();
   });

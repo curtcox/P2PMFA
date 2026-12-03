@@ -1,4 +1,5 @@
 import { DISCLOSURES } from '../disclosures.js';
+import { stopBackgroundAlerts } from '../background-alerts.js';
 import { sharing } from '../sharing.js';
 import { clearSharingHistory, sharingHistory } from '../store.js';
 import { back, button, formatDate, h, link, mount, note, onLeave } from '../ui.js';
@@ -32,7 +33,7 @@ export async function disclosuresScreen() {
       badge.textContent = mode === 'device' ? 'On this device' : mode === 'own-account' ? 'My own provider account (requests allowed)' : 'Off';
     }
   };
-  const stop = button('Stop all app sharing', () => updateStatus(sharing.stopAll()), 'primary', 'sharing-stop');
+  const stop = button('Stop all app sharing', async () => { updateStatus(sharing.stopAll()); try { await stopBackgroundAlerts(); } catch { error.textContent = 'Local background alerts are disabled. Browser unsubscribe was not confirmed; check SubEtha for remaining endpoints and charges.'; } }, 'primary', 'sharing-stop');
   const refreshHistory = async () => {
     const current = ++sequence;
     try {
@@ -67,7 +68,7 @@ export async function disclosuresScreen() {
       h('p', { class: 'badge trust-high', 'data-sharing-feature': statement.feature }, statement.panel.mode === 'device' ? 'On this device' : sharing.mode(statement.feature) === 'own-account' ? 'My own provider account (requests allowed)' : 'Off'),
       h('p', {}, statement.summary),
       h('details', { class: 'fallback' }, h('summary', {}, 'What is sent, who sees it, and how to stop'), ...details(statement.sends)),
-      statement.feature === 'circle-alerts' ? note('Choose a paired person, then open optional online alert setup. A saved route alone does not keep a connection open.') : link('Open this feature', statement.panel.route))),
+      ['circle-alerts', 'background-alerts'].includes(statement.feature) ? note('Choose a paired person, then open optional online alert setup. A saved route alone does not keep a connection open.') : link('Open this feature', statement.panel.route))),
     h('h2', {}, 'App sharing history'),
     note('The latest 100 requests are kept here, with their disclosure text and outcome. Notes, keys, messages, account details and credentials are never part of this list. It does not record app updates, websites you open, printouts or files you share yourself.'),
     note('An empty or cleared list does not prove nothing was sent. Clearing it does not delete data from anyone else. A stopped or failed request may already have reached a service.'),

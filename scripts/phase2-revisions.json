@@ -2,5 +2,5 @@
   "dba": { "repository": "curtcox/device-based-auth", "commit": "6311930426207fc7e5795ef553cba9600b4b7faf" },
   "hashbin": { "repository": "curtcox/hashbin.org", "commit": "79ae64adaca53988663b92e898969899995eaf86" },
   "cronly": { "repository": "curtcox/cronly", "commit": "2635ca34741aa0ddef99b328efa3a7be1690dd62" },
-  "subetha": { "repository": "curtcox/subetha", "commit": "41784bcaf937ff8a4793c1540e6303002b74d150" }
+  "subetha": { "repository": "curtcox/subetha", "commit": "8e0a94226005aa0f389f77ecdbff135ea72c4c3b" }
 }

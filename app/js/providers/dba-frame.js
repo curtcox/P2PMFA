@@ -4,11 +4,11 @@ const RELEASE = '1.2';
 const MAX_BODY = 262144;
 const fail = () => new Error('The DBA connection was not confirmed. Try again or use another way.');
 
-export function subethaDeviceGrants(topics, { receive = false, monthlyDollars = 1 } = {}) {
+export function subethaDeviceGrants(topics, { receive = false, readOnly = false, monthlyDollars = 1 } = {}) {
   if (!Array.isArray(topics) || !topics.length || topics.length > 32 ||
       topics.some(topic => typeof topic !== 'string' || !/^@[a-z0-9-]{1,39}\/[A-Za-z0-9_-]{1,64}$/.test(topic)) ||
       !Number.isFinite(monthlyDollars) || monthlyDollars < 0 || monthlyDollars > 10) throw new Error('Invalid device permissions or spending limit');
-  return [{ audience: 'subetha.us', actions: receive ? ['subetha:subscribe', 'subetha:notify'] : ['subetha:publish', 'subetha:subscribe'],
+  return [{ audience: 'subetha.us', actions: receive ? ['subetha:subscribe', 'subetha:notify'] : readOnly ? ['subetha:subscribe'] : ['subetha:publish', 'subetha:subscribe'],
     resources: [...new Set(topics)], limits: { spend_usd_per_month: monthlyDollars } }];
 }
 
@@ -122,7 +122,7 @@ export async function openDbaFrame(container, grants, { signal }) {
   iframe.hidden = true;
   const channel = new MessageChannel();
   const client = createDbaPort(channel.port1, { embedder: location.origin,
-    onShow: height => { iframe.hidden = false; iframe.height = String(height); }, onHide: () => { iframe.hidden = true; },
+    onShow: height => { iframe.hidden = false; iframe.height = String(height); iframe.scrollIntoView({ block: 'nearest' }); }, onHide: () => { iframe.hidden = true; },
     onClose: () => { iframe.remove(); signal.removeEventListener('abort', abort); },
   });
   const abort = () => client.disconnect();

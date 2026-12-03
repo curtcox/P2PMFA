@@ -67,10 +67,15 @@ continue to run independently and need no sibling checkouts.
    rejects changed input, leaves an unknown intent uncreated, preserves one identity on
    explicit replay, and confirms cancellation by readback. The Cronly adapter scenario runs
    before the reminder executes to respect the service's per-job one-minute cooldown.
-5. Cancelling a reminder and successfully delivering another both leave the DBA action pending.
+5. Actual scoped DBA devices read owned policy without admin, exchange an encrypted alert
+   through a receiver-owned inbox, quote/register/reuse an owned Web Push endpoint, reject
+   another device’s deletion, and confirm removal by readback. The endpoint is deleted before
+   publishing, so the test never sends an external push. SubEtha is pinned to the read-only
+   policy support on `codex/p2pmfa-device-topic-read` (`8e0a942`); production deployment remains.
+6. Cancelling a reminder and successfully delivering another both leave the DBA action pending.
    Only the authoritative DBA decision becomes eligible at the stored server deadline. A fresh
    request can be vetoed; the earlier quorum and reminder cannot authorize it.
-6. Removing a helper requires a durable announcement in both consenting accounts' DBA inboxes
+7. Removing a helper requires a durable announcement in both consenting accounts' DBA inboxes
    and a deadline at least 24 hours later. The old roster stays in force. Stopping disclosure
    is immediate without shortening that deadline or removing approval authority. Cancelling
    the weakening preserves the stronger policy.

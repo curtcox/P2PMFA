@@ -28,14 +28,14 @@ export async function boundedText(response, signal, limit = 16384) {
   } finally { signal.removeEventListener('abort', abort); reader.releaseLock(); }
 }
 
-export function createProviderHttp(provider, { authorize, signedTransport, controls = sharing, transport = (url, options) => fetch(url, options) }) {
+export function createProviderHttp(provider, { authorize, signedTransport, feature = PROVIDER_FEATURE, controls = sharing, transport = (url, options) => fetch(url, options) }) {
   const origin = ORIGINS[provider];
   if (!origin || (typeof authorize === 'function') === (typeof signedTransport === 'function')) throw new Error('Unsupported provider configuration');
   return async function request(path, { method = 'GET', body, idempotencyKey, signal, ndjson = false, allowNotFound = false, accepted = [200] } = {}) {
     const url = new URL(path, origin);
     if (url.origin !== origin || url.username || url.password || url.hash || !path.startsWith('/') || path.startsWith('//')) throw new Error('Invalid provider destination');
     if (!signal || signal.aborted) throw new DOMException('Provider action was stopped', 'AbortError');
-    return controls.run(PROVIDER_FEATURE, async ({ signal: consentSignal }) => {
+    return controls.run(feature, async ({ signal: consentSignal }) => {
       const combined = AbortSignal.any([signal, consentSignal, AbortSignal.timeout(10000)]);
       combined.throwIfAborted();
       const authorization = signedTransport ? null : await authorize({ provider, method, url: url.href, signal: combined });

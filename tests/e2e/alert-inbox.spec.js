@@ -132,6 +132,6 @@ test('version-two migration keeps local data and the old sharing journal', async
     const db = await store.openDatabase();
     return { name: await store.getSetting('myName'), pairs: await store.listPairs(), history: await store.sharingHistory(), version: db.version, stores: Array.from(db.objectStoreNames) };
   });
-  expect(saved).toMatchObject({ name: 'Pat', pairs: [{ name: 'Sam' }], history: [{ id: 'retained' }], version: 3 });
+  expect(saved).toMatchObject({ name: 'Pat', pairs: [{ name: 'Sam' }], history: [{ id: 'retained' }], version: 4 });
   expect(saved.stores).toEqual(expect.arrayContaining(['alertInbox', 'alertOutbox', 'alertReplay', 'alertChannels']));
 });

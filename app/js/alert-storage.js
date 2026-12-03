@@ -124,3 +124,5 @@ export function listProviderAlertChannels(pairId, { now = alertNow } = {}) {
 }
 
 export const readLocalAlertChannel = (handle) => alertTransaction(state => requireChannel(state, handle, { localRead: true }));
+
+export const allProviderAlertChannels = () => alertTransaction(state => [...state.tables.alertChannels.values()].filter(row => row.providerBinding && !row.revoked));

@@ -6,9 +6,10 @@ topic-to-pair binding, encrypted practice verification and explicit foreground t
 
 ## Database and binding lifecycle
 
-IndexedDB version 3 adds `alertChannels`, `alertInbox`, `alertReplay`, `alertOutbox` and
+IndexedDB version 3 added `alertChannels`, `alertInbox`, `alertReplay`, `alertOutbox` and
 `alertMeta`, preserving version 1 and 2 data. Mailbox writes request `durability: strict` and
 resolve only at transaction completion. See the [IndexedDB transaction specification](https://www.w3.org/TR/IndexedDB/#transaction-concept).
+Version 4 adds `alertPush` for explicit background consent and endpoint metadata.
 Browser eviction, device loss, clearing site data and faulty hardware can still destroy data.
 The app's storage-persistence request is not a backup or an exactly-once delivery guarantee.
 

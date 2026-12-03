@@ -1,8 +1,9 @@
+import { handleAlertPush, stopWorkerPush } from './js/push-inbox.js';
 /**
  * Offline cache for the app's own files. Same-origin only; no data is sent anywhere
  * (disclosures/id-app.json). Bump VERSION whenever a file in FILES changes.
  */
-const VERSION = 'p2pmfa-app-0.1.0-25';
+const VERSION = 'p2pmfa-app-0.1.0-26';
 const FILES = [
   './',
   'index.html',
@@ -12,6 +13,8 @@ const FILES = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'js/app.js',
+  'js/background-alerts.js',
+  'js/push-inbox.js',
   'js/alert-dispatch.js',
   'js/alert-inbox.js',
   'js/alert-outbox.js',
@@ -69,4 +72,17 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
   event.respondWith(caches.match(event.request, { ignoreSearch: true }).then((hit) => hit || fetch(event.request)));
+});
+
+self.addEventListener('push', event => event.waitUntil(handleAlertPush(event.data?.text(), self.registration)));
+self.addEventListener('message', event => {
+  if (event.data?.type === 'p2pmfa-stop-background' && event.source?.url && new URL(event.source.url).origin === self.location.origin) {
+    event.waitUntil(stopWorkerPush(self.registration).catch(() => {}));
+  }
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const pairId = event.notification.data?.pairId;
+  if (typeof pairId !== 'string' || !/^[0-9a-f]{32}$/.test(pairId)) return;
+  event.waitUntil(self.clients.openWindow(new URL(`/#/p/${pairId}/alerts`, self.location.origin).href));
 });

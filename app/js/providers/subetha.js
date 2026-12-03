@@ -2,10 +2,11 @@
 import { fromBase64Url, toBase64Url, utf8 } from '../core/bytes.js';
 import { createProviderHttp } from './http.js';
 
-export function subethaBinding({ topic, actorHandle }) {
+export function subethaBinding({ topic, actorHandle, topology }) {
   if (typeof topic !== 'string' || !/^@[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?\/[A-Za-z0-9_-]{1,64}$/.test(topic) ||
       typeof actorHandle !== 'string' || !/^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/.test(actorHandle)) throw new Error('Invalid SubEtha account or topic');
-  return Object.freeze({ provider: 'subetha', topic, actorHandle });
+  if (topology !== undefined && topology !== 'receiver-inbox') throw new Error('Invalid alert topic ownership');
+  return Object.freeze({ provider: 'subetha', topic, actorHandle, ...(topology ? { topology } : {}) });
 }
 
 /** Ordinary ULID encoding: queued milliseconds and 80 hash bits from the random operation id. */
@@ -27,13 +28,13 @@ export async function publicationFor(row, binding) {
   let id = ''; const alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
   for (let i = 0; i < 26; i++) { id = alphabet[Number(n % 32n)] + id; n /= 32n; }
   return { id, topic: binding.topic, time: row.queued, expires: row.expires, message: row.envelope,
-    route: { mode: 'any', allow: ['ws', 'sse', 'poll'] } };
+    route: binding.topology === 'receiver-inbox' ? { mode: 'all', allow: ['poll', 'webpush'] } : { mode: 'any', allow: ['ws', 'sse', 'poll'] } };
 }
 
 export function verifyPublication(value, expected) {
   if (!value || Array.isArray(value) || Object.keys(value).sort().join(',') !== 'event,expires,id,message,route,time,topic' ||
       value.event !== 'message' || ['id', 'topic', 'time', 'expires', 'message'].some(key => value[key] !== expected[key]) ||
-      !value.route || Object.keys(value.route).sort().join(',') !== 'allow,mode' || value.route.mode !== 'any' ||
+      !value.route || Object.keys(value.route).sort().join(',') !== 'allow,mode' || value.route.mode !== expected.route.mode ||
       JSON.stringify(value.route.allow) !== JSON.stringify(expected.route.allow)) throw new Error('SubEtha receipt does not match this alert');
   return { outcome: 'delivered', receiptId: value.id };
 }
@@ -46,7 +47,7 @@ export function createSubethaAdapter(config, options) {
   return Object.freeze({
     binding,
     async publish(row, { signal }) {
-      if (binding.topic.split('/')[0] !== `@${binding.actorHandle}`) throw new Error('Only the topic owner may publish circle alerts');
+      if (binding.topology !== 'receiver-inbox' && binding.topic.split('/')[0] !== `@${binding.actorHandle}`) throw new Error('Only the topic owner may publish circle alerts');
       const expected = await publicationFor(row, binding);
       await account(signal);
       const value = await request('/', { method: 'POST', body: expected, idempotencyKey: row.operationId, signal });

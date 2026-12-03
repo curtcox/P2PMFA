@@ -117,3 +117,20 @@ they arrive; a Phase 1 review does not cover Phase 2.
 Ask for reproducible findings with severity and suggested remedies. Log date, scope, reviewer,
 findings and fix commits in `docs/security/README.md`; verify each fix and document accepted
 limitations. Never send a reviewer's private report to a public service without their agreement.
+
+## DBA and background browser alerts
+
+Use two consenting people and private practice topics. Follow `docs/background-alerts.md`.
+Production testing needs the approved SubEtha policy-read support deployed first. Confirm the
+DBA popup shows this exact app origin, topic permissions and chosen monthly cap; the app must
+not receive a credential or request an admin/session grant. Reconnect with a wider approved
+device and confirm old unmatched background registrations are marked for review.
+
+On real iOS (home-screen installation) and Android devices, verify notification permission,
+quoted prices, registration readback and the generic **Open P2PMFA** preview. Lock the device
+and close the app, send a practice, then unlock to open it. Repeat with denied permission,
+expired/revoked device access, offline delivery, key refresh and full storage. Stopping sharing
+from another tab must suppress later pushes and preserve local inbox access. Verify browser
+unsubscribe separately from confirmed SubEtha endpoint removal and ongoing endpoint rent.
+Record timing and failure outcomes; native notification display and push-vendor delivery are
+not proved by the headless tests. No staged two-minute human-reach result is claimed yet.

@@ -6,8 +6,8 @@ before name setup; an enabled device unlock still guards it. Its text is bundled
 `disclosures/*.json` by `npm run disclosures:write`. CI checks that the bundle matches.
 
 Local checks stay on the device. Optional [online alerts](online-alert-setup.md) use an
-explicitly entered SubEtha token, private topic, trusted pair comparison and encrypted practice
-verification. No request is made merely by opening the panel or setup screen. The panel shows
+explicitly entered SubEtha token or DBA device sign-in, private topic, trusted pair comparison and encrypted practice
+verification. No provider request or frame load is made merely by opening the panel or setup screen. Background worker consent and stopping are described in [background alerts](background-alerts.md). The panel shows
 whether online requests are allowed; an allowed mode is not proof of a connected tab, active
 subscription or human reach. Cronly reminders and enforced waits have no setup here.
 The generator allows the reviewed `circle-alerts` own-account mode and keeps local features
@@ -16,7 +16,7 @@ separate. It rejects unsupported online modes.
 ## Stop behavior
 
 `app/js/sharing.js` owns small stop and consent records in localStorage, separate from pair keys.
-Missing, unreadable or invalid settings permit no remote sharing. Only the reviewed circle-alert feature can be granted own-account mode. Local features continue working
+Missing, unreadable or invalid settings permit no remote sharing. Only the reviewed circle-alert and background-alert features can be granted own-account mode. Local features continue working
 when sharing is stopped.
 
 Stopping invalidates every remote choice, changes the consent revision and aborts active guarded

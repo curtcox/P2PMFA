@@ -14,6 +14,7 @@ import { evidenceExportScreen, evidenceOpenScreen } from './screens/evidence.js'
 import { disclosuresScreen } from './screens/disclosures.js';
 import { promptsScreen } from './screens/prompts.js';
 import { redFlagsScreen } from './screens/redflags.js';
+import { initializeBackgroundAlerts } from './background-alerts.js';
 import { alertsScreen } from './screens/alerts.js';
 import { slowDownScreen } from './screens/slowdown.js';
 
@@ -74,7 +75,8 @@ async function start() {
   window.addEventListener('pageshow', (event) => { if (event.persisted) lockDevice(); });
   await route();
   requestPersistence().catch(() => {});
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  initializeBackgroundAlerts().catch(() => {});
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js', { type: 'module' }).catch(() => {});
 }
 
 start().catch((error) => {

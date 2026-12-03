@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 
 export const ROOTS = ['app', 'site'];
 const JS_APIS = [
+  ['PushManager.subscribe', /\bpushManager\.subscribe\s*\(/],
   ['fetch', /\bfetch\s*\(/],
   ['XMLHttpRequest', /\bXMLHttpRequest\b/],
   ['WebSocket', /\bWebSocket\b/],

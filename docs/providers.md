@@ -94,4 +94,4 @@ template is activated only by a future explicit sign-in action, after consent. E
 release and embedder binding, visible approval panels, response bounds, aborts and disconnect
 are checked locally. The frame keeps device keys, credentials and DPoP proofs on DBA's origin.
 The provider HTTP boundary can use signed transport instead of receiving an authorization
-header; it applies the same per-request consent and receipt checks. No sign-in UI is joined yet.
+header; it applies the same per-request consent and receipt checks. The online screen joins explicit device sign-in; receiver-owned inboxes can separately opt into background alerts (`docs/background-alerts.md`).

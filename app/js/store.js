@@ -5,7 +5,7 @@
  * Stores: settings, pairs, history, grids, sharing; alert channels, inbox, replay, outbox, meta.
  */
 const DB_NAME = 'p2pmfa';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 let dbPromise = null;
 
 function open() {
@@ -27,6 +27,7 @@ function open() {
         db.createObjectStore('grids', { keyPath: 'id' });
       }
       if (event.oldVersion < 2) db.createObjectStore('sharing', { keyPath: 'id' });
+      if (event.oldVersion < 4) db.createObjectStore('alertPush', { keyPath: 'id' });
       if (event.oldVersion < 3) {
         for (const name of ['alertChannels', 'alertInbox', 'alertReplay', 'alertOutbox', 'alertMeta']) db.createObjectStore(name, { keyPath: 'id' });
       }
@@ -70,7 +71,7 @@ export const deletePair = (id) => changePair(id, null);
 async function changePair(id, pair) {
   const db = await open();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(['pairs', 'history', 'alertChannels', 'alertInbox', 'alertOutbox'], 'readwrite', { durability: 'strict' });
+    const tx = db.transaction(['pairs', 'history', 'alertChannels', 'alertInbox', 'alertOutbox', 'alertPush'], 'readwrite', { durability: 'strict' });
     const pairs = tx.objectStore('pairs');
     const old = pairs.get(id);
     old.onsuccess = () => {
@@ -79,6 +80,10 @@ async function changePair(id, pair) {
         request.onsuccess = () => {
           const channels = new Set(request.result.filter(row => row.pairId === id).map(row => row.id));
           for (const channel of channels) tx.objectStore('alertChannels').delete(channel);
+          const pushes = tx.objectStore('alertPush').getAll();
+          pushes.onsuccess = () => {
+            for (const row of pushes.result) if (channels.has(row.id)) tx.objectStore('alertPush').put({ ...row, enabled: false, status: 'needs-removal' });
+          };
           for (const name of ['alertInbox', 'alertOutbox']) {
             const rows = tx.objectStore(name).getAll();
             rows.onsuccess = () => {
