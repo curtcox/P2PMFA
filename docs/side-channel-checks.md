@@ -53,3 +53,12 @@ signing, late dispatch replies, policy/key changes, missing routes and mobile la
 The worker shares the authenticated atomic
 state transition; OS and phone delivery still need the background acceptance checklist.
 The existing alert stop/restart/replay and provider receipt checks also apply.
+
+The [joined browser/service checkpoint](phase2-integration.md) runs these visible flows in
+two independent Chromium stores against pinned local Workers. Both routes are practised,
+then a signed question receives a Yes and a not-me correction. Both real answer success
+replies are deliberately lost. Reload and separately consented read-only receipt checks
+confirm each exact saved message without publishing again or undoing not-me. Repeated real
+inbox reads deduplicate; both local warnings survive offline reload. The real DBA action
+stays pending after identity replies. This uses scoped local tokens and adapted loopback
+routing, not a live browser DBA approval, production delivery or proof a person was reached.

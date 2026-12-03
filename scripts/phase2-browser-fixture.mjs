@@ -20,6 +20,7 @@ export async function openBrowserCheckpoint(sites, ownCleanup) {
     browser = await chromium.launch();
     const requests = [], publications = [], failures = [];
     return { close, requests, publications, failures, async device(name, account) {
+      const faults = { loseNextPublish: false, lostReplies: 0 };
       const context = await browser.newContext({ baseURL: origin, viewport: { width: 390, height: 844 } });
       await context.route('**/*', async route => {
         const request = route.request(), url = new URL(request.url());
@@ -37,6 +38,12 @@ export async function openBrowserCheckpoint(sites, ownCleanup) {
           const response = await route.fetch({ url: `${local.origin}${url.pathname}${url.search}`, maxRedirects: 0, maxRetries: 0, timeout: 15000 });
           if (!response.ok()) failures.push(`SubEtha ${request.method()} ${url.pathname}: HTTP ${response.status()}`);
           if (request.method() === 'POST') publications.push({ account: name, body: request.postDataJSON() });
+          if (request.method() === 'POST' && faults.loseNextPublish && response.status() === 200) {
+            // Lose only a completed real success. Recovery must prove that exact stored
+            // message independently, through a fresh connection after browser reload.
+            faults.loseNextPublish = false; faults.lostReplies++;
+            await response.dispose(); await route.abort('failed'); return;
+          }
           await route.fulfill({ response, headers: { ...response.headers(), 'access-control-allow-origin': origin } });
         } catch {
           failures.push('Local browser transport failed'); await route.abort('failed').catch(() => {});
@@ -47,7 +54,7 @@ export async function openBrowserCheckpoint(sites, ownCleanup) {
       await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
       await context.setOffline(true);
       await page.getByTestId('my-name').fill(name); await page.getByTestId('save-name').click();
-      return { context, page, name, token: account.token, handle: account.handle, accountId: account.account_id };
+      return { context, page, name, token: account.token, handle: account.handle, accountId: account.account_id, faults };
     } };
   } catch (error) { await close(); throw error; }
 }
@@ -88,7 +95,7 @@ export async function connectSignedBrowser(device, pairId) {
   assert(await page.getByTestId('signed-token').inputValue() === '', 'Signed-check token field did not clear');
 }
 
-export async function receiveSignedBrowser(device, pairId) {
+export async function receiveSignedBrowser(device, pairId, { expectNew = true } = {}) {
   const page = device.page;
   await page.goto(`/#/p/${pairId}/receive`);
   await page.getByTestId('receive-consent').check();
@@ -96,6 +103,6 @@ export async function receiveSignedBrowser(device, pairId) {
   await page.getByTestId('receive-token').fill(device.token); await page.getByTestId('receive-connect-token').click();
   await expect(page.getByTestId('receive-status')).toContainText('Connected.');
   await page.getByTestId('receive-check').click();
-  await expect(page.getByTestId('receive-status')).toContainText('new alert was saved');
+  await expect(page.getByTestId('receive-status')).toContainText(expectNew ? 'new alert was saved' : 'No new alert was confirmed');
   await page.goto(`/#/p/${pairId}/signed-check`);
 }

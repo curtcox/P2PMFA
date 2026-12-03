@@ -104,7 +104,11 @@ continue to run independently and need no sibling checkouts.
    sent, received and answered Yes; a later signed not-me correction warns both local ends.
    Exact service receipts remain separate from identity answers. Both browsers reload offline
    with the saved not-me warning and no provider request. Two practice publications, one
-   question and two answers are the only sends. At each signed transition a real pending DBA
+   question and two answers are the only sends. Both real answer success replies are deliberately
+   lost: the uncertain Yes can still be corrected, and each exact answer receipt is recovered
+   after reload without another POST. Recovering the older Yes does not undo not-me. Repeated
+   real inbox reads create no duplicate saved alerts or change the negative result.
+   At each signed transition a real pending DBA
    action still requires its circle approvals. No signed identity answer can approve it.
 
 The timed local inbox read is bounded at two minutes. This is automated API receipt evidence,

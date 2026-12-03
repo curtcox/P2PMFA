@@ -58,20 +58,44 @@ export async function verifySignedBrowsers(sites, { api, sender, receiver, check
     await checkProtection();
 
     await receiveSignedBrowser(b, pairId); await expect(list(b)).toContainText('PRACTICE. They ask about money');
-    await connectSignedBrowser(b, pairId); await b.page.getByTestId('presence-yes').click();
-    await expect(list(b)).toContainText('Your Yes answer: stored by SubEtha');
+    await connectSignedBrowser(b, pairId); b.faults.loseNextPublish = true;
+    await b.page.getByTestId('presence-yes').click();
+    await expect(list(b)).toContainText('Your Yes answer: send unconfirmed');
+    await b.page.reload();
+    await expect(list(b)).toContainText('Your Yes answer: send unconfirmed');
+    await connectSignedBrowser(b, pairId);
     await receiveSignedBrowser(a, pairId);
     await expect(list(a)).toContainText('Yes: the paired device signed this answer');
     await expect(list(a)).toContainText('This does not approve a protected action.');
     await checkProtection();
 
     // A later signed correction must warn both local ends and supersede the earlier Yes.
+    b.faults.loseNextPublish = true;
     await b.page.getByTestId('presence-not-me').click();
-    await expect(list(b)).toContainText('Your not-me answer: stored by SubEtha');
+    await expect(list(b)).toContainText('Your not-me answer: send unconfirmed');
     await expect(list(b)).toContainText('You chose That was not me.');
+    await b.page.reload();
+    await expect(list(b)).toContainText('Your not-me answer: send unconfirmed');
+    await connectSignedBrowser(b, pairId);
+    const receiptIds = await b.page.locator('[data-testid^="presence-receipt-"]').evaluateAll(elements => elements.map(el => el.dataset.testid));
+    assert.equal(receiptIds.length, 2, 'Each uncertain answer needs its own exact receipt check');
+    const sent = harness.publications.length;
+    for (const id of receiptIds) {
+      await b.page.getByTestId(id).click(); await expect(b.page.getByTestId(id)).toHaveCount(0);
+      await expect(list(b)).toContainText('You chose That was not me.');
+    }
+    await expect(list(b)).toContainText('Your Yes answer: stored by SubEtha');
+    await expect(list(b)).toContainText('Your not-me answer: stored by SubEtha');
+    assert.equal(b.faults.lostReplies, 2, 'Both real accepted answer replies must have been deliberately lost');
+    assert.equal(harness.publications.length, sent, 'Read-only receipt checks must not publish again');
     await receiveSignedBrowser(a, pairId);
     await expect(list(a)).toContainText('They answered That was not me. Slow down and use another way.');
     await checkProtection();
+    const inboxSize = device => device.page.evaluate(async pairId => (await (await import('/js/saved-alerts.js')).listSavedAlerts(pairId)).length, pairId);
+    const beforeReplay = await inboxSize(a);
+    await receiveSignedBrowser(a, pairId, { expectNew: false });
+    await expect(list(a)).toContainText('They answered That was not me. Slow down and use another way.');
+    assert.equal(await inboxSize(a), beforeReplay, 'Repeated real inbox reads must not create duplicate saved alerts');
     assert.equal(harness.publications.length, 5, 'Two practices, one question, one Yes and one correction must be the only publications');
     assert.deepEqual(harness.failures, []);
     for (const device of [a, b]) {
@@ -82,6 +106,6 @@ export async function verifySignedBrowsers(sites, { api, sender, receiver, check
       assert.equal(harness.requests.length, count, 'Offline saved answers must not contact a provider');
       assert(await device.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Signed-check page overflows a phone viewport');
     }
-    console.log('ok actual Chromium app stores: offline pairing/signing comparison, separately consented two-way SubEtha practices, signed question/Yes/not-me, durable offline warnings; identity replies never satisfy DBA approvals');
+    console.log('ok actual Chromium app stores: offline pairing/signing comparison, two-way consented SubEtha practices, signed question/Yes/not-me, lost answer replies recovered after reload without another POST, replay deduplication and durable offline warnings; identity replies never satisfy DBA approvals');
   } finally { await harness.close(); }
 }
