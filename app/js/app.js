@@ -26,9 +26,11 @@ import { receiveScreen } from './screens/receive.js';
 import { signedCheckScreen } from './screens/signed-check.js';
 import { pairVouchScreen, vouchOthersScreen } from './screens/vouch.js';
 import { tokensScreen } from './screens/tokens.js';
+import { listenScreen } from './screens/listen.js';
 
 const routes = [
   [/^#\/tokens$/, () => tokensScreen()],
+  [/^#\/listen$/, () => listenScreen()],
   [/^#\/p\/([0-9a-f]{32})\/vouch$/, m => pairVouchScreen(m[1])],
   [/^#\/vouch$/, () => vouchOthersScreen()],
   [/^#\/p\/([0-9a-f]{32})\/signed-check$/, m => signedCheckScreen(m[1])],
@@ -63,7 +65,7 @@ async function route() {
   startRoute();
   try {
     if (requireUnlock()) return;
-    const publicRoute = ['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down', '#/red-flags', '#/tokens'].includes(hash) || hash.startsWith('#/slow-down?');
+    const publicRoute = ['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down', '#/red-flags', '#/tokens', '#/listen'].includes(hash) || hash.startsWith('#/slow-down?');
     if (!(await getSetting('myName')) && !publicRoute) return setupScreen();
     for (const [re, fn] of routes) {
       const m = re.exec(hash);

@@ -5,7 +5,7 @@ here. `npm run check:disclosures` (in CI) fails when:
 
 - a file in `app/` or `site/` is not covered by any statement's `files`;
 - a file uses a network API (`fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`,
-  `sendBeacon`, `RTCPeerConnection`, `importScripts`) or loads a remote resource
+  `sendBeacon`, `RTCPeerConnection`, `importScripts`, `SpeechRecognition`) or loads a remote resource
   (`<script src>`, `<link href>`, `<img src>`, `<iframe>`, `<form action>` to another host)
   that its statement does not list under `network`;
 - a statement lists a `network` entry that no longer exists in the code (stale);

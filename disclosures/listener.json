@@ -1,0 +1,31 @@
+{
+  "feature": "listener",
+  "title": "Speakerphone listener (on this device)",
+  "panel": {
+    "label": "Speakerphone listener",
+    "route": "#/listen",
+    "mode": "device"
+  },
+  "files": [
+    "app/js/listener.js",
+    "app/js/screens/listen.js"
+  ],
+  "summary": "Call audio is turned into text on this device only, and only after you tell the caller. Nothing is saved or sent.",
+  "shown_on": "app/js/disclosures.js",
+  "sends": [
+    {
+      "what": "Nothing from this app. The microphone is used only while you tap Start listening. The app requires the browser's on-device speech setting; if the browser will not promise that, listening stays off and you can type lines instead. Heard and typed lines stay in this screen's memory. If you tap Get the speech pack, your browser downloads its speech language pack once from its maker; no call audio is sent with it.",
+      "to": "Nobody from this app. A speech pack download goes from your browser's maker to your browser.",
+      "kept": "Not saved. Heard lines, typed lines and warnings clear when you tap Clear, leave the screen or hide the app. The browser keeps a downloaded speech pack under its own settings.",
+      "stop": "Tap Stop listening, leave the screen, or turn off the microphone permission for this site."
+    }
+  ],
+  "network": [
+    {
+      "file": "app/js/listener.js",
+      "api": "SpeechRecognition",
+      "target": "on-device-only",
+      "why": "Speech recognition with processLocally required; refuses to start if the browser will not process speech on the device."
+    }
+  ]
+}

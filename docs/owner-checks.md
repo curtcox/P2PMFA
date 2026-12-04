@@ -143,3 +143,13 @@ Stop timing when the two people are speaking; a service receipt or notification 
 not count as human reach. Record failures and all connection steps in the elapsed time.
 Repeat a lost-reply case: reconnect and check the saved receipt without sending again.
 These manual measurements remain pending until recorded against the deployed commit.
+
+## Speakerphone listener
+
+1. On a desktop or Android Chrome with on-device speech available, open `#/listen`, get the
+   speech pack if asked, then turn on airplane mode (or disconnect the network).
+2. Play a scenario script from `docs/scenarios/` through a second phone on speaker. Confirm
+   the warning appears before the payment step and that no line is shown after leaving.
+3. Repeat with an ordinary family call; note any false warning.
+4. On iPhone Safari, confirm the screen says listening is off and typed lines still work.
+Record browser, version, and how many lines were mis-heard.

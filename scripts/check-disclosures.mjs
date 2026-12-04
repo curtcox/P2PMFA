@@ -18,6 +18,8 @@ const JS_APIS = [
   ['sendBeacon', /\bsendBeacon\b/],
   ['RTCPeerConnection', /\bRTCPeerConnection\b/],
   ['importScripts', /\bimportScripts\s*\(/],
+  // Some browsers send speech to a server by default, so speech recognition must be declared.
+  ['SpeechRecognition', /(?<!["'])\b(?:webkit)?SpeechRecognition\b(?!["'])/],
 ];
 const HTML_REMOTE = /<(script|link|img|iframe|form|audio|video|source)\b[^>]*\b(src|href|action)\s*=\s*["']?(https?:)?\/\/([^/"'\s>]+)/gi;
 

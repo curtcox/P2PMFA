@@ -9,6 +9,8 @@ describe('check-disclosures', () => {
     expect(scan('a.html', '<script src="https://cdn.example/x.js"></script><a href="https://ok.example">')).toEqual([{ api: '<script src>', target: 'cdn.example' }]);
     expect(scan('a.html', '<script>navigator.sendBeacon("/x")</script>').map((f) => f.api)).toEqual(['sendBeacon']);
     expect(scan('a.css', 'fetch(')).toEqual([]);
+    expect(scan('a.js', 'const C = scope.webkitSpeechRecognition;').map((f) => f.api)).toEqual(['SpeechRecognition']);
+    expect(scan('a.js', '{ "api": "SpeechRecognition" }')).toEqual([]);
   });
 
   it('passes declared uses and fails undeclared ones', () => {
