@@ -15,7 +15,7 @@ production request, native notification, text or call is sent.
 
 Use clean checkouts at the full commits in `scripts/phase2-revisions.json`. The runner checks
 each HEAD and rejects tracked changes before starting. The DBA and Cronly features currently
-live on `codex/p2pmfa-circle-policy-read` (including the circle/wait work) and
+live on `codex/p2pmfa-frame-circle-policy` (including the circle/wait and policy-read work) and
 `codex/p2pmfa-one-shots`; they are not deployed.
 Do not move your main checkouts just to run this test; separate worktrees are suitable.
 
@@ -106,6 +106,9 @@ continue to run independently and need no sibling checkouts.
    dashboard/roster access, invitations, edits and credential listings are refused. Reads
    leave the protected action pending. Disclosure stop lowers receiving counts while keeping
    approval authority and the announced deadline; cancellation preserves the stronger quorum.
+   The real app policy adapter refuses pending weakening and insufficient receiving approvers;
+   restoring disclosure after cancellation restores a valid preflight. Both app practice uploads
+   use a combined device grant and a fresh policy check immediately before dispatch.
 8. The browser variant pairs two independent stores offline, compares signing words, and
    practices each direction through the real private topics. A signed question is explicitly
    sent, received and answered Yes; a later signed not-me correction warns both local ends.
@@ -146,9 +149,10 @@ that circle. Account sessions, native API keys, `hashbin:session`, OAuth, unlink
 recovery still need a per-account service-binding design and bypass acceptance. The new
 aggregate DBA policy endpoint provides a no-store, server-time snapshot. Action authorization
 remains separate. DBA's boundary/restart tests prove its due-policy projection agrees
-with authorization without committing policy, sign-in or request changes. The app still asks
-the person to check their DBA roster manually; automatic app verification and persistent service
-binding remain future work. The checkpoint's credential restrictions do not establish
+with authorization without committing policy, sign-in or request changes. The app now checks that aggregate policy at connection and immediately before a practice upload,
+using the same combined DBA/HashBin device credential. The original DBA account and policy are pinned;
+changed or pending policy and unavailable approvers stop publication. This check reads no private
+roster. Persistent service binding remains future work. The checkpoint's credential restrictions do not establish
 non-waivable account protection. The original legacy-upload scenario does not bind the body digest or reconcile a lost
 successful upload reply. The separate app practice scenario below now uses a CID-bound
 endpoint and exact operation write/read grants with read-only receipt recovery. The newer app flow also binds operation parameters and keeps a durable single-dispatch

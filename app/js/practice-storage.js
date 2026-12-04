@@ -34,19 +34,26 @@ export async function preparePractice(gate, revision) {
     rows.push(intent); return intent;
   });
 }
-export const claimPractice = (id, gate, revision) => transaction(rows => {
+export const claimPractice = (id, gate, revision, policy, signal) => transaction(rows => {
+  signal?.throwIfAborted();
   const row = rows.find(row => row.id === id), current = sharing.state();
   if (!row || row.state !== 'prepared' || row.gate !== gate || row.revision !== revision ||
       !current.saved || current.revision !== revision || sharing.mode('practice-publish') !== 'own-account' ||
-      row.operationVersion === 1 && !row.accountId) throw new Error('This practice cannot be sent. Read the details and prepare a fresh practice.');
+      row.operationVersion === 1 && (!row.accountId || !policy || !row.circlePolicy ||
+        ['account', 'gate', 'policyVersion', 'n', 'minWaitS'].some(k => policy[k] !== row.circlePolicy[k]) || policy.gate !== gate ||
+        !Number.isSafeInteger(policy.checkedAt) || Date.now() < policy.checkedAt - 30000 || Date.now() > policy.checkedAt + 30000)) throw new Error('This practice cannot be sent. Read the details and prepare a fresh practice.');
   row.state = 'unconfirmed'; row.started = Date.now(); return { ...row };
 });
-export const bindPracticeAccount = (id, account, revision, signal) => transaction(rows => {
+export const bindPracticeAccount = (id, account, revision, signal, policy) => transaction(rows => {
   signal.throwIfAborted();
   const row = rows.find(row => row.id === id), current = sharing.state();
   if (!row || row.operationVersion !== 1 || !current.saved || current.revision !== revision || sharing.mode('practice-publish') !== 'own-account' ||
       row.accountId && row.accountId !== account || !row.accountId && (row.state !== 'prepared' || row.revision !== revision)) throw new Error('Use this saved practice’s original HashBin account.');
   verifyOperationReceipt({ account_id: account, operation: null }, row);
+  if (row.state === 'prepared') {
+    if (!policy || policy.gate !== row.gate || row.circlePolicy && row.circlePolicy.account !== policy.account) throw new Error('Use this practice’s original DBA circle account.');
+    row.circlePolicy = { ...policy };
+  }
   row.accountId = account; return { ...row };
 });
 export const finishPractice = (id, result, revision) => transaction(rows => {

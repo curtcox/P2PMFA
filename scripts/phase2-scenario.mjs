@@ -135,6 +135,7 @@ export async function verifyPhase2(sites, dbaDir, { browserCheck = null } = {}) 
   assert.equal(waitingPolicy.pending_change.weakening, true);
   assert.equal(waitingPolicy.pending_change.effective_at, announced.effective_at);
   assert(waitingPolicy.pending_change.effective_at >= waitingPolicy.pending_change.announced_at + 86400000);
+  await assert.rejects(readPolicy.check, /circle check/, 'The app must refuse a pending policy change');
   for (const account of helpers) assert((await api('dba', '/api/v1/circle-notices', { auth: `LocalDev ${account}` })).items.some(item => item.change === change.id));
   assert.equal((await api('dba', `/api/v1/circles/${gate}`)).members.length, 2);
   await api('dba', `/api/v1/circles/${gate}/members/${helpers[0]}/sharing`, { method: 'PUT', body: { enabled: false } });
@@ -149,6 +150,9 @@ export async function verifyPhase2(sites, dbaDir, { browserCheck = null } = {}) 
   assert.equal((await api('dba', `/api/v1/circles/${gate}`)).n, 2);
   const cancelledPolicy = await readPolicy();
   assert.equal(cancelledPolicy.pending_change, null); assert.equal(cancelledPolicy.gate.n, 2);
+  await assert.rejects(readPolicy.check, /circle check/, 'The app must refuse an unavailable approval quorum');
+  await api('dba', `/api/v1/circles/${gate}/members/${helpers[0]}/sharing`, { method: 'PUT', body: { enabled: true } });
+  assert.equal((await readPolicy.check()).n, 2);
   console.log('ok scoped policy reports announced weakening, unchanged approval authority after disclosure stop and cancelled weakening');
   console.log('ok fresh-request veto, durable 24-hour removal announcement, immediate disclosure stop without shortened protection');
   await verifySubethaAdapter(api, sites, pubAuth, readAuth, reader.account_id);

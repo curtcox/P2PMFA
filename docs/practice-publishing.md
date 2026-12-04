@@ -8,17 +8,23 @@ no free-text or response-note upload. Review the exact bytes before sending.
 
 Link your own DBA account in HashBin and fund both services as needed. In DBA, create an
 active circle with at least two other consenting approvers and a minimum fifteen-second wait.
-The app cannot read its private roster through the frame; check it in DBA and copy its gate ID.
+Copy its gate ID. The app checks aggregate policy automatically after you agree and connect;
+it reads no private roster. DBA must report an active circle, at least two required approving
+accounts, enough receiving approvers to meet that quorum, and a wait from fifteen seconds
+through just under four minutes. Pending changes or announcements stop setup.
 
 Preparing is local. The app shows narrowed grants to copy into DBA's **Edit the grants** field.
-Frame v1.2 cannot add `require` itself, so the person adds the gate constraints at DBA. The
-returned permission must contain exactly two grants, both for one exact operation resource:
+Frame v1.3 cannot add `require` itself, so the person adds the gate constraints at DBA. The
+returned permission must contain exactly three grants, for HashBin and DBA only:
 
 - `hashbin:content:write`: one total use, at most $0.01 monthly spend, exactly the chosen gate,
   at least fifteen seconds of minimum wait, no owner alternative or reused approval, and deny
   on timeout.
 - `hashbin:uploads:read`: read only this operation, with at most the same monthly spending cap.
   It grants no write, account summary, upload list or other operation access.
+- `dba:circles:read`: aggregate policy for exactly the chosen gate, with a separate one-cent
+  monthly policy-read cap enforced by DBA per device credential. It grants no roster, dashboard,
+  invitation, approval or edit powers. Enrollment and authorization fees are separate.
 
 The resource binds the CID, random operation ID, one-month retention, one-cent price cap and
 text/plain media type. Broad, missing or substituted resources, extra actions and wider budgets
@@ -28,6 +34,26 @@ After separate consent and explicit sign-in, an authenticated GET identifies the
 HashBin account without creating an operation. The app saves that account durably before
 allowing publication. A failed save disconnects the frame and permits no POST. The account is
 pinned for both publishing and later receipt reads. Connecting publishes nothing.
+
+The same connection checks the current circle and pins its original DBA account with the
+HashBin account. The saved quorum, wait, version and aggregate counts are review metadata.
+Immediately before a new upload, after the operation-status GET, a fresh no-store policy read
+must match that original account, gate, policy version, quorum and wait. Pending changes,
+insufficient receiving approvers, stale/malformed replies, lost connections or changed policy
+stop the upload before its durable attempt claim. Reconnect to review a new valid policy.
+Server snapshots allow thirty seconds of device-clock skew; reads time out at ten seconds.
+A device clock outside that range can therefore prevent verification, never skip a service wait.
+
+The durable attempt claim still precedes dispatch. Failed writes, sharing stops, gate edits,
+withdrawn consent, navigation and hiding the page fence late policy results. The approval
+popup may finish while the app is hidden, but the app must be visible to proceed with checks.
+An already attempted publish can be checked through its original account without another
+circle read, including after the circle is changed or unavailable. Recovery requests only the
+original HashBin permissions and can reuse the strictly checked combined permission already held.
+
+This is an app preflight, not a service authorization or account-wide binding. DBA still
+authorizes the actual upload against current server policy; no saved result waives its checks.
+Production requires the new DBA frame and circle API to be deployed; they are local-only now.
 
 As before, switching DBA audiences can replace the app origin's earlier device permission.
 Local background alerts turn off before sign-in. Reconnect alert routes afterwards and remove

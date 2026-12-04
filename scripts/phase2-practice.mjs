@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { newPracticeIntent } from '../app/js/providers/hashbin-practice.js';
 import { createHashbinOperation, operationApproval, operationResource, operationUrl } from '../app/js/providers/hashbin-operation.js';
 import { until } from './phase2-api.mjs';
+import { circlePolicyGrant, createCirclePolicy } from '../app/js/providers/circle-policy.js';
 
 export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll, snapshot, createProof, loseReply = true, ownerAuth }) {
   const intent = { ...await newPracticeIntent(gate, 'local-checkpoint'), operationVersion: 1 };
-  const [grant, readGrant] = operationApproval(intent), device = await enroll(grant.require, grant.limits, grant.resources, [readGrant]);
+  const { audience: _audience, ...policyGrant } = circlePolicyGrant(gate);
+  const [grant, readGrant] = operationApproval(intent), device = await enroll(grant.require, grant.limits, grant.resources, [readGrant, policyGrant]);
   const initial = await snapshot(), signal = new AbortController().signal;
   const substitute = { ...await newPracticeIntent(gate, 'local-checkpoint'), operationVersion: 1 };
   for (const path of ['/api/content?retention_months=1&max_cost_cents=1', operationResource(substitute)]) {
@@ -20,7 +22,20 @@ export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll,
   for (const account of helpers) priorInvites.set(account, new Set((await api('dba', '/api/v1/group-invites', { auth: `LocalDev ${account}` })).items.map(item => item.id)));
   let authorized = false, pendingId = null, finalLost = false, polls = 0;
   const request = async (url, options) => {
-    const u = new URL(url); assert.equal(u.origin, 'https://hashbin.org');
+    const u = new URL(url);
+    if (u.origin === 'https://devicebasedauth.org') {
+      assert.equal(u.pathname, `/api/v1/circles/${gate}/policy`); assert.equal(options.method, 'GET');
+      const localUrl = `${sites.dba}${u.pathname}`;
+      const send = async nonce => fetch(localUrl, { ...options, headers: { ...options.headers, Authorization: `DBA ${device.credential}`,
+        DPoP: await createProof({ ...device, method: 'GET', url: localUrl, nonce }) } });
+      let response = await send();
+      if (response.status === 401) {
+        const value = await response.clone().json();
+        if (value.code === 'use_dpop_nonce') { await response.body.cancel(); response = await send(value.dpop_nonce); }
+      }
+      return new Response(response.body, { status: response.status, headers: response.headers });
+    }
+    assert.equal(u.origin, 'https://hashbin.org');
     if (options.method === 'POST') assert.equal(options.body, intent.body);
     assert(!new Headers(options.headers).has('Authorization'));
     const localUrl = `${sites.hashbin}${u.pathname}${u.search}`;
@@ -71,10 +86,16 @@ export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll,
   };
   const controls = { run: (feature, work) => { assert.equal(feature, 'practice-publish'); return work({ signal }); } };
   const adapter = createHashbinOperation({ request, publicTransport, controls });
+  const circle = createCirclePolicy({ request, controls });
+  const checked = await circle.check(gate, null, { signal });
+  assert.equal(checked.account, ownerAuth.slice('LocalDev '.length));
   const identified = await adapter.inspect(intent, { signal });
   assert.equal(identified.operation, null); intent.accountId = identified.accountId;
-  if (loseReply) await assert.rejects(adapter.publish(intent, { signal }), /Invented lost successful/);
-  else { const result = await adapter.publish(intent, { signal }); assert.equal(result.outcome, 'stored'); assert.equal(result.costCents, 1); assert.equal(result.operationReceipt.operation.id, intent.id); }
+  let checks = 0;
+  const beforeDispatch = async signal => { await circle.check(gate, checked, { signal }); checks++; };
+  if (loseReply) await assert.rejects(adapter.publish(intent, { signal, beforeDispatch }), /Invented lost successful/);
+  else { const result = await adapter.publish(intent, { signal, beforeDispatch }); assert.equal(result.outcome, 'stored'); assert.equal(result.costCents, 1); assert.equal(result.operationReceipt.operation.id, intent.id); }
+  assert.equal(checks, 1, 'A fresh app circle check must run immediately before the upload');
   assert(authorized && finalLost === loseReply && polls > 3);
   const after = await snapshot(); assert.equal(after.count, initial.count + 1); assert.equal(initial.balance - after.balance, 1);
   const beforeRead = polls;

@@ -51,6 +51,20 @@ it('lost successful replies recover the original charge without repeating the pa
   expect(request.mock.calls.filter(([, options]) => options.method === 'POST')).toHaveLength(1);
 });
 
+it('runs the live policy and durable claim hook immediately before dispatch, with abort fencing', async () => {
+  for (const abort of [false, true]) {
+    const f = await fixture(), controller = new AbortController(), adapter = createHashbinOperation({ ...f, controls });
+    const beforeDispatch = vi.fn(async () => {
+      expect(f.request.mock.calls.map(([, o]) => o.method)).toEqual(['GET']);
+      if (abort) controller.abort(); else throw new Error('Circle changed');
+    });
+    await expect(adapter.publish(f.intent, { signal: controller.signal, beforeDispatch })).rejects.toThrow();
+    expect(beforeDispatch).toHaveBeenCalledTimes(1);
+    expect(f.request.mock.calls.map(([, o]) => o.method)).toEqual(['GET']);
+    expect(f.publicTransport).not.toHaveBeenCalled();
+  }
+});
+
 it('absent or claimed-without-receipt operations remain unknown without publishing or public readback', async () => {
   const f = await fixture();
   for (const operation of [null, { ...f.operation, state: 'unconfirmed', receipt: null }]) {

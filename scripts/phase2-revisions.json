@@ -1,7 +1,7 @@
 {
   "dba": {
     "repository": "curtcox/device-based-auth",
-    "commit": "26033443eddc9b6f1fe8dc4b7008fc2ba5def494"
+    "commit": "89c869ef21c551a3d55fb352ea717f625a95ae42"
   },
   "hashbin": {
     "repository": "curtcox/hashbin.org",

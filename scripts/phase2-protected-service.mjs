@@ -26,7 +26,7 @@ export async function verifyProtectedService(sites, dbaDir) {
   const enroll = async (require, limits, resources, additional = []) => {
     const pair = await generateKeyPair(false), publicJwk = await exportPublicJwk(pair.publicKey);
     const request = await signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, {
-      iat: Math.floor(Date.now() / 1000), aud: ['hashbin.org'],
+      iat: Math.floor(Date.now() / 1000), aud: additional.some(g => g.actions.some(a => a.startsWith('dba:'))) ? ['hashbin.org', 'devicebasedauth.org'] : ['hashbin.org'],
       grants: [{ actions: [action], ...(require ? { require } : {}), ...(limits ? { limits } : {}), ...(resources ? { resources } : {}) }, ...additional],
       device: { name: 'Local protected publisher', kind: 'server' },
     }, pair.privateKey);

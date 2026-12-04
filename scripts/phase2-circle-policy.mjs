@@ -1,6 +1,7 @@
 /** Read aggregate DBA policy with one exact-gate device grant; never grant action powers. */
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
+import { createCirclePolicy } from '../app/js/providers/circle-policy.js';
 
 export async function verifyCirclePolicy(api, sites, dbaDir, gate, owner, helpers) {
   const sdk = await import(pathToFileURL(`${dbaDir}/packages/verify/src/index.js`).href);
@@ -49,5 +50,13 @@ export async function verifyCirclePolicy(api, sites, dbaDir, gate, owner, helper
     ['GET', '/api/v1/circles'], ['GET', `/api/v1/circles/${gate}/change-quote`], ['GET', '/api/v1/credentials'],
     ['POST', `/api/v1/circles/${gate}/invitations`], ['POST', `/api/v1/circles/${gate}/changes`]]) await call(method, path, 403);
   console.log('ok exact-circle DBA read grant, aggregate server policy, private roster exclusion and denied dashboard/edit powers');
+  const signal = new AbortController().signal;
+  const adapter = createCirclePolicy({ controls: { run: (_feature, work) => work({ signal }) }, request: async (url, options) => {
+    assert.equal(url, `https://devicebasedauth.org/api/v1/circles/${gate}/policy`); assert.equal(options.method, 'GET');
+    const { response, value } = await call('GET', `/api/v1/circles/${gate}/policy`);
+    return Response.json(value, { status: response.status, headers: response.headers });
+  } });
+  read.check = () => adapter.check(gate, null, { signal });
+  assert.equal((await read.check()).account, owner);
   return read;
 }

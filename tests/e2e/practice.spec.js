@@ -6,14 +6,25 @@ async function setup(page, context, service) {
   await page.exposeFunction('practiceDba', async m => {
     if (m.type === 'connect') {
       service.connections++;
-      return { audiences: ['hashbin.org'], grants: m.grants.map(({ audience: _audience, ...grant }, i) => {
+      return { audiences: [...new Set(m.grants.map(g => g.audience))], grants: m.grants.map(({ audience: _audience, ...grant }, i) => {
         if (i !== 0) return grant;
         if (service.resources === null) delete grant.resources;
         else if (service.resources !== undefined) grant.resources = service.resources;
         return { ...grant, require: { gates: [{ any: service.unsafe ? [gate, 'owner'] : [gate], timeout_s: 240, min_wait_s: 15, on_timeout: 'deny' }], gates_reuse_s: 0 } };
       }) };
     }
-    const u = new URL(m.url); expect(u.origin).toBe('https://hashbin.org');
+    const u = new URL(m.url);
+    if (u.origin === 'https://devicebasedauth.org') {
+      expect(u.pathname).toBe(`/api/v1/circles/${gate}/policy`); expect(m.method).toBe('GET');
+      service.policyReads = (service.policyReads || 0) + 1;
+      if (service.policyPause) await service.policyPause();
+      if (service.policyError) throw new Error('Policy unavailable');
+      return { version: 1, account: service.dbaAccount || 'circle-owner', checked_at: Date.now(), cost_microdollars: 9,
+        pending_change: service.pendingChange || null, pending_notice: null,
+        gate: { id: gate, kind: 'circle', state: 'active', policy_version: 3, n: 2, min_wait_s: 30,
+          member_count: 2, approval_authority_count: 2, receiving_approver_count: 2, receiving_veto_count: 2, ...service.policy } };
+    }
+    expect(u.origin).toBe('https://hashbin.org');
     expect(m.headers).not.toHaveProperty('authorization');
     const parts = u.pathname.split('/'), cid = parts[3], id = parts[5];
     expect(parts[4]).toBe('operations');
@@ -33,14 +44,14 @@ async function setup(page, context, service) {
     if (service.lose) throw new Error('lost successful reply');
     return { account_id: account, operation, cost_cents: 1 };
   });
-  await context.route('https://devicebasedauth.org/frame/v1.2/', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><script>
+  await context.route('https://devicebasedauth.org/frame/v1.3/', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><script>
     addEventListener('message', e => {
       if(e.source!==parent || e.data.dba!=='frame') return;
       const p=e.ports[0]; p.onmessage=async e=>{
         const m=e.data;
-        if(m.type==='hello') p.postMessage({type:'ready',v:1,release:'1.2',embedder:location.ancestorOrigins[0],storage:'persistent'});
+        if(m.type==='hello') p.postMessage({type:'ready',v:1,release:'1.3',embedder:location.ancestorOrigins[0],storage:'persistent'});
         if(m.type==='connect') { const c=await practiceDba(m); p.postMessage({type:'connected',...c,expires_at:Math.floor(Date.now()/1000)+600}); }
-        if(m.type==='request') { try {const r=await practiceDba(m);p.postMessage({type:'head',id:m.id,status:m.method==='POST'?201:200,headers:{'content-type':'application/json'}});p.postMessage({type:'chunk',id:m.id,bytes:new TextEncoder().encode(JSON.stringify(r))});p.postMessage({type:'end',id:m.id});}catch{p.postMessage({type:'error',id:m.id,code:'network_error'});} }
+        if(m.type==='request') { try {const r=await practiceDba(m);p.postMessage({type:'head',id:m.id,status:m.method==='POST'?201:200,headers:{'content-type':'application/json','cache-control':'no-store'}});p.postMessage({type:'chunk',id:m.id,bytes:new TextEncoder().encode(JSON.stringify(r))});p.postMessage({type:'end',id:m.id});}catch{p.postMessage({type:'error',id:m.id,code:'network_error'});} }
       };p.start();
     });</script>` }));
   await context.route('https://hashbin.org/api/content/**', route => route.fulfill({ contentType: 'application/json',
@@ -51,7 +62,6 @@ async function setup(page, context, service) {
 }
 async function prepare(page) {
   await page.getByTestId('practice-gate').fill(gate);
-  await page.getByTestId('practice-circle').check();
   await page.getByTestId('practice-prepare').click();
   await expect(page.getByTestId('practice-bytes')).toContainText('P2PMFA PRACTICE ONLY');
   await page.getByTestId('practice-consent').check();
@@ -176,4 +186,86 @@ test('failed durable account pinning cannot authorize a publish', async ({ page,
   await page.getByTestId('practice-publish').click();
   await expect(page.getByTestId('practice-status')).toContainText('Sign in');
   expect(service.posts).toBe(0);
+});
+
+test('automatic checks refuse weak, pending or unavailable circles and keep the original DBA account', async ({ page, context }) => {
+  const service = { connections: 0, posts: 0, unsafe: false };
+  await setup(page, context, service); await prepare(page);
+  expect(service.policyReads || 0).toBe(0);
+  for (const policy of [{ state: 'pending' }, { kind: 'owner' }, { n: 1 }, { min_wait_s: 14 },
+    { approval_authority_count: 1 }, { receiving_approver_count: 1 }, { id: 'gate_other123' }]) {
+    service.policy = policy;
+    await page.getByTestId('practice-connect').click();
+    await expect(page.getByTestId('practice-status')).toContainText('circle check was not confirmed');
+    expect(service.posts).toBe(0);
+  }
+  service.policy = {}; service.policyError = true;
+  await page.getByTestId('practice-connect').click();
+  await expect(page.getByTestId('practice-status')).toContainText('not confirmed');
+  service.policyError = false; service.pendingChange = { status: 'waiting' };
+  await page.getByTestId('practice-connect').click();
+  await expect(page.getByTestId('practice-status')).toContainText('circle check was not confirmed');
+  service.pendingChange = null;
+  await page.getByTestId('practice-connect').click();
+  await expect(page.getByTestId('practice-policy')).toContainText('Circle checked by DBA: two required approvers');
+  await expect(page.getByTestId('practice-policy')).toContainText('Minimum wait: thirty seconds');
+  service.dbaAccount = 'another-circle-owner';
+  await page.getByTestId('practice-connect').click();
+  await expect(page.getByTestId('practice-status')).toContainText('original DBA circle account');
+  const row = (await page.evaluate(async () => (await (await import('/js/practice-storage.js')).listPractices())[0]));
+  expect(row.circlePolicy.account).toBe('circle-owner'); expect(row.state).toBe('prepared');
+  expect(service.posts).toBe(0);
+});
+
+test('a fresh pre-dispatch check refuses policy changes without marking an upload attempted', async ({ page, context }) => {
+  const service = { connections: 0, posts: 0, unsafe: false };
+  await setup(page, context, service); await prepare(page);
+  await page.getByTestId('practice-connect').click();
+  await expect(page.getByTestId('practice-status')).toContainText('DBA permission checked');
+  for (const policy of [{ policy_version: 4 }, { min_wait_s: 31 }, { receiving_approver_count: 1 }]) {
+    service.policy = policy;
+    await page.getByTestId('practice-publish').click();
+    await expect(page.getByTestId('practice-status')).toContainText('circle check was not confirmed');
+    expect(service.posts).toBe(0);
+    expect((await page.evaluate(async () => (await (await import('/js/practice-storage.js')).listPractices())[0])).state).toBe('prepared');
+  }
+  service.policy = {};
+  await page.getByTestId('practice-publish').click();
+  await expect(page.getByTestId('practice-ledger')).toContainText('Exact public practice bytes confirmed');
+  expect(service.posts).toBe(1); expect(service.policyReads).toBe(5);
+});
+
+for (const stop of ['sharing', 'gate', 'leave', 'consent', 'hide']) test(`a paused circle check cannot publish after ${stop} changes`, async ({ page, context }) => {
+  const service = { connections: 0, posts: 0, unsafe: false };
+  await setup(page, context, service); await prepare(page);
+  await page.getByTestId('practice-connect').click();
+  await expect(page.getByTestId('practice-status')).toContainText('DBA permission checked');
+  let resume; service.policyPause = () => new Promise(resolve => { resume = resolve; });
+  await page.getByTestId('practice-publish').click();
+  await expect.poll(() => !!resume).toBe(true);
+  if (stop === 'sharing') await page.getByTestId('practice-stop').click();
+  if (stop === 'gate') await page.getByTestId('practice-gate').fill('gate_other123');
+  if (stop === 'consent') await page.getByTestId('practice-consent').uncheck();
+  if (stop === 'leave') await page.goto('/#/');
+  if (stop === 'hide') await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  resume();
+  const rows = await page.evaluate(async () => (await import('/js/practice-storage.js')).listPractices());
+  expect(rows[0].state).toBe('prepared'); expect(service.posts).toBe(0);
+});
+
+test('a failed durable attempt claim prevents the upload after a successful live policy check', async ({ page, context }) => {
+  const service = { connections: 0, posts: 0, unsafe: false };
+  await setup(page, context, service); await prepare(page);
+  await page.getByTestId('practice-connect').click();
+  await expect(page.getByTestId('practice-status')).toContainText('DBA permission checked');
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function(value, key) {
+      if (this.name === 'settings' && key === 'practice-publish' && value.some(row => row.state === 'unconfirmed')) throw new Error('Invented claim failure');
+      return put.apply(this, arguments);
+    };
+  });
+  await page.getByTestId('practice-publish').click();
+  await expect(page.getByTestId('practice-status')).toContainText('Invented claim failure');
+  expect(service.policyReads).toBe(2); expect(service.posts).toBe(0);
 });

@@ -68,6 +68,7 @@ export function createHashbinOperation({ request, publicTransport, controls = sh
   };
   const operationRequest = async (intent, method, signal) => {
     signal = AbortSignal.any([signal, AbortSignal.timeout(method === 'POST' ? 310000 : 10000)]);
+    signal.throwIfAborted();
     const url = operationUrl(intent), response = await request(url, { method, signal, credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer',
       headers: { Accept: 'application/json', ...(method === 'POST' ? { 'Content-Type': 'text/plain' } : {}) }, ...(method === 'POST' ? { body: intent.body } : {}) });
     if (signal.aborted || response.status !== (method === 'POST' ? 201 : 200) || response.redirected || response.url && response.url !== url ||
@@ -89,12 +90,14 @@ export function createHashbinOperation({ request, publicTransport, controls = sh
       intent = { ...intent }; await requirePracticeIntent(intent);
       return run(signal, combined => operationRequest(intent, 'GET', combined));
     },
-    async publish(intent, { signal }) {
+    async publish(intent, { signal, beforeDispatch = async () => {} }) {
       intent = { ...intent }; await requirePracticeIntent(intent);
       if (!accountId(intent.accountId)) throw new Error('Connect and save the HashBin account before publishing.');
       return run(signal, async combined => {
         const before = await operationRequest(intent, 'GET', combined);
         if (before.operation !== null) return confirm(intent, before, combined);
+        await beforeDispatch(combined);
+        combined.throwIfAborted();
         const accepted = await operationRequest(intent, 'POST', combined);
         const read = await operationRequest(intent, 'GET', combined);
         if (JSON.stringify(accepted) !== JSON.stringify(read)) throw new Error('The independent operation receipt did not match.');
