@@ -139,8 +139,9 @@ that circle. Account sessions, native API keys, `hashbin:session`, OAuth, unlink
 recovery still need a per-account service-binding design and bypass acceptance. Do not offer
 the checkpoint's credential restrictions as non-waivable account protection. The original legacy-upload scenario does not bind the body digest or reconcile a lost
 successful upload reply. The separate app practice scenario below now uses a CID-bound
-endpoint and a single-CID grant with read-only receipt recovery. Neither supplies account-wide
-protection or a service-side idempotent paid-operation ledger.
+endpoint and exact operation write/read grants with read-only receipt recovery. The newer app flow also binds operation parameters and keeps a durable single-dispatch
+claim plus authenticated original-charge receipt. A partial effect can stay unconfirmed; it is
+not automatically retried. Account-wide protection remains separate.
 The companion reminder scenario still queries DBA authorization directly.
 Likewise, an inbox read is not an approval, a human acknowledgement,
 push delivery, SMS delivery or the plan's staged-call exit test. Do not mark Phase 2 complete
@@ -150,11 +151,18 @@ owner-run two-minute call exercise remain pending.
 
 The joined app practice adapter now has a separate real-service checkpoint; see
 [practice publishing](practice-publishing.md). It adds exact invented bytes, a one-use grant
-with a per-grant minimum wait and a single exact CID resource, matching upload receipt, independent raw-byte verification,
+with a per-grant minimum wait and a single exact operation resource, matching upload receipt, independent raw-byte verification,
 a separate deliberately lost successful reply and read-only hash/byte recovery. A subsequent
 download is rate limited and remains unconfirmed without a repeated upload or charge.
 The HashBin pin includes its verifier compatibility branch and the new CID-bound raw-upload
-endpoint. The app practice’s helper invitations must name its exact CID. The same credential
+endpoint. The app practice’s helper invitations must name its exact operation resource, including the CID and parameters. The same credential
 is refused on another CID and on the legacy upload route before any publishing effect. The scoped DBA/SubEtha
 check also transports and verifies the larger independently signed A4 envelope. Earlier
 limits above still apply to the original reminder scenario and to account-wide protection.
+
+The app practice now uses operation-bound write and read grants with original-account pinning.
+Its real GET recovery confirms the exact saved publishing receipt and original charge, then
+checks public bytes. A repeat POST as an ordinary account session returns 409 with no second
+debit, upload or extension. Write-use exhaustion does not consume the separate read permission.
+See [practice publishing](practice-publishing.md) for permanent claims, bounded capacity and
+interrupted-dispatch limitations.

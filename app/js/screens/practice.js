@@ -3,14 +3,14 @@ import { DISCLOSURES } from '../disclosures.js';
 import { openDbaFrame } from '../providers/dba-frame.js';
 import { stopBackgroundAlerts } from '../background-alerts.js';
 import { disconnectAllAlertProviders } from '../online-alerts.js';
-import { createHashbinPractice, practiceApproval, practiceGrants, verifiesPracticeApproval } from '../providers/hashbin-practice.js';
-import { listPractices, preparePractice, claimPractice, finishPractice } from '../practice-storage.js';
+import { createHashbinOperation, operationApproval, operationGrants, verifiesOperationApproval } from '../providers/hashbin-operation.js';
+import { listPractices, preparePractice, bindPracticeAccount, claimPractice, finishPractice } from '../practice-storage.js';
 import { back, button, h, mount, note, onLeave } from '../ui.js';
 
 export async function practiceScreen() {
   const revision = sharing.state().revision, controller = new AbortController(), approvalController = new AbortController();
   const signal = controller.signal;
-  let active = false, busy = false, frame = null, connectedGate = null, connectedCid = null, intent = null, connecting = false;
+  let active = false, busy = false, frame = null, connectedGate = null, connectedId = null, intent = null, connecting = false;
   const gate = h('input', { type: 'text', autocomplete: 'off', spellcheck: false, testid: 'practice-gate' });
   const consent = h('input', { type: 'checkbox', testid: 'practice-consent' });
   const circle = h('input', { type: 'checkbox', testid: 'practice-circle' });
@@ -23,16 +23,26 @@ export async function practiceScreen() {
     if (!consent.checked) throw new Error('Read and agree to the practice sharing details first.');
     sharing.allow('practice-publish', 'own-account', revision);
   };
-  const adapter = () => createHashbinPractice({ request: (url, options) => frame.request(url, options) });
+  const adapter = (client = frame) => createHashbinOperation({ request: (url, options) => {
+    if (!client) throw new Error('Connect this saved practice’s original account first.');
+    return client.request(url, options);
+  } });
   async function refresh() {
     const saved = await listPractices();
     if (!active) return;
     ledger.replaceChildren(...saved.map(row => h('section', {}, h('h3', {}, 'PRACTICE'),
       h('p', { class: 'receipt' }, `Practice ID: ${row.id}`), h('p', {}, row.state === 'stored' ? 'Exact public practice bytes confirmed. This does not protect other account actions.' : row.state === 'prepared' ? 'Prepared on this device. Not sent.' : 'Outcome unconfirmed. Do not publish these bytes again.'),
+      row.operationReceipt && note(`Original publishing charge confirmed: ${row.costCents} cent. This saved receipt can be read offline.`),
+      row.state === 'unconfirmed' && row.operationVersion === 1 && action('Connect to check this saved practice', async () => {
+        agree(); await connectPractice(row, true);
+      }, 'practice-recovery-connect'),
       row.state === 'unconfirmed' && action('Check these saved bytes without publishing again', async () => {
+        if (row.operationVersion === 1 && connectedId !== row.id) throw new Error('Connect this saved practice’s original account first.');
         agree(); const result = await adapter().reconcile(row, { signal });
         await finishPractice(row.id, result, revision);
-        if (active) status.textContent = result.outcome === 'stored' ? 'The exact practice bytes are stored. The original publishing charge is not confirmed by this readback.' : 'No stored bytes were confirmed. This does not prove the upload failed. Do not publish again.';
+        if (active) status.textContent = result.outcome === 'stored' ? result.operationReceipt
+          ? 'The exact practice bytes and original publishing charge are confirmed. Nothing was published again.'
+          : 'The exact practice bytes are stored. The original publishing charge is not confirmed by this readback.' : 'The publish is unconfirmed. Do not publish again.';
       }, 'practice-reconcile'))));
   }
   function action(label, fn, testid) {
@@ -46,30 +56,39 @@ export async function practiceScreen() {
   }
   const prepare = action('Prepare invented practice bytes', async () => {
     intent = await preparePractice(gate.value.trim(), revision);
-    if (active) { bytes.textContent = intent.body; example.value = JSON.stringify(practiceApproval(intent.gate, intent.cid), null, 2); status.textContent = 'Prepared locally. Review these exact public bytes.'; }
+    if (active) { bytes.textContent = intent.body; example.value = JSON.stringify(operationApproval(intent), null, 2); status.textContent = 'Prepared locally. Review these exact public bytes.'; }
   }, 'practice-prepare');
-  const connect = action('Sign in with DBA for this practice', async () => {
-    agree();
-    const chosen = gate.value.trim();
-    if (!circle.checked || !intent || intent.gate !== chosen) throw new Error('Check the active circle in DBA, then prepare this practice first.');
-    const prepared = { ...intent };
+  async function connectPractice(row, recovery = false) {
+    const prepared = { ...row }, chosen = prepared.gate;
     // The pinned frame stores one credential per app origin. A new audience can replace it.
     await stopBackgroundAlerts(); disconnectAllAlertProviders();
-    frame?.disconnect(); frame = null; connectedGate = null; connectedCid = null; connecting = true;
+    frame?.disconnect(); frame = null; connectedGate = null; connectedId = null; connecting = true;
     document.body.append(frameBox);
     try {
-      const client = await sharing.run('practice-publish', ({ signal: consentSignal }) => openDbaFrame(frameBox, practiceGrants(prepared.cid), {
+      const client = await sharing.run('practice-publish', ({ signal: consentSignal }) => openDbaFrame(frameBox, operationGrants(prepared), {
         signal: AbortSignal.any([approvalController.signal, consentSignal]), audience: 'hashbin.org', requestTimeout: 310000,
-        validateConnection: value => verifiesPracticeApproval(value, chosen, prepared.cid),
+        validateConnection: value => verifiesOperationApproval(value, prepared),
       }));
-      if (!active || signal.aborted || intent?.id !== prepared.id || gate.value.trim() !== chosen) { client.disconnect(); return; }
-      frame = client; connectedGate = chosen; connectedCid = prepared.cid;
-      status.textContent = 'DBA permission checked: only these exact practice bytes, one use, one-cent monthly cap, chosen gate and at least fifteen seconds. Review and publish the practice.';
+      try {
+        if (!active || signal.aborted || !recovery && (intent?.id !== prepared.id || gate.value.trim() !== chosen)) { client.disconnect(); return; }
+        const identified = await adapter(client).inspect(prepared, { signal });
+        const bound = await bindPracticeAccount(prepared.id, identified.accountId, revision, signal);
+        if (!active || signal.aborted) { client.disconnect(); return; }
+        frame = client; connectedGate = chosen; connectedId = prepared.id;
+        if (!recovery) intent = bound;
+        status.textContent = recovery ? 'Original account connected. Separately check the saved receipt. Connecting publishes nothing.'
+          : 'DBA permission checked: this practice only, one use, one-cent cap, chosen gate and wait. Original account saved. Review and publish the practice.';
+      } catch (error) { client.disconnect(); throw error; }
     } finally { connecting = false; if (!active) { approvalController.abort(); frameBox.remove(); } }
+  }
+  const connect = action('Sign in with DBA for this practice', async () => {
+    agree();
+    if (!circle.checked || !intent || intent.gate !== gate.value.trim()) throw new Error('Check the active circle in DBA, then prepare this practice first.');
+    await connectPractice(intent);
   }, 'practice-connect');
   const publish = action('Publish these PRACTICE bytes with DBA approvals and wait', async () => {
     agree();
-    if (!frame || connectedGate !== gate.value.trim() || !intent || connectedCid !== intent.cid) throw new Error('Sign in for this prepared practice first.');
+    if (!frame || connectedGate !== gate.value.trim() || !intent || connectedId !== intent.id) throw new Error('Sign in for this prepared practice first.');
     const claimed = await claimPractice(intent.id, connectedGate, revision);
     status.textContent = 'Waiting for DBA. Helpers answer in their own DBA dashboard. A signed identity reply does not approve this publish. Leaving may leave the outcome unconfirmed.';
     const result = await adapter().publish(claimed, { signal });
@@ -94,10 +113,10 @@ export async function practiceScreen() {
     h('label', {}, consent, ' I agree to these DBA and HashBin practice requests.'), connect, publish, status,
     button('Stop all app sharing', () => { sharing.stopAll(); }, '', 'practice-stop'),
     h('h2', {}, 'Saved practices'), ledger,
-    note('Only one publish is allowed by this device permission. Revoke the app device in DBA before setting up a later practice. App stops disconnect this page; they cannot recall public bytes or remove a service wait. A lost reply is checked by reading the saved hash, never by uploading again.'));
+    note('Only one publish is allowed by this device permission. Revoke the app device in DBA before setting up a later practice. App stops disconnect this page; they cannot recall public bytes or remove a service wait. A lost reply is checked through the original account, never by uploading again.'));
   if (!active) return;
   void refresh().catch(() => {});
-  gate.addEventListener('input', () => { frame?.disconnect(); frame = null; connectedGate = null; connectedCid = null; intent = null; example.value = ''; bytes.textContent = ''; circle.checked = false; });
+  gate.addEventListener('input', () => { frame?.disconnect(); frame = null; connectedGate = null; connectedId = null; intent = null; example.value = ''; bytes.textContent = ''; circle.checked = false; });
   const unsubscribe = sharing.subscribe(state => {
     if (state.stopped || state.revision !== revision) { frame?.disconnect(); frame = null; approvalController.abort(); if (active) status.textContent = 'Sharing is stopped. Reopen this page to agree again and check any unconfirmed practice.'; }
   });

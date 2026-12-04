@@ -42,7 +42,7 @@ export async function newPracticeIntent(gate, revision) {
   const body = `P2PMFA PRACTICE ONLY\nInvented approval and wait exercise. No private notes, money transfer or request for help.\nPractice ID: ${id}\n`;
   return { id, gate, revision, body, cid: await practiceCid(body), created: Date.now(), state: 'prepared' };
 }
-async function requireIntent(intent) {
+export async function requirePracticeIntent(intent) {
   if (!intent || intent.cid !== await practiceCid(intent.body) || !validGate(intent.gate) ||
       intent.body !== `P2PMFA PRACTICE ONLY\nInvented approval and wait exercise. No private notes, money transfer or request for help.\nPractice ID: ${intent.id}\n` ||
       !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(intent.id)) throw new Error('The practice bytes changed. Prepare a new practice.');
@@ -92,7 +92,7 @@ export function createHashbinPractice({ request, publicTransport = (url, options
   return Object.freeze({
     async publish(intent, { signal }) {
       intent = { ...intent }; // Validate and dispatch the same immutable primitive fields.
-      await requireIntent(intent);
+      await requirePracticeIntent(intent);
       return run(signal, async combined => {
         const upload = practiceUpload(intent.cid);
         const response = await request(upload, { method: 'POST', headers: { 'Content-Type': 'text/plain', Accept: 'application/json' }, body: intent.body,
@@ -105,6 +105,6 @@ export function createHashbinPractice({ request, publicTransport = (url, options
         return { ...stored, costCents: receipt.cost_cents };
       }, 310000);
     },
-    async reconcile(intent, { signal }) { intent = { ...intent }; await requireIntent(intent); return run(signal, combined => verify(intent, combined)); },
+    async reconcile(intent, { signal }) { intent = { ...intent }; await requirePracticeIntent(intent); return run(signal, combined => verify(intent, combined)); },
   });
 }

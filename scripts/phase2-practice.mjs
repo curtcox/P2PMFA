@@ -1,14 +1,15 @@
 /** Exercise the app adapter against actual HashBin and DBA, with an invented lost final reply. */
 import assert from 'node:assert/strict';
-import { createHashbinPractice, newPracticeIntent, practiceApproval, practiceUpload } from '../app/js/providers/hashbin-practice.js';
+import { newPracticeIntent } from '../app/js/providers/hashbin-practice.js';
+import { createHashbinOperation, operationApproval, operationResource, operationUrl } from '../app/js/providers/hashbin-operation.js';
 import { until } from './phase2-api.mjs';
 
-export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll, snapshot, createProof, loseReply = true }) {
-  const intent = await newPracticeIntent(gate, 'local-checkpoint');
-  const grant = practiceApproval(gate, intent.cid)[0], device = await enroll(grant.require, grant.limits, grant.resources);
+export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll, snapshot, createProof, loseReply = true, ownerAuth }) {
+  const intent = { ...await newPracticeIntent(gate, 'local-checkpoint'), operationVersion: 1 };
+  const [grant, readGrant] = operationApproval(intent), device = await enroll(grant.require, grant.limits, grant.resources, [readGrant]);
   const initial = await snapshot(), signal = new AbortController().signal;
-  const substitute = await newPracticeIntent(gate, 'local-checkpoint');
-  for (const path of ['/api/content?retention_months=1&max_cost_cents=1', new URL(practiceUpload(substitute.cid)).pathname]) {
+  const substitute = { ...await newPracticeIntent(gate, 'local-checkpoint'), operationVersion: 1 };
+  for (const path of ['/api/content?retention_months=1&max_cost_cents=1', operationResource(substitute)]) {
     const url = `${sites.hashbin}${path}`;
     const denied = await fetch(url, { method: 'POST', body: intent.body, signal,
       headers: { Authorization: `DBA ${device.credential}`, DPoP: await createProof({ ...device, method: 'POST', url }), 'Content-Type': 'text/plain' } });
@@ -19,14 +20,16 @@ export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll,
   for (const account of helpers) priorInvites.set(account, new Set((await api('dba', '/api/v1/group-invites', { auth: `LocalDev ${account}` })).items.map(item => item.id)));
   let authorized = false, pendingId = null, finalLost = false, polls = 0;
   const request = async (url, options) => {
-    const u = new URL(url); assert.equal(u.origin, 'https://hashbin.org'); assert.equal(options.body, intent.body);
+    const u = new URL(url); assert.equal(u.origin, 'https://hashbin.org');
+    if (options.method === 'POST') assert.equal(options.body, intent.body);
     assert(!new Headers(options.headers).has('Authorization'));
     const localUrl = `${sites.hashbin}${u.pathname}${u.search}`;
     const once = async () => {
-      polls++;
+      if (options.method === 'POST') polls++;
       const proof = await createProof({ ...device, method: options.method, url: localUrl });
       return fetch(localUrl, { ...options, headers: { ...options.headers, Authorization: `DBA ${device.credential}`, DPoP: proof } });
     };
+    if (options.method === 'GET') { const read = await once(); return new Response(read.body, { status: read.status, headers: read.headers }); }
     let response = await once();
     if (response.status !== 403) {
       const failure = await response.clone().json().catch(() => ({}));
@@ -40,7 +43,7 @@ export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll,
         value => value.items.some(item => !priorInvites.get(account).has(item.id)), 'app practice circle invitation');
       const invitation = inbox.items.find(item => !priorInvites.get(account).has(item.id));
       assert.equal(invitation.n, 2); assert.equal(invitation.audience, 'hashbin.org'); assert.equal(invitation.action, 'hashbin:content:write');
-      assert.equal(invitation.resource, intent.cid, 'Circle approvers must see the exact content address');
+      assert.equal(invitation.resource, operationResource(intent), 'Circle approvers must see the exact content address');
       await api('dba', `/api/v1/group-invites/${invitation.id}/answer`, { method: 'POST', auth: `LocalDev ${account}`, body: { decision: 'allow' } });
       response = await once(); assert.equal(response.status, 403);
       assert.equal((await response.json()).code, 'gate_pending');
@@ -67,9 +70,11 @@ export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll,
     return new Response(response.body, { status: response.status, headers: response.headers });
   };
   const controls = { run: (feature, work) => { assert.equal(feature, 'practice-publish'); return work({ signal }); } };
-  const adapter = createHashbinPractice({ request, publicTransport, controls });
+  const adapter = createHashbinOperation({ request, publicTransport, controls });
+  const identified = await adapter.inspect(intent, { signal });
+  assert.equal(identified.operation, null); intent.accountId = identified.accountId;
   if (loseReply) await assert.rejects(adapter.publish(intent, { signal }), /Invented lost successful/);
-  else assert.deepEqual(await adapter.publish(intent, { signal }), { outcome: 'stored', cid: intent.cid, url: `https://256t.us/${intent.cid}`, costCents: 1 });
+  else { const result = await adapter.publish(intent, { signal }); assert.equal(result.outcome, 'stored'); assert.equal(result.costCents, 1); assert.equal(result.operationReceipt.operation.id, intent.id); }
   assert(authorized && finalLost === loseReply && polls > 3);
   const after = await snapshot(); assert.equal(after.count, initial.count + 1); assert.equal(initial.balance - after.balance, 1);
   const beforeRead = polls;
@@ -81,9 +86,11 @@ export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll,
   assert(limited, 'The second public download must encounter the actual content rate limit');
   assert.equal(polls, beforeRead); assert.deepEqual(await snapshot(), after);
   // A one-use device cannot spend again even with a fresh proof; the old quorum is not reused.
-  const bound = new URL(practiceUpload(intent.cid)), localUrl = `${sites.hashbin}${bound.pathname}${bound.search}`;
+  const bound = new URL(operationUrl(intent)), localUrl = `${sites.hashbin}${bound.pathname}${bound.search}`;
   const response = await fetch(localUrl, { method: 'POST', body: intent.body, signal,
     headers: { Authorization: `DBA ${device.credential}`, DPoP: await createProof({ ...device, method: 'POST', url: localUrl }), 'Content-Type': 'text/plain' } });
   assert.equal(response.status, 403); await response.body.cancel(); assert.deepEqual(await snapshot(), after);
-  console.log(`ok app HashBin adapter: ${loseReply ? 'lost-success read-only recovery' : 'matching upload receipt and independent bytes'}, CID-only permission and exact circle resource, actual quorum and server wait, one-cent/one-use grant, subsequent rate limit unconfirmed and no repeat charge`);
+  const repeated = await fetch(localUrl, { method: 'POST', body: intent.body, signal, headers: { Authorization: ownerAuth, 'Content-Type': 'text/plain' } });
+  assert.equal(repeated.status, 409); await repeated.body.cancel(); assert.deepEqual(await snapshot(), after, 'Even a session replay of this operation must not charge or extend again');
+  console.log(`ok app HashBin adapter: ${loseReply ? 'lost-success read-only recovery' : 'matching upload receipt and independent bytes'}, exact operation permission/receipt, account pin, single-dispatch session replay guard and exact circle resource, actual quorum and server wait, one-cent/one-use grant, subsequent rate limit unconfirmed and no repeat charge`);
 }
