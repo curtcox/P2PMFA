@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { startPhase2Stack } from './phase2-local.mjs';
 import { verifyPhase2 } from './phase2-scenario.mjs';
 import { verifyProtectedService } from './phase2-protected-service.mjs';
+import { prepareAccountCircle } from './phase2-account-circle.mjs';
 import { verifyServiceBinding } from './phase2-service-binding.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -26,9 +27,12 @@ if (args.includes('--help')) {
   }
   const stack = await startPhase2Stack({ repos, base, browserOrigins: browser });
   try {
-    // Configure audience policy before either service's first cached authorization lookup.
+    // Issue older ungated account credentials before policy activation; setup sends no uploads.
+    const checkAccountCircle = await prepareAccountCircle(stack.sites, repos.dba);
+    // Configure audience policy before either service's first cached writing authorization lookup.
     await verifyProtectedService(stack.sites, repos.dba);
     await verifyServiceBinding(stack.sites, repos.dba);
+    await checkAccountCircle();
     const browserCheck = browser ? async options => {
       const { verifySignedBrowsers } = await import('./phase2-browser.mjs');
       await verifySignedBrowsers(stack.sites, { ...options, ownCleanup: stack.ownCleanup });

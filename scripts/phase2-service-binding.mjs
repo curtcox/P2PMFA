@@ -79,5 +79,5 @@ export async function verifyServiceBinding(sites, dbaDir) {
   await own(`/api/v1/circles/${gate}/changes/${change.id}`, { method: 'DELETE' });
   assert.equal((await status()).binding.state, 'active', 'Canceling detached a service');
   assert.deepEqual((await own(`/api/v1/circles/${gate}/services`)).bindings, [bound.circle_binding]);
-  console.log('DBA service attachment prerequisite: exact consent, old ungated grant enforced, quorum/wait, one-use approval, account pin, announced release and cancellation passed. HashBin account-wide adoption remains.');
+  console.log('DBA service attachment prerequisite: exact consent, old ungated grant enforced, quorum/wait, one-use approval, account pin, announced release and cancellation passed. Real HashBin account enforcement is checked separately.');
 }

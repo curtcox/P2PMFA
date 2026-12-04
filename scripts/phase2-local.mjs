@@ -99,7 +99,9 @@ export async function startPhase2Stack({ repos, base, browserOrigins = false }) 
     secrets.add(verifierKey.secret);
     // Only this launch's key enters this mode-0600 file, never process arguments or output.
     const hashbinEnv = join(state, 'hashbin.env');
-    await writeFile(hashbinEnv, `DBA_API_KEY=${JSON.stringify(verifierKey.secret)}\n`, { mode: 0o600 });
+    const localKeys = { DBA_API_KEY: verifierKey.secret, DOWNLOAD_TOKEN_SECRET: crypto.randomUUID(), OAUTH_SIGNING_KEY: crypto.randomUUID() };
+    Object.values(localKeys).forEach(value => secrets.add(value));
+    await writeFile(hashbinEnv, Object.entries(localKeys).map(([key, value]) => `${key}=${JSON.stringify(value)}\n`).join(''), { mode: 0o600 });
     await start('hashbin', repos.hashbin, 'wrangler.local.toml', 1, { DBA_ISSUER: sites.dba, CONTENT_DOMAIN: sites.hashbin, LOG_LEVEL: 'warn' }, hashbinEnv);
     await start('cronly', repos.cronly, 'wrangler.local.toml', 2, { DBA_ISSUER: sites.dba, APP_ORIGIN: sites.cronly, LOCAL_JOINED_ORIGINS: mapping });
     const sub = join(repos.subetha, 'workers/api');

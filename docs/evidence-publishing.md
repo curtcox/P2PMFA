@@ -66,8 +66,10 @@ Navigation, hiding, lock and sharing stop disconnect the frame and suppress late
 Stopping cannot undo a paid dispatch or shorten a service wait. The pinned frame keeps one
 credential per app origin: HashBin connection stops local background alerts before replacing
 permissions. Reconnect those routes afterwards and remove old SubEtha endpoints to stop rent.
-These grants protect this credential's publishing path; account sessions, other API keys and
-account recovery still need account-wide service binding.
+These grants protect this credential's publishing path. The separate local-only
+[account-bound checkpoint](phase2-integration.md#hashbin-account-bound-publishing-checkpoint)
+closes alternate publishing/retention paths on a bound account. Production and the app's
+binding setup/release review remain.
 
 ## Validation and remaining work
 
@@ -81,5 +83,5 @@ real HashBin/DBA quorum and wait, independently opens the retrieved ciphertext, 
 success without another debit, and rejects repeat operations and rate-limited readback.
 
 Not deployed. Production service prerequisites, actual device/file behavior, real-browser
-HashBin enrollment/approval and account-wide bypass acceptance remain. No production note or
+HashBin enrollment/approval and production account-binding acceptance remain. No production note or
 provider account is used by these tests.

@@ -17,7 +17,7 @@ production request, native notification, text or call is sent.
 Use clean checkouts at the full commits in `scripts/phase2-revisions.json`. The runner checks
 each HEAD and rejects tracked changes before starting. The DBA and Cronly features currently
 live on `codex/p2pmfa-service-binding-checkpoint` (including circle/wait, frame policy reads and persistent service attachments) and
-`codex/p2pmfa-one-shots`; they are not deployed.
+`codex/p2pmfa-one-shots`; HashBin uses `codex/p2pmfa-account-circle`. They are not deployed.
 Do not move your main checkouts just to run this test; separate worktrees are suitable.
 
 Install dependencies in the siblings first:
@@ -38,7 +38,7 @@ leaves existing servers alone. Worker processes, registries and storage belong t
 success, failure and handled interrupts terminate its process groups and remove its temporary
 directory. The runner supplies explicit environment files and a minimal environment, preventing
 the siblings' `.dev.vars`, `.env` and ambient production credentials from being loaded.
-HashBin alone receives a newly created local DBA verifier key through a generated mode-0600
+HashBin alone receives a newly created local DBA verifier key and disposable native-key/OAuth signing secrets through a generated mode-0600
 environment file. It never enters process arguments, printed output or the repository. Every
 other Worker receives an empty file. Denied online decisions spend only disposable operator
 credit; the tests separately check that they do not charge the publishing account.
@@ -189,21 +189,21 @@ process; Cronly and SubEtha see ciphertext plus account/topic/timing metadata. T
 shared-key authentication is not a signature; the separate scoped-device scenario also checks
 the independently signed A4 format. Human acknowledgement and production delivery remain.
 
-The upload checkpoint covers HashBin's scoped DBA credential path under an operator-configured
-audience policy. It does not bind every authentication method of the publishing account to
-that circle. Account sessions, native API keys, `hashbin:session`, OAuth, unlinking and account
-recovery still need HashBin adoption of persistent per-account bindings and bypass acceptance. The new
+The original upload checkpoint covers HashBin's scoped DBA credential path under an
+operator-configured audience policy. A separate account-bound scenario now activates HashBin's
+local-only persistent publishing/retention barrier and exercises alternate credentials against
+it. Production activation and app setup/release review remain. The new
 aggregate DBA policy endpoint provides a no-store, server-time snapshot. Action authorization
 remains separate. DBA's boundary/restart tests prove its due-policy projection agrees
 with authorization without committing policy, sign-in or request changes. The app now checks that aggregate policy at connection and immediately before a practice upload,
 using the same combined DBA/HashBin device credential. The original DBA account and policy are pinned;
 changed or pending policy and unavailable approvers stop publication. This check reads no private
-roster. DBA now supplies the attachment prerequisite described below; HashBin account-wide adoption remains. The checkpoint's credential restrictions do not establish
-non-waivable account protection. The original legacy-upload scenario does not bind the body digest or reconcile a lost
+roster. DBA now supplies the attachment prerequisite described below; HashBin adoption is covered separately for local-only publishing/retention below. The original credential-only scenario does not establish
+account protection. The original legacy-upload scenario does not bind the body digest or reconcile a lost
 successful upload reply. The separate app practice scenario below now uses a CID-bound
 endpoint and exact operation write/read grants with read-only receipt recovery. The newer app flow also binds operation parameters and keeps a durable single-dispatch
 claim plus authenticated original-charge receipt. A partial effect can stay unconfirmed; it is
-not automatically retried. Account-wide protection remains separate.
+not automatically retried. The account-bound checkpoint is separate; production protection remains.
 The companion reminder scenario still queries DBA authorization directly.
 Likewise, an inbox read is not an approval, a human acknowledgement,
 push delivery, SMS delivery or the plan's staged-call exit test. Do not mark Phase 2 complete
@@ -220,7 +220,7 @@ The HashBin pin includes its verifier compatibility branch and the new CID-bound
 endpoint. The app practice’s helper invitations must name its exact operation resource, including the CID and parameters. The same credential
 is refused on another CID and on the legacy upload route before any publishing effect. The scoped DBA/SubEtha
 check also transports and verifies the larger independently signed A4 envelope. Earlier
-limits above still apply to the original reminder scenario and to account-wide protection.
+limits above still apply to the original reminder scenario and to production account protection.
 
 The app practice now uses operation-bound write and read grants with original-account pinning.
 Its real GET recovery confirms the exact saved publishing receipt and original charge, then
@@ -242,10 +242,41 @@ DBA unit tests cover the exact day boundary, restarts, late alarms, failed notic
 disclosure loss, replacement attempts and permanent-history limits. Its Chromium tests
 cover the owner’s exact-account price review, the recipient’s notice and cancellation.
 
-This is a DBA prerequisite. The synthetic service account in this checkpoint is not a
-HashBin account binding, and the test does not claim that alternate HashBin sign-in or API
-keys are blocked. HashBin must next save the original DBA account/binding/gate against its
-own stable account, enforce it on every protected path, and clear it only after checking
-that exact original binding’s released status. App setup and joined bypass acceptance
-remain. Both services stay undeployed. The contract is in DBA’s
+This DBA prerequisite uses a synthetic service account. The separate account-bound
+checkpoint below activates a real HashBin account binding. Both services stay undeployed. The contract is in DBA’s
 [service-circle specification](https://github.com/curtcox/device-based-auth/blob/ce3d7ec523c1c651fc92f53372adfb691cff5cda/spec/service-circles.md).
+
+
+## HashBin account-bound publishing checkpoint
+
+The pinned HashBin branch `codex/p2pmfa-account-circle` (`35db229`) retains the original
+DBA issuer, account, circle and attachment on its own stable account. The runner prepares
+older ungated writing and session credentials **before** the separate audience policy is
+changed, along with real native API keys and a real PKCE OAuth grant. This setup publishes
+nothing and does not warm HashBin's writing authorization catalog.
+
+A separate exact-account management permission and explicit consent activate the local-only
+barrier. An original-account status check independently recovers the saved attachment without
+another binding or fee. Existing native keys, OAuth, the account's own session and DBA session
+credentials then fail on legacy uploads, CID-only uploads, exact-operation uploads and the
+publish dialog. They cannot extend retention or unlink the original DBA account. Balance,
+upload history and absence of the invented file are checked before quorum and wait.
+
+The older ungated exact-operation grant must now satisfy the saved circle. The owner cannot
+answer. One helper is insufficient, two helpers cannot skip the server wait, and only the
+final uncached decision permits a paid operation. Read-only receipt recovery preserves its
+original charge. Another POST opens a fresh approval instead of reusing that quorum. An older exact retention
+grant independently needs the circle quorum and wait before its extension can charge or
+advance expiry.
+Starting release announces this exact HashBin account to both helpers and keeps the barrier
+for the full day; canceling preserves it. The scenario does not advance a real day: DBA's
+boundary/restart tests and HashBin's authenticated released-status tests cover completion.
+
+HashBin's 1,313 unit tests include stale admissions, failed reservation writes, original
+identity/time checks, cold state, lost activation replies, relinking and serialized
+move/restore refusal. Its
+[account-circle contract](https://github.com/curtcox/hashbin.org/blob/35db229853187e887ffc4ad35302dabf0ad06489/docs/account-circle-binding.md)
+defines the protected publishing/retention scopes, admitted-operation boundary and recovery
+limits. Other HashBin actions, other services and new accounts are outside this checkpoint.
+Production activation is disabled. App setup/release review, production merge/deploy and
+real-device acceptance remain.

@@ -108,9 +108,11 @@ server wait or reset a dispatch claim. Revoke the app device in DBA to end saved
 
 ## Scope and verification
 
-This protects the bounded practice credential and operation. Other account sessions, API keys,
-OAuth, unlinking, account recovery and ordinary upload endpoints remain bypass paths before
-account-wide protection can be offered. Real protected notes or payments still require that
+This protects the bounded practice credential and operation. The separate local-only
+[account-bound checkpoint](phase2-integration.md#hashbin-account-bound-publishing-checkpoint)
+closes alternate publishing/retention paths for an explicitly bound account. Production
+activation and the app’s binding setup/release review remain before account protection
+can be offered. Real protected notes or payments still require that
 binding, production acceptance and review. No Phase 2 exit or human-reach claim follows from
 these automated checks. No private notes or production publishing are enabled here.
 
