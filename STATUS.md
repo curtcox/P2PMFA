@@ -142,6 +142,7 @@ before dependent protection is claimed.
 |------|-------|-------|-------|
 | A5 relationship-knowledge prompts (Phase 3) | ✅ | code | Private single-use question cues stored per pair on this device (`#/p/<id>/prompts`) with improvised-question coaching. Never acts as a sole gate for risky requests; wrong answers lead calmly to rotating words or slow-down. |
 | S7 / A9 red-flag checker and text review (Phase 3, rules-first) | ✅ | code | Offline checklist and pasted-text rules checker (`#/red-flags`, `app/js/red-flags.js`), cleared on leave with zero saved or sent text. Flags 10/10 documented scenario scripts before their first loss step with 0/15 false alerts on the benign family set (`docs/red-flags-eval.md`). Optional model and screenshot OCR remain future work. |
+| Procedures pack v2 (P7, P9–P11), H2 recovery sheet and A10 advisory liveness playbook | ✅ | code | Static zero-script public pages and printable recovery sheet added to `site/` (`pairing-and-drills`, `split-custody`, `less-to-work-with`, `after-an-incident`, `liveness-checks`, `print/recovery-sheet`). Mobile layout and disclosure checks pass; not deployed yet. |
 
 ## Open owner decisions
 
