@@ -65,7 +65,7 @@ const TEXT_RULES = [
     title: 'Gift cards mentioned as payment',
     explanation: 'Real banks, police and relatives do not ask to be paid with gift card numbers.',
     nextStep: 'Do not buy gift cards or read out card numbers.',
-    match: (t) => /\b(?:buy|purchase|get|send|pay\s+with)\b[^.!?\n]{0,50}\bgift\s+cards?\b|\bgift\s+cards?\b[^.!?\n]{0,60}\b(?:numbers?|codes?|pins?|read\s+me|send|pay)\b/i.test(t),
+    match: (t) => /\b(?:buy|purchase|get|send|pay\s+with)\b[^.!?\n]{0,50}\bgift\s+cards?\b|\bgift\s+cards?\b[^.!?\n]{0,60}\b(?:numbers?|codes?|pins?|read\s+me|send|pay)\b|\b(?:in|with|using|by)\s+gift\s+cards\b|\b(?:bail|fines?|bond|ransom|taxes|warrant|fees?|owed?)\b[^.!?\n]{0,40}\bgift\s+cards?\b|\bgift\s+cards?\b[^.!?\n]{0,40}\b(?:bail|fines?|bond|ransom|taxes|warrant)\b/i.test(t),
   },
   {
     id: 'crypto-or-gold',

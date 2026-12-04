@@ -33,6 +33,7 @@ checked automatically on every `npm test` run by [`app/js/red-flags.test.js`](..
 
 - **Scenario scripts flagged at or before first loss step:** 10 / 10.
 - **False alerts on the 15 ordinary family messages:** 0 / 15.
+- **Gift cards named as payment without a verb** ("bail money in gift cards", "paid with gift cards", "the bond is $2,000 in Target gift cards"): 5 / 5 flagged; 3 / 3 ordinary gift-card messages (thank-yous, birthday presents) not flagged. Added 2026-12-03 after the guarded-line work found the gap; the scenario table above did not change.
 - **Multi-line transcript / exported-chat review (`evaluateTranscript`, S9 offline core):** 10 / 10 scenario transcripts flagged; 0 false alerts on the 15-line benign family chat log; post-loss indicators escalate directly to S5 golden-hour get-help steps.
 
 ## Stated limits

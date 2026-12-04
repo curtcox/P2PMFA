@@ -46,6 +46,25 @@ const ORDINARY_FAMILY_MESSAGES = [
 ];
 
 describe('S7 / A9 red-flag rules', () => {
+  it('flags gift cards named as payment without a buy or send verb, but not ordinary gift-card talk', () => {
+    for (const message of [
+      'Grandma I need bail money in gift cards, please hurry.',
+      'The fine has to be paid with gift cards today.',
+      'You owe the IRS and the taxes can be settled using gift cards.',
+      'The bond is $2,000 in Target gift cards.',
+      'Pay the warrant fee in gift cards or the deputy comes tonight.',
+    ]) {
+      expect(evaluateRedFlags({ text: message }).signals.map((s) => s.id), message).toContain('gift-cards');
+    }
+    for (const message of [
+      'Thanks for the Target gift card, Grandma! I bought a book.',
+      'I got you a gift card for your birthday, enjoy it.',
+      'Do you want a gift card or a sweater for Christmas this year?',
+    ]) {
+      expect(evaluateRedFlags({ text: message }).level, message).toBe('none');
+    }
+  });
+
   it('flags every one of the 10 documented scam scenario scripts at or before its first loss step', () => {
     for (const file of SCENARIOS) {
       const rows = scenarioRows(file);
