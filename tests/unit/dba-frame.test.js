@@ -3,20 +3,37 @@ import { createDbaPort, subethaDeviceGrants, verifiesSubethaConnection } from '.
 import { createProviderHttp } from '../../app/js/providers/http.js';
 import { providerFixture, signal } from './provider-helpers.js';
 
-function fixture() {
+function fixture(profile = {}) {
   const sent = [], port = { postMessage: m => sent.push(m), close: vi.fn(), start() {} };
   const show = vi.fn();
-  const client = createDbaPort(port, { embedder: 'https://app.p2pmfa.org', onShow: show });
+  const client = createDbaPort(port, { embedder: 'https://app.p2pmfa.org', onShow: show, ...profile });
   const receive = data => port.onmessage({ data });
   const ready = async () => {
     const pending = client.ready();
-    receive({ type: 'ready', v: 1, release: '1.2', embedder: 'https://app.p2pmfa.org', storage: 'persistent' });
+    receive({ type: 'ready', v: 1, release: profile.circlePolicyGate ? '1.3' : '1.2', embedder: 'https://app.p2pmfa.org', storage: 'persistent' });
     await pending;
   };
   return { sent, port, client, receive, ready, show };
 }
 
 describe('DBA frame boundary', () => {
+  it('pins circle checks to release 1.3 and only the exact own-origin policy GET', async () => {
+    const gate = 'gate_0123456789ABCDEF', f = fixture({ audience: 'hashbin.org', circlePolicyGate: gate });
+    await f.ready();
+    for (const [url, method] of [[`https://devicebasedauth.org/api/v1/circles/${gate}`, 'GET'],
+      [`https://devicebasedauth.org/api/v1/circles/${gate}/policy?x=1`, 'GET'],
+      ['https://devicebasedauth.org/api/v1/circles/gate_other123/policy', 'GET'],
+      [`https://devicebasedauth.org/api/v1/circles/${gate}/policy`, 'POST']]) {
+      await expect(f.client.request(url, { method, headers: {}, signal: signal() })).rejects.toThrow();
+    }
+    const controller = new AbortController(), url = `https://devicebasedauth.org/api/v1/circles/${gate}/policy`;
+    const pending = f.client.request(url, { method: 'GET', headers: { Accept: 'application/json' }, signal: controller.signal });
+    expect(f.sent.at(-1)).toMatchObject({ type: 'request', url, method: 'GET' });
+    controller.abort(); await expect(pending).rejects.toThrow(); f.client.disconnect();
+    const wrong = fixture({ audience: 'hashbin.org', circlePolicyGate: gate }), waiting = wrong.client.ready();
+    wrong.receive({ type: 'ready', v: 1, release: '1.2', embedder: 'https://app.p2pmfa.org', storage: 'persistent' });
+    await expect(waiting).rejects.toThrow();
+  });
   it('refuses widened foreground reconnect grants and missing or increased spending caps', () => {
     const requested = subethaDeviceGrants(['@person/inbox'], { readOnly: true, monthlyDollars: 0.10 });
     const approved = { audiences: ['subetha.us'], grants: requested.map(({ audience: _a, ...g }) => structuredClone(g)) };

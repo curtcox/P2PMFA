@@ -25,8 +25,10 @@ export function verifiesSubethaConnection(connection, requested) {
 
 /** Testable port boundary. No window messages after the exact-origin handshake. */
 export function createDbaPort(port, { embedder, audience = 'subetha.us', validateConnection = () => true,
-  requestTimeout = 10000, onShow = () => {}, onHide = () => {}, onClose = () => {} }) {
+  circlePolicyGate, requestTimeout = 10000, onShow = () => {}, onHide = () => {}, onClose = () => {} }) {
   if (!['subetha.us', 'hashbin.org', 'cronly.org'].includes(audience) || requestTimeout < 10000 || requestTimeout > 310000) throw fail();
+  if (circlePolicyGate !== undefined && (audience !== 'hashbin.org' || !/^gate_[A-Za-z0-9]{8,64}$/.test(circlePolicyGate))) throw fail();
+  const release = circlePolicyGate ? '1.3' : RELEASE;
   const requests = new Map();
   let closed = false, ready = false, control = null;
   const post = value => { if (closed) throw fail(); port.postMessage(value); };
@@ -58,7 +60,7 @@ export function createDbaPort(port, { embedder, audience = 'subetha.us', validat
     try {
       if (!m || typeof m !== 'object' || Array.isArray(m)) throw fail();
       if (m.type === 'ready') {
-        if (ready || m.v !== 1 || m.release !== RELEASE || m.embedder !== embedder || !['persistent', 'session'].includes(m.storage)) throw fail();
+        if (ready || m.v !== 1 || m.release !== release || m.embedder !== embedder || !['persistent', 'session'].includes(m.storage)) throw fail();
         ready = true; control?.finish(null, m); return;
       }
       if (!ready) throw fail();
@@ -114,7 +116,9 @@ export function createDbaPort(port, { embedder, audience = 'subetha.us', validat
     },
     request(url, options) {
       const u = new URL(url), headers = new Headers(options.headers);
-      if (!ready || closed || u.origin !== `https://${audience}` || u.username || u.password || u.hash ||
+      const policy = circlePolicyGate && url === `${ORIGIN}/api/v1/circles/${circlePolicyGate}/policy` && options.method === 'GET' &&
+        options.body === undefined && [...headers].every(([k, v]) => k === 'accept' && v === 'application/json');
+      if (!ready || closed || !(u.origin === `https://${audience}` || policy) || u.username || u.password || u.hash ||
           !['GET', 'POST', 'DELETE'].includes(options.method) || requests.size >= 8 ||
           [...headers.keys()].some(key => !['accept', 'content-type', 'idempotency-key', 'x-dry-run'].includes(key)) ||
           options.body !== undefined && (typeof options.body !== 'string' || new TextEncoder().encode(options.body).length > 16384)) return Promise.reject(fail());
@@ -138,6 +142,7 @@ export async function openDbaFrame(container, grants, { signal, ...profile }) {
     onShow: height => { iframe.hidden = false; iframe.height = String(height); iframe.scrollIntoView({ block: 'nearest' }); }, onHide: () => { iframe.hidden = true; },
     onClose: () => { iframe.remove(); signal.removeEventListener('abort', abort); },
   });
+  if (profile.circlePolicyGate) iframe.src = `${ORIGIN}/frame/v1.3/`;
   const abort = () => client.disconnect();
   signal.addEventListener('abort', abort, { once: true });
   iframe.addEventListener('load', () => {
