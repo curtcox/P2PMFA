@@ -52,18 +52,25 @@ export async function verifyAssertion(credential, saved, challenge, origin, rpId
   if (!(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, es256Signature(response.signature), signed))) invalid();
 }
 
+const SECURITY_KEY_TRANSPORTS = ['usb', 'nfc', 'ble', 'hybrid'];
+
 export async function unlockAvailable() {
   return !!(globalThis.PublicKeyCredential && navigator.credentials &&
     await globalThis.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false));
 }
 
-export async function enrollUnlock(signal) {
+export function securityKeyAvailable() {
+  return !!(globalThis.PublicKeyCredential && navigator.credentials);
+}
+
+export async function enrollUnlock(signal, attachment = 'platform') {
+  if (attachment !== 'platform' && attachment !== 'cross-platform') invalid();
   const challenge = randomBytes(32);
   const credential = await navigator.credentials.create({ signal, publicKey: {
     challenge, rp: { id: location.hostname, name: 'P2PMFA device unlock' },
     user: { id: randomBytes(32), name: 'local-device', displayName: 'This device' },
     pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
-    authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+    authenticatorSelection: { authenticatorAttachment: attachment, userVerification: 'required', residentKey: 'discouraged' },
     attestation: 'none', timeout: 60000,
   } });
   if (credential?.type !== 'public-key') invalid();
@@ -71,7 +78,8 @@ export async function enrollUnlock(signal) {
   clientData(response.clientDataJSON, 'webauthn.create', challenge, location.origin);
   await authenticatorData(response.getAuthenticatorData(), location.hostname);
   if (response.getPublicKeyAlgorithm() !== -7 || !response.getPublicKey()) invalid();
-  const saved = { id: new Uint8Array(credential.rawId), publicKey: response.getPublicKey() };
+  const transports = attachment === 'cross-platform' ? [...SECURITY_KEY_TRANSPORTS] : ['internal'];
+  const saved = { id: new Uint8Array(credential.rawId), publicKey: response.getPublicKey(), attachment, transports };
   // Prove the credential can be used before storing an opt-in that could lock out its owner.
   await authenticateUnlock(saved, signal);
   return saved;
@@ -79,9 +87,10 @@ export async function enrollUnlock(signal) {
 
 export async function authenticateUnlock(saved, signal) {
   const challenge = randomBytes(32);
+  const transports = Array.isArray(saved.transports) && saved.transports.length ? saved.transports : ['internal'];
   const credential = await navigator.credentials.get({ signal, publicKey: {
     challenge, rpId: location.hostname, userVerification: 'required', timeout: 60000,
-    allowCredentials: [{ type: 'public-key', id: saved.id, transports: ['internal'] }],
+    allowCredentials: [{ type: 'public-key', id: saved.id, transports }],
   } });
   await verifyAssertion(credential, saved, challenge, location.origin, location.hostname);
 }

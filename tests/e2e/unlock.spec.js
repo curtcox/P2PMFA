@@ -65,4 +65,31 @@ test('browsers without device unlock keep the optional gate off', async ({ page 
   await page.getByTestId('unlock-settings').click();
   await expect(page.getByTestId('unlock-status')).toHaveText('Device unlock is off.');
   await expect(page.getByTestId('unlock-toggle')).toHaveCount(0);
+  await expect(page.getByTestId('unlock-security-key')).toHaveCount(0);
+});
+
+test('FIDO2 roaming security key (H4) can lock and unlock the app offline', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Virtual USB authenticator uses Chromium CDP.');
+  const { context, page } = await offlineDevice(browser, 'Pat');
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: {
+    protocol: 'ctap2', transport: 'usb', hasResidentKey: false,
+    hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true,
+  } });
+  await page.getByTestId('tokens-go').click();
+  await page.getByTestId('tokens-unlock').click();
+  await page.getByTestId('unlock-security-key').click();
+  await expect(page.getByTestId('unlock-status')).toHaveText('Device unlock is on (FIDO2 security key).');
+  await page.getByTestId('lock-now').click();
+  await expect(page.getByTestId('locked')).toBeVisible();
+  await expect(page.getByText(/FIDO2 security key/i)).toBeVisible();
+  await page.getByTestId('unlock').click();
+  await expect(page.getByTestId('unlock-status')).toHaveText('Device unlock is on (FIDO2 security key).');
+  await page.reload();
+  await expect(page.getByTestId('locked')).toBeVisible();
+  await page.getByTestId('unlock').click();
+  await page.getByTestId('unlock-toggle').click();
+  await expect(page.getByTestId('unlock-status')).toHaveText('Device unlock is off.');
+  await context.close();
 });

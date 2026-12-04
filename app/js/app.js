@@ -25,8 +25,10 @@ import { inboxScreen } from './screens/inbox.js';
 import { receiveScreen } from './screens/receive.js';
 import { signedCheckScreen } from './screens/signed-check.js';
 import { pairVouchScreen, vouchOthersScreen } from './screens/vouch.js';
+import { tokensScreen } from './screens/tokens.js';
 
 const routes = [
+  [/^#\/tokens$/, () => tokensScreen()],
   [/^#\/p\/([0-9a-f]{32})\/vouch$/, m => pairVouchScreen(m[1])],
   [/^#\/vouch$/, () => vouchOthersScreen()],
   [/^#\/p\/([0-9a-f]{32})\/signed-check$/, m => signedCheckScreen(m[1])],
@@ -37,7 +39,7 @@ const routes = [
   [/^#\/reminders$/, () => remindersScreen()],
   [/^#\/practice-publish$/, () => practiceScreen()],
   [/^#\/p\/([0-9a-f]{32})\/presence-setup$/, m => presenceSetupScreen(m[1])],
-  [/^#\/slow-down$/, () => slowDownScreen()],
+  [/^#\/slow-down(?:\?.*)?$/, () => slowDownScreen()],
   [/^#\/red-flags$/, () => redFlagsScreen()],
   [/^#\/disclosures$/, () => disclosuresScreen()],
   [/^#\/evidence$/, () => evidenceOpenScreen()],
@@ -61,7 +63,8 @@ async function route() {
   startRoute();
   try {
     if (requireUnlock()) return;
-    if (!(await getSetting('myName')) && !['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down', '#/red-flags'].includes(hash)) return setupScreen();
+    const publicRoute = ['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down', '#/red-flags', '#/tokens'].includes(hash) || hash.startsWith('#/slow-down?');
+    if (!(await getSetting('myName')) && !publicRoute) return setupScreen();
     for (const [re, fn] of routes) {
       const m = re.exec(hash);
       if (m) return await fn(m);

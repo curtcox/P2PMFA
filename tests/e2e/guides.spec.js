@@ -60,6 +60,7 @@ test('public printable guides are reachable and readable on a phone', async ({ p
     'procedures/less-to-work-with.html',
     'procedures/after-an-incident.html',
     'procedures/liveness-checks.html',
+    'procedures/helpful-devices.html',
     'print/recovery-sheet.html',
   ];
   for (const path of pages) {
