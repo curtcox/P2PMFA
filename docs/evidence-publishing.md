@@ -76,8 +76,9 @@ practice/evidence consent, exact receipts, tampering, lost success and narrow re
 Chromium checks join the screen to real WebCrypto/IndexedDB with simulated frame/provider
 traffic: separate actions, reload/offline proof, duplicate preparation, two-tab claims, stop,
 wrong keys, size bounds, policy/account substitution, failed writes and navigation/hide during
-opening. Real HashBin/DBA acceptance will separately check encrypted invented notes, quorum and wait,
-retrieved ciphertext, lost success without another debit, repeat operations and rate limits.
+opening. The pinned local service checkpoint also publishes encrypted invented notes through
+real HashBin/DBA quorum and wait, independently opens the retrieved ciphertext, recovers a lost
+success without another debit, and rejects repeat operations and rate-limited readback.
 
 Not deployed. Production service prerequisites, actual device/file behavior, real-browser
 HashBin enrollment/approval and account-wide bypass acceptance remain. No production note or

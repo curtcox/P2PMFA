@@ -104,5 +104,6 @@ export async function verifyProtectedService(sites, dbaDir) {
   const vetoed = await upload(gated); assert.equal(vetoed.status, 403); assert.equal(vetoed.value.code, 'gate_denied');
   assert.deepEqual(await snapshot(), after, 'A vetoed upload changed content or the publishing balance');
   for (const loseReply of [false, true]) await verifyPracticeAdapter({ api, sites, helpers, gate, enroll, snapshot, createProof, loseReply, ownerAuth: auth });
+  await verifyPracticeAdapter({ api, sites, helpers, gate, enroll, snapshot, createProof, ownerAuth: auth, purpose: 'evidence' });
   console.log('ok actual HashBin upload held through quorum and server wait, old/owner-alternative grants refused, one paid effect, fresh-request veto');
 }

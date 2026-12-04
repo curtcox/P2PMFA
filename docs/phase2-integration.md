@@ -153,6 +153,18 @@ continue to run independently and need no sibling checkouts.
     After the issuer publishes its updated public status list, a fresh connection is refused
     specifically as revoked; no extra callback is published. The separate protected DBA
     action remains pending throughout. Cache/webhook latency in production is not measured.
+11. The HashBin operation checkpoint also uses the encrypted response-note publishing
+    adapter with an invented timeline and a fresh local opening key. Only the unchanged
+    encrypted bundle reaches the real upload. Circle helpers see its exact operation resource;
+    neither storage nor a publishing debit occurs before quorum and the server wait. The
+    accepted reply is deliberately lost. Read-only recovery confirms the original operation
+    and charge, then independently retrieves the exact ciphertext and opens it locally with
+    the key. Repeated device/session POSTs cannot repeat a paid effect. A later public-download
+    rate limit stays unconfirmed without buying more bandwidth or repeating the upload.
+    Gate-pending polling follows the retry interval returned by DBA. This is adapter/service
+    acceptance; the new screen's file, consent, concurrency and stop cases use simulated
+    browser frame/provider traffic in the ordinary Chromium suite. See
+    [encrypted-note publishing](evidence-publishing.md) for bounds and remaining acceptance.
 
 The timed local inbox read is bounded at two minutes. This is automated API receipt evidence,
 not proof that a person was reached or read an alert. The scenario does not wait a real day

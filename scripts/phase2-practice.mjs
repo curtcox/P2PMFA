@@ -4,13 +4,17 @@ import { newPracticeIntent } from '../app/js/providers/hashbin-practice.js';
 import { createHashbinOperation, operationApproval, operationResource, operationUrl } from '../app/js/providers/hashbin-operation.js';
 import { until } from './phase2-api.mjs';
 import { circlePolicyGrant, createCirclePolicy } from '../app/js/providers/circle-policy.js';
+import { sealEvidence, openEvidence } from '../app/js/evidence.js';
+import { newEvidencePublication } from '../app/js/evidence-publication.js';
 
-export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll, snapshot, createProof, loseReply = true, ownerAuth }) {
-  const intent = { ...await newPracticeIntent(gate, 'local-checkpoint'), operationVersion: 1 };
+export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll, snapshot, createProof, loseReply = true, ownerAuth, purpose = 'practice' }) {
+  const notes = `Invented encrypted response notes ${crypto.randomUUID()}: called the bank.`, files = await sealEvidence(notes);
+  const makeIntent = async () => purpose === 'evidence' ? newEvidencePublication(files.bundle, files.keyFile, gate, 'local-checkpoint') : newPracticeIntent(gate, 'local-checkpoint');
+  const intent = { ...await makeIntent(), operationVersion: 1 };
   const { audience: _audience, ...policyGrant } = circlePolicyGrant(gate);
   const [grant, readGrant] = operationApproval(intent), device = await enroll(grant.require, grant.limits, grant.resources, [readGrant, policyGrant]);
   const initial = await snapshot(), signal = new AbortController().signal;
-  const substitute = { ...await newPracticeIntent(gate, 'local-checkpoint'), operationVersion: 1 };
+  const substitute = { ...await makeIntent(), operationVersion: 1 };
   for (const path of ['/api/content?retention_months=1&max_cost_cents=1', operationResource(substitute)]) {
     const url = `${sites.hashbin}${path}`;
     const denied = await fetch(url, { method: 'POST', body: intent.body, signal,
@@ -36,7 +40,12 @@ export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll,
       return new Response(response.body, { status: response.status, headers: response.headers });
     }
     assert.equal(u.origin, 'https://hashbin.org');
-    if (options.method === 'POST') assert.equal(options.body, intent.body);
+    if (options.method === 'POST') {
+      assert.equal(options.body, intent.body);
+      if (purpose === 'evidence') {
+        assert(!options.body.includes(notes)); assert(!options.body.includes(JSON.parse(files.keyFile).key));
+      }
+    }
     assert(!new Headers(options.headers).has('Authorization'));
     const localUrl = `${sites.hashbin}${u.pathname}${u.search}`;
     const once = async () => {
@@ -52,6 +61,7 @@ export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll,
       throw new Error(`Practice initial authorization: HTTP ${response.status} (${codes})`);
     }
     const pending = await response.json(); assert.equal(pending.code, 'gate_pending'); pendingId = pending.gate_request.id;
+    let retryAfter = pending.gate_request.retry_after;
     assert.deepEqual(await snapshot(), initial);
     for (const account of helpers) {
       const inbox = await until(() => api('dba', '/api/v1/group-invites', { auth: `LocalDev ${account}` }),
@@ -61,17 +71,25 @@ export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll,
       assert.equal(invitation.resource, operationResource(intent), 'Circle approvers must see the exact content address');
       await api('dba', `/api/v1/group-invites/${invitation.id}/answer`, { method: 'POST', auth: `LocalDev ${account}`, body: { decision: 'allow' } });
       response = await once(); assert.equal(response.status, 403);
-      assert.equal((await response.json()).code, 'gate_pending');
+      const waiting = await response.json(); assert.equal(waiting.code, 'gate_pending'); retryAfter = waiting.gate_request.retry_after;
       assert.deepEqual(await snapshot(), initial, 'App adapter caused a paid effect before server wait');
     }
     // This shim plays only the frame's documented gate-pending retry. The actual services
     // decide every attempt; no app timer or signed identity answer can authorize one.
     response = await until(async () => {
+      assert(Number.isSafeInteger(retryAfter) && retryAfter >= 1 && retryAfter <= 30, 'The service must give a bounded gate retry interval');
+      await new Promise(resolve => setTimeout(resolve, retryAfter * 1000));
       const r = await once();
-      if (r.status === 403) { const denied = await r.clone().json(); if (denied.code === 'gate_pending') { assert.equal(denied.gate_request.id, pendingId); await r.body.cancel(); return null; } }
+      if (r.status === 403) { const denied = await r.clone().json(); if (denied.code === 'gate_pending') { assert.equal(denied.gate_request.id, pendingId); retryAfter = denied.gate_request.retry_after; await r.body.cancel(); return null; } }
       return r;
     }, value => value !== null, 'app adapter upload after server wait', 30000);
-    assert.equal(response.status, 201); authorized = true;
+    if (response.status !== 201) {
+      const failure = await response.clone().json().catch(() => ({}));
+      const codes = [failure.error, failure.code, failure.dba_code, failure.details?.dba_code, ...(failure.reasons || [])]
+        .filter(value => typeof value === 'string' && /^[A-Za-z_]{1,80}$/.test(value)).join('/');
+      throw new Error(`${purpose} final publishing authorization: HTTP ${response.status} (${codes})`);
+    }
+    authorized = true;
     if (!loseReply) return new Response(response.body, { status: response.status, headers: response.headers });
     await response.body.cancel(); finalLost = true;
     throw new Error('Invented lost successful app publish reply');
@@ -81,12 +99,14 @@ export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll,
     const u = new URL(url); assert(['https://hashbin.org', 'https://256t.us'].includes(u.origin));
     assert.equal(options.method, 'GET'); assert(!options.headers);
     const response = await fetch(`${sites.hashbin}${u.pathname}${u.search}`, options);
+    if (purpose === 'evidence' && u.origin === 'https://256t.us' && response.status === 200) assert.equal(await openEvidence(await response.clone().text(), files.keyFile), notes);
     if (u.origin === 'https://256t.us' && response.status === 429) limited = true;
     return new Response(response.body, { status: response.status, headers: response.headers });
   };
-  const controls = { run: (feature, work) => { assert.equal(feature, 'practice-publish'); return work({ signal }); } };
-  const adapter = createHashbinOperation({ request, publicTransport, controls });
-  const circle = createCirclePolicy({ request, controls });
+  const feature = purpose === 'evidence' ? 'evidence-publish' : 'practice-publish';
+  const controls = { run: (requested, work) => { assert.equal(requested, feature); return work({ signal }); } };
+  const adapter = createHashbinOperation({ request, publicTransport, controls, purpose });
+  const circle = createCirclePolicy({ request, controls, feature });
   const checked = await circle.check(gate, null, { signal });
   assert.equal(checked.account, ownerAuth.slice('LocalDev '.length));
   const identified = await adapter.inspect(intent, { signal });
@@ -103,7 +123,7 @@ export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll,
   assert.equal(polls, beforeRead); assert.deepEqual(await snapshot(), after);
   // The default service allowance permits one public download. Further readback must
   // stay unconfirmed; do not buy bandwidth, reuse a cached body or publish again.
-  await assert.rejects(adapter.reconcile(intent, { signal }), /Practice readback was not confirmed/);
+  await assert.rejects(adapter.reconcile(intent, { signal }), /readback was not confirmed/);
   assert(limited, 'The second public download must encounter the actual content rate limit');
   assert.equal(polls, beforeRead); assert.deepEqual(await snapshot(), after);
   // A one-use device cannot spend again even with a fresh proof; the old quorum is not reused.
@@ -113,5 +133,5 @@ export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll,
   assert.equal(response.status, 403); await response.body.cancel(); assert.deepEqual(await snapshot(), after);
   const repeated = await fetch(localUrl, { method: 'POST', body: intent.body, signal, headers: { Authorization: ownerAuth, 'Content-Type': 'text/plain' } });
   assert.equal(repeated.status, 409); await repeated.body.cancel(); assert.deepEqual(await snapshot(), after, 'Even a session replay of this operation must not charge or extend again');
-  console.log(`ok app HashBin adapter: ${loseReply ? 'lost-success read-only recovery' : 'matching upload receipt and independent bytes'}, exact operation permission/receipt, account pin, single-dispatch session replay guard and exact circle resource, actual quorum and server wait, one-cent/one-use grant, subsequent rate limit unconfirmed and no repeat charge`);
+  console.log(`ok app HashBin ${purpose} adapter: ${loseReply ? 'lost-success read-only recovery' : 'matching upload receipt and independent bytes'}, exact operation permission/receipt, account pin, single-dispatch session replay guard and exact circle resource, actual quorum and server wait, one-cent/one-use grant, subsequent rate limit unconfirmed and no repeat charge`);
 }
