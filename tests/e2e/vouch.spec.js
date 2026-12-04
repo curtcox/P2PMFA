@@ -21,15 +21,15 @@ test('offline circle member vouches for a remote pair and catches MITM mismatche
     await markInPerson(carol.page, 'Alice');
     await markInPerson(alice.page, 'Carol');
 
-    await carol.page.goto('#/');
-    await bob.page.goto('#/');
+    await carol.page.locator('a[href="#/"]').first().click();
+    await bob.page.locator('a[href="#/"]').first().click();
     await pairByText(carol.page, bob.page);
     await markInPerson(carol.page, 'Bob');
     await markInPerson(bob.page, 'Carol');
 
     // Alice and Bob pair remotely (lower trust).
-    await alice.page.goto('#/');
-    await bob.page.goto('#/');
+    await alice.page.locator('a[href="#/"]').first().click();
+    await bob.page.locator('a[href="#/"]').first().click();
     await pairByText(alice.page, bob.page);
     await expect(alice.page.getByTestId('trust')).toHaveText(/at a distance \(lower trust\)/i);
     await expect(bob.page.getByTestId('trust')).toHaveText(/at a distance \(lower trust\)/i);
@@ -41,7 +41,8 @@ test('offline circle member vouches for a remote pair and catches MITM mismatche
     const reqBob = await bob.page.getByTestId('vouch-request-text').inputValue();
 
     // Carol opens the vouching screen.
-    await carol.page.goto('#/pair');
+    await carol.page.locator('a[href="#/"]').first().click();
+    await carol.page.getByTestId('pair-new').click();
     await carol.page.getByTestId('pair-vouch').click();
     await expect(carol.page.getByRole('heading', { name: /Vouch for two people/i })).toBeVisible();
 
@@ -93,7 +94,7 @@ test('offline circle member vouches for a remote pair and catches MITM mismatche
 
     // Offline reload preserves remote-vouched trust level on home and pair pages.
     if (browser.browserType().name() !== 'webkit') {
-      await alice.page.goto('#/');
+      await alice.page.locator('a[href="#/"]').first().click();
       await alice.page.reload();
       await expect(alice.page.getByTestId('pair-Bob')).toContainText(/vouched by Carol/i);
     }

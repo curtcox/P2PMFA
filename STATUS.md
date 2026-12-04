@@ -73,6 +73,9 @@ with it, this file wins.
   exact-operation circle grants, a ciphertext-only durable ledger and original-charge/byte
   verification. Uncertain uploads recover through read-only original-account permission.
   Keys never enter the publication record or requests. Short files only; not deployed.
+  A CI follow-up now keeps WebKit provider fixtures local despite service-worker routing bypass,
+  replays saved cache bytes for WebKit offline reloads, uses portable screenshot paths, and
+  lets foreground setup stop saved alerts when PushManager is unavailable. Not deployed.
   CI deploys are off until a token is added (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).

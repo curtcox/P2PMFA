@@ -1,3 +1,4 @@
+import { reloadOffline } from './helpers.js';
 import { expect, test } from '@playwright/test';
 import { gate, setupPublishing } from './publishing-helpers.js';
 
@@ -62,7 +63,7 @@ test('encrypted publication keeps keys local and recovers a lost reply with a re
   await page.screenshot({ path: test.info().outputPath('evidence-publish-mobile.png'), fullPage: true });
   await page.evaluate(() => navigator.serviceWorker.ready);
   const connections = provider.connections;
-  await context.setOffline(true); await page.reload();
+  await context.setOffline(true); await reloadOffline(page, context);
   await expect(page.getByTestId('publish-notes-ledger')).toContainText('Original publishing charge: one cent');
   expect(provider.connections).toBe(connections); expect(provider.posts).toBe(1);
 });

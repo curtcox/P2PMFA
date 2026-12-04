@@ -1,3 +1,4 @@
+import { reloadOffline } from './helpers.js';
 import { expect, test } from '@playwright/test';
 import { savedAlertFixture, expectNoRemoteRequests, pairId } from './saved-alert-helpers.js';
 
@@ -25,7 +26,7 @@ test('home unread summary and explicit local opening work offline after stop; di
     const replay = await page.evaluate(async f => (await import('/js/alert-storage.js'))
       .alertTransaction(state => state.tables.alertReplay.has(f.realId)), f);
     expect(replay).toBe(true);
-    await page.reload();
+    await reloadOffline(page, context);
     await expect(page.getByTestId('inbox-count')).toContainText('0 unread');
     await expect(page.getByTestId(`inbox-open-${f.practiceId}`)).toBeVisible();
     await expect(page.getByText('No real help is being requested', { exact: false })).toHaveCount(0);

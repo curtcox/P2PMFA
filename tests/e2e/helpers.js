@@ -52,3 +52,29 @@ export async function pairByText(a, b) {
   await b.getByTestId('confirm-match').click();
   return wa;
 }
+
+
+/** WebKit cannot navigate offline; replay only its saved cache while network stays blocked. */
+export async function reloadOffline(page, context) {
+  if (context.browser().browserType().name() !== 'webkit') { await page.reload(); return; }
+  const saved = await page.evaluate(async () => {
+    const files = {};
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name);
+      for (const request of await cache.keys()) {
+        const response = await cache.match(request);
+        const url = new URL(request.url); url.search = ''; url.hash = '';
+        files[url.href] = { status: response.status, headers: Object.fromEntries(response.headers), bytes: [...new Uint8Array(await response.arrayBuffer())] };
+      }
+    }
+    return files;
+  });
+  const cachedOnly = route => {
+    const url = new URL(route.request().url()); url.search = ''; url.hash = '';
+    const response = route.request().method() === 'GET' && saved[url.href];
+    return response ? route.fulfill({ status: response.status, headers: response.headers, body: Buffer.from(response.bytes) }) : route.abort('internetdisconnected');
+  };
+  await context.route('**/*', cachedOnly); await context.setOffline(false);
+  try { await page.reload(); }
+  finally { await context.setOffline(true); await context.unroute('**/*', cachedOnly); }
+}

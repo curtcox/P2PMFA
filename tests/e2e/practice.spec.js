@@ -1,3 +1,4 @@
+import { reloadOffline } from './helpers.js';
 import { expect, test } from '@playwright/test';
 
 import { gate, setupPublishing as setup } from './publishing-helpers.js';
@@ -12,7 +13,7 @@ async function prepare(page) {
 test('practice refuses owner alternatives; a lost upload reply survives reload and reconciles without another publish', async ({ page, context }) => {
   const service = { connections: 0, posts: 0, unsafe: true, lose: true };
   await setup(page, context, service); await prepare(page);
-  await page.screenshot({ path: '/private/tmp/p2pmfa-practice-mobile.png', fullPage: true });
+  await page.screenshot({ path: test.info().outputPath('practice-mobile.png'), fullPage: true });
   expect(service.connections).toBe(0); expect(service.posts).toBe(0);
   await page.getByTestId('practice-connect').click();
   await expect(page.getByTestId('practice-status')).toContainText('not confirmed');
@@ -108,7 +109,7 @@ test('operation recovery refuses a changed account and preserves the original sa
   await page.getByTestId('practice-reconcile').click();
   await expect(page.getByTestId('practice-ledger')).toContainText('Original publishing charge confirmed: 1 cent.');
   const connections = service.connections;
-  await context.setOffline(true); await page.reload();
+  await context.setOffline(true); await reloadOffline(page, context);
   await expect(page.getByTestId('practice-ledger')).toContainText('Original publishing charge confirmed: 1 cent.');
   expect(service.posts).toBe(1); expect(service.connections).toBe(connections);
 });

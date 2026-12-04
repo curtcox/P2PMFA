@@ -82,3 +82,21 @@ test('worker authenticates signed checks with the pinned key and commits questio
   expect(result.notices).toEqual([{ title: 'Open P2PMFA', body: 'Open the app to check a new alert.' }]);
   expect(result.checks).toHaveLength(1); expect(result.checks[0]).toMatchObject({ state: 'waiting', kind: 'money', side: 'incoming' });
 });
+
+
+test('stopping background alerts without PushManager still disables saved registrations and closes notices', async ({ page }) => {
+  await loadMailbox(page);
+  const result = await page.evaluate(async () => {
+    const push = await import('/js/push-inbox.js');
+    await push.pushTransaction(s => {
+      s.put('alertPush', { id: 'state', enabled: true });
+      s.put('alertPush', { id: 'old-device', enabled: true });
+    });
+    let closed = false;
+    await push.stopWorkerPush({ getNotifications: async () => [{ close() { closed = true; } }] });
+    return { closed, records: await push.pushTransaction(s => [...s.tables.alertPush.values()]) };
+  });
+  expect(result.closed).toBe(true);
+  expect(result.records.every(row => row.enabled === false)).toBe(true);
+  expect(result.records.find(row => row.id === 'old-device').status).toBe('stopped');
+});

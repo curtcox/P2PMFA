@@ -1,3 +1,4 @@
+import { routeProvider } from './provider-route.js';
 import { expect, test } from '@playwright/test';
 
 const pairId = '03'.repeat(16);
@@ -8,7 +9,7 @@ const token = handle => `se_${handle}_${'x'.repeat(40)}`;
 
 async function device(browser, role, handle, service, raw = 7) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  await context.route('https://subetha.us/**', async route => {
+  await routeProvider(context, 'https://subetha.us/**', async route => {
     const request = route.request();
     const url = new URL(request.url());
     const auth = request.headers().authorization;

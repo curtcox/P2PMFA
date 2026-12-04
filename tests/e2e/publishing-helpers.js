@@ -1,3 +1,4 @@
+import { routeProvider } from './provider-route.js';
 import { expect } from '@playwright/test';
 
 export const gate = 'gate_0123456789ABCDEF';
@@ -55,9 +56,9 @@ export async function setupPublishing(page, context, service, { purpose = 'pract
         if(m.type==='request') { try {const r=await practiceDba(m);p.postMessage({type:'head',id:m.id,status:m.method==='POST'?201:200,headers:{'content-type':'application/json','cache-control':'no-store'}});p.postMessage({type:'chunk',id:m.id,bytes:new TextEncoder().encode(JSON.stringify(r))});p.postMessage({type:'end',id:m.id});}catch{p.postMessage({type:'error',id:m.id,code:'network_error'});} }
       };p.start();
     });</script>` }));
-  await context.route('https://hashbin.org/api/content/**', route => route.fulfill({ contentType: 'application/json',
+  await routeProvider(context, 'https://hashbin.org/api/content/**', route => route.fulfill({ contentType: 'application/json',
     body: JSON.stringify({ hash_256t: service.cid, size_bytes: Buffer.byteLength(service.body || '') }) }));
-  await context.route('https://256t.us/**', route => route.fulfill({ contentType: 'text/plain', body: service.body || '' }));
+  await routeProvider(context, 'https://256t.us/**', route => route.fulfill({ contentType: 'text/plain', body: service.body || '' }));
   await page.goto('/'); await page.evaluate(async () => (await import('/js/store.js')).setSetting('myName', 'Test'));
   await page.goto(purpose === 'evidence' ? '/#/evidence/publish' : '/#/practice-publish');
 }

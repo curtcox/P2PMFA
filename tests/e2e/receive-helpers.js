@@ -1,3 +1,4 @@
+import { routeProvider } from './provider-route.js';
 import { expect } from '@playwright/test';
 import { savedAlertFixture, pairId } from './saved-alert-helpers.js';
 
@@ -40,7 +41,7 @@ export async function receiveFixture(page, context, { receiverOwned = false } = 
     }
     return { contentType, body: typeof value === 'string' ? value : JSON.stringify(value) };
   };
-  await context.route('https://subetha.us/**', async route => {
+  await routeProvider(context, 'https://subetha.us/**', async route => {
     let response;
     try { response = await service.reply({ method: route.request().method(), path: new URL(route.request().url()).pathname }); }
     catch { await route.abort().catch(() => {}); return; }

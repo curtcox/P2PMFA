@@ -1,3 +1,4 @@
+import { routeProvider } from './provider-route.js';
 import { expect, test } from '@playwright/test';
 import { setupReminders, reminderService, connectReminders, quoteReminder, pairId } from './reminder-helpers.js';
 
@@ -12,7 +13,7 @@ async function prepared(page, context) {
 
 async function subetha(page, context, row, connectAutomatically = true) {
   const service = { requests: [], messages: [], pause: null };
-  await context.route('https://subetha.us/**', async route => {
+  await routeProvider(context, 'https://subetha.us/**', async route => {
     const req = route.request(), path = new URL(req.url()).pathname;
     service.requests.push({ method: req.method(), path });
     let value, contentType = 'application/json';
@@ -120,7 +121,8 @@ for (const interruption of ['cross-tab stop', 'session disconnect']) test(`${int
 
 test('separate consent and a connected saved route expose storage proof in both screens offline', async ({ page, context }) => {
   const { service: cronly, row } = await prepared(page, context), service = await subetha(page, context, row, false);
-  await page.goto('/#/reminders');
+  await page.locator('a[href="#/"]').first().click();
+  await page.getByTestId('reminders-go').click();
   await page.getByTestId(`reminder-receipt-route-${row.id}`).click();
   await expect(page.getByRole('heading', { name: 'Check a scheduled practice' })).toBeVisible();
   expect(service.requests).toHaveLength(0);
@@ -148,7 +150,8 @@ test('separate consent and a connected saved route expose storage proof in both 
   await expect(page.getByTestId('reminder-receipt-ledger')).toContainText('SubEtha receipt:');
   expect(service.requests).toHaveLength(count);
   await context.setOffline(true);
-  await page.goto('/#/reminders');
+  await page.locator('a[href="#/"]').first().click();
+  await page.getByTestId('reminders-go').click();
   await expect(page.getByTestId('reminder-ledger')).toContainText('SubEtha storage was confirmed');
   await expect(page.getByTestId('reminder-ledger')).toContainText('Scheduled by Cronly');
   expect(service.requests).toHaveLength(count);

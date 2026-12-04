@@ -1,3 +1,4 @@
+import { routeProvider } from './provider-route.js';
 import { expect, test } from '@playwright/test';
 import { savedAlertFixture } from './saved-alert-helpers.js';
 
@@ -47,7 +48,7 @@ test('cancelling a partial batch preserves earlier commits and an explicit later
 
 test('saved-route reconnect refuses wrong direction, unverified and deleted routes before any request', async ({ page, context }) => {
   const f = await savedAlertFixture(page), requests = [];
-  await context.route('https://subetha.us/**', route => { requests.push(route.request().url()); return route.abort(); });
+  await routeProvider(context, 'https://subetha.us/**', route => { requests.push(route.request().url()); return route.abort(); });
   const result = await page.evaluate(async f => {
     const { connectSavedAlertRoute } = await import('/js/saved-route-session.js'), a = await import('/js/alert-storage.js');
     const { sharing } = await import('/js/sharing.js'), opts = { revision: sharing.state().revision, signal: new AbortController().signal, token: `se_${'x'.repeat(40)}` };

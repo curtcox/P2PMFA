@@ -1,3 +1,4 @@
+import { routeProvider } from './provider-route.js';
 import { expect, test } from '@playwright/test';
 
 const pairId = '05'.repeat(16), topic = '@receiver/inbox';
@@ -70,7 +71,7 @@ async function device(browser, role, actor, remote) {
       }; p.start();
     });
   </script></body></html>` }));
-  await context.route('https://subetha.us/**', async route => {
+  await routeProvider(context, 'https://subetha.us/**', async route => {
     const req = route.request(), u = new URL(req.url());
     const value = remote.reply(actor, req.method(), u.pathname + u.search, req.postData() ? req.postDataJSON() : undefined);
     await route.fulfill({ contentType: typeof value === 'string' ? 'application/x-ndjson' : 'application/json',

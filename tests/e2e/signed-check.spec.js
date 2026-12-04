@@ -1,10 +1,12 @@
+import { reloadOffline } from './helpers.js';
+import { routeProvider } from './provider-route.js';
 import { expect, test } from '@playwright/test';
 import { signedFixture, incomingQuestion, peerAnswer, pairId } from './signed-check-helpers.js';
 
 const token = `se_${'x'.repeat(40)}`;
 async function setup(page, context) {
   const service = { requests: [], messages: [], drop: false, pause: null, publicRead: false };
-  await context.route('https://subetha.us/**', async route => {
+  await routeProvider(context, 'https://subetha.us/**', async route => {
     const req = route.request(), path = new URL(req.url()).pathname;
     service.requests.push({ method: req.method(), path });
     let value, contentType = 'application/json';
@@ -60,7 +62,7 @@ test('a short signed question needs consent, connection and an explicit send; sa
   await expect(checks(page)).toContainText('Yes: the paired device signed this answer');
   await expect(checks(page)).toContainText('This does not approve a protected action.');
   const count = service.requests.length;
-  await context.setOffline(true); await page.reload();
+  await context.setOffline(true); await reloadOffline(page, context);
   await expect(checks(page)).toContainText('Yes: the paired device signed this answer');
   await expect(checks(page)).toContainText(service.messages[0].id);
   await expect(page.getByTestId('presence-ask')).toBeDisabled();

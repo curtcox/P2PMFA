@@ -38,3 +38,20 @@ passkey-derived (WebAuthn PRF) key and store only ciphertext.
 
 Decision so far: ship Phase 1 on software keys with persistence requested and easy re-pairing;
 revisit after the device results, which may pull part of S11 forward.
+
+
+### Browser harness boundaries (2026-12-04)
+
+CI run 94 exposed WebKit service-worker requests bypassing Playwright `context.route`:
+its invented SubEtha token received a real 401 rather than the fixture response. Network
+fixtures now use `tests/e2e/provider-route.js`. Chromium retains native route interception;
+WebKit receives the same fixture statuses, headers and bytes through a page binding, with
+abort propagation and late-result rejection. The dedicated harness check first waits for
+a controlling service worker and verifies response delivery and cancellation. WebKit CORS
+is not measured by this simulated transport. Real-service browser checks use Chromium.
+
+Playwright WebKit also rejects navigation while its offline switch is set. Its reload
+helper snapshots only already-cached responses, blocks every cache miss, replays those
+bytes for the reload and restores offline mode. Chromium still proves native service-worker
+offline reloads. Hash-only navigation uses the app's links. Neither workaround proves a
+real Safari offline boot; the owner-run phone checks remain required.

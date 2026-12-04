@@ -55,7 +55,7 @@ export async function stopWorkerPush(registration) {
   await disablePushRecords();
   const notifications = await registration.getNotifications({ tag: 'p2pmfa-alert' });
   notifications.forEach(notification => notification.close());
-  const subscription = await registration.pushManager.getSubscription();
+  const subscription = await registration.pushManager?.getSubscription();
   if (subscription) await subscription.unsubscribe();
 }
 

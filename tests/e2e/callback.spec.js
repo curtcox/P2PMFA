@@ -1,3 +1,5 @@
+import { reloadOffline } from './helpers.js';
+import { routeProvider } from './provider-route.js';
 import { expect, test } from '@playwright/test';
 
 const pairId = '03'.repeat(16), topic = '@sender/alerts';
@@ -19,7 +21,7 @@ async function providerReply(service, { method, path, body }) {
 
 async function setup(page, context) {
   const service = { requests: [], messages: [], drop: false, pause: null, publicRead: false, actor: 'sender' };
-  await context.route('https://subetha.us/**', async route => {
+  await routeProvider(context, 'https://subetha.us/**', async route => {
     const req = route.request(), path = new URL(req.url()).pathname;
     let response;
     try { response = await providerReply(service, { method: req.method(), path, body: req.method() === 'POST' ? req.postDataJSON() : undefined }); }
@@ -85,7 +87,7 @@ test('slow-down callback requires separate connection and send; saved receipt su
   await expect(page.getByTestId('callback-saved')).toContainText('SubEtha saved the earlier request');
   await expect(page.getByTestId('callback-token')).toHaveValue('');
   expect(service.requests).toHaveLength(count);
-  await context.setOffline(true); await page.reload();
+  await context.setOffline(true); await reloadOffline(page, context);
   await expect(page.getByTestId('callback-receipt')).toContainText(service.messages[0].id);
   expect(service.requests).toHaveLength(count);
 });
