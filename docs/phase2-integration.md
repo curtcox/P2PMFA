@@ -8,7 +8,8 @@ network features in the identity app. No production account or provider key is r
 `npm run test:phase2:browser` adds two real Chromium app stores to the same checkpoint. It
 uses visible offline pairing, signing-key comparison, separately consented token setup,
 two-way practice verification and the short signed-check, callback, receiving and saved-inbox
-pages. The accounts are linked to local DBA; browser requests use short-lived, topic-limited SubEtha tokens. No
+pages. The accounts are linked to local DBA; browser requests use short-lived, topic-limited
+SubEtha tokens or devices approved through the actual pinned DBA frame and local approval page. No
 production request, native notification, text or call is sent.
 
 ## Reproduce
@@ -141,6 +142,17 @@ continue to run independently and need no sibling checkouts.
    it read locally; dismissal and another reload send nothing. A later real inbox read cannot
    restore the dismissed callback. The sender's original receipt opens offline, with no claim
    that the paired person saw it. These callback actions leave the DBA approval pending.
+10. Two browsers connect through the actual immutable DBA frame 1.2 and its real approval
+    page, using local account sign-in. The approval page shows the requesting app origin,
+    price, exact topic and ten-cent monthly limit. The sender receives only publish/subscribe;
+    the receiver receives subscribe only. Connecting does not publish or check the inbox.
+    The frame holds the credential and signs canonical SubEtha requests, which the real
+    Worker verifies. One encrypted callback is explicitly sent, saved unread by the paired
+    browser and opened offline. The sender reconnects after reload using the saved DBA
+    device without another approval. Its owner then revokes it through the real dashboard.
+    After the issuer publishes its updated public status list, a fresh connection is refused
+    specifically as revoked; no extra callback is published. The separate protected DBA
+    action remains pending throughout. Cache/webhook latency in production is not measured.
 
 The timed local inbox read is bounded at two minutes. This is automated API receipt evidence,
 not proof that a person was reached or read an alert. The scenario does not wait a real day
@@ -155,8 +167,9 @@ Chromium and unit tests cover their receipt recovery and stop races. Cronly prac
 now have their own consent, scoped DBA setup and durable intent ledger; see
 [reminders](reminders.md). The default Node API checkpoint uses disposable consent and
 in-memory replay claims. The browser variant adds actual app consent, authenticated durable
-inbox/outbox state and offline reload through two separate stores. It still does not replace
-real-device acceptance, a real DBA frame approval in the browser or production contracts.
+inbox/outbox state, actual local DBA frame/approval-page sign-in and offline reload through
+two separate stores. It still does not replace real-device acceptance, production sign-in
+or production contracts.
 
 The reminder uses the draft per-pair S2 encrypted alert format in
 [`spec/circle-alert-v1.md`](../spec/circle-alert-v1.md). Keys and plaintext remain in the test

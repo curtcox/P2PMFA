@@ -53,5 +53,10 @@ Storage checks cover partial-batch cancellation and safe explicit recovery. Exis
 and full setup flows use the same guarded boundaries. The phone layout has no sideways scroll.
 
 These tests use invented accounts, mock frame/provider traffic and real WebCrypto/IndexedDB.
+The separate pinned [browser/service checkpoint](phase2-integration.md) also approves a real
+subscribe-only device through DBA's immutable frame and local approval page. It checks the
+exact topic and ten-cent cap, leaves the inbox unread until the separate check, and opens
+the received callback offline. No frame messages, credentials or service receipts are invented
+in that checkpoint; local routing and CSP/CORS adaptations are documented there.
 No production account or deployment is configured here. Provider prerequisites, real-phone
 delivery and Phase 2's two-minute human-reach exercise remain pending.
