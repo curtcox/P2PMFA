@@ -6,6 +6,7 @@ import { prepareEncryptedReminder } from './phase2-alert.mjs';
 import { verifyDeviceAlerts } from './phase2-device.mjs';
 import { verifyCronlyAdapter, verifySubethaAdapter } from './phase2-adapters.mjs';
 import { verifyReminderSetup } from './phase2-reminders.mjs';
+import { verifyCirclePolicy } from './phase2-circle-policy.mjs';
 
 export async function verifyPhase2(sites, dbaDir, { browserCheck = null } = {}) {
   const api = localApi(sites);
@@ -32,6 +33,7 @@ export async function verifyPhase2(sites, dbaDir, { browserCheck = null } = {}) 
   }
   await api('dba', `/api/v1/gates/${gate}/activate`, { method: 'POST', body: {} });
   await api('dba', `/api/v1/gates/${gate}`, { method: 'DELETE', expected: 409 });
+  const readPolicy = await verifyCirclePolicy(api, sites, dbaDir, gate, owner, helpers);
 
   // Use DBA's existing implementation to enroll and prove possession; no custom signing.
   const { generateKeyPair, exportPublicJwk, signJws, createProof } = await import(pathToFileURL(`${dbaDir}/packages/verify/src/index.js`).href);
@@ -82,6 +84,8 @@ export async function verifyPhase2(sites, dbaDir, { browserCheck = null } = {}) 
 
   const first = await ask(); assert.equal(first.code, 'gate_pending');
   const requestId = first.gate_request.id;
+  await readPolicy();
+  assert.equal((await ask()).code, 'gate_pending', 'Reading circle policy cannot approve an action');
   await api('dba', `/api/v1/gate-requests/${requestId}/answer`, { method: 'POST', body: { gate, decision: 'allow' }, expected: 403 });
   const invite = async account => (await until(() => api('dba', '/api/v1/group-invites', { auth: `LocalDev ${account}` }), value => value.items.length > 0, 'circle request inbox')).items[0];
   const bob = await invite(helpers[0]), carol = await invite(helpers[1]);
@@ -125,14 +129,27 @@ export async function verifyPhase2(sites, dbaDir, { browserCheck = null } = {}) 
   const change = await api('dba', `/api/v1/circles/${gate}/changes`, { method: 'POST', id: 'remove-helper', body: { version: quote.version, max_cost_microdollars: quote.price_microdollars, n: 1, remove_members: [helpers[0]] } });
   const announced = await until(() => api('dba', `/api/v1/circles/${gate}/changes/${change.id}`), value => value.status === 'waiting', 'durable weakening announcements');
   assert(announced.effective_at >= announced.requested_at + 86400000, 'Weakening must wait a full announced day');
+  const waitingPolicy = await readPolicy();
+  assert.equal(waitingPolicy.gate.n, 2); assert.equal(waitingPolicy.gate.member_count, 2);
+  assert.equal(waitingPolicy.pending_change.id, change.id); assert.equal(waitingPolicy.pending_change.status, 'waiting');
+  assert.equal(waitingPolicy.pending_change.weakening, true);
+  assert.equal(waitingPolicy.pending_change.effective_at, announced.effective_at);
+  assert(waitingPolicy.pending_change.effective_at >= waitingPolicy.pending_change.announced_at + 86400000);
   for (const account of helpers) assert((await api('dba', '/api/v1/circle-notices', { auth: `LocalDev ${account}` })).items.some(item => item.change === change.id));
   assert.equal((await api('dba', `/api/v1/circles/${gate}`)).members.length, 2);
   await api('dba', `/api/v1/circles/${gate}/members/${helpers[0]}/sharing`, { method: 'PUT', body: { enabled: false } });
   const circle = await api('dba', `/api/v1/circles/${gate}`);
   assert.equal(circle.members.length, 2); assert.equal(circle.members.find(member => member.account === helpers[0]).sharing, false);
+  const stoppedPolicy = await readPolicy();
+  assert.equal(stoppedPolicy.gate.approval_authority_count, 2);
+  assert.equal(stoppedPolicy.gate.receiving_approver_count, 1); assert.equal(stoppedPolicy.gate.receiving_veto_count, 1);
+  assert.equal(stoppedPolicy.pending_change.effective_at, announced.effective_at);
   assert.equal((await api('dba', `/api/v1/circles/${gate}/changes/${change.id}`)).effective_at, announced.effective_at);
   await api('dba', `/api/v1/circles/${gate}/changes/${change.id}`, { method: 'DELETE' });
   assert.equal((await api('dba', `/api/v1/circles/${gate}`)).n, 2);
+  const cancelledPolicy = await readPolicy();
+  assert.equal(cancelledPolicy.pending_change, null); assert.equal(cancelledPolicy.gate.n, 2);
+  console.log('ok scoped policy reports announced weakening, unchanged approval authority after disclosure stop and cancelled weakening');
   console.log('ok fresh-request veto, durable 24-hour removal announcement, immediate disclosure stop without shortened protection');
   await verifySubethaAdapter(api, sites, pubAuth, readAuth, reader.account_id);
   await verifyDeviceAlerts(api, sites, dbaDir, publisher, reader);

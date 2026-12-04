@@ -15,7 +15,8 @@ production request, native notification, text or call is sent.
 
 Use clean checkouts at the full commits in `scripts/phase2-revisions.json`. The runner checks
 each HEAD and rejects tracked changes before starting. The DBA and Cronly features currently
-live on `codex/p2pmfa-circle-waits` and `codex/p2pmfa-one-shots`; they are not deployed.
+live on `codex/p2pmfa-circle-policy-read` (including the circle/wait work) and
+`codex/p2pmfa-one-shots`; they are not deployed.
 Do not move your main checkouts just to run this test; separate worktrees are suitable.
 
 Install dependencies in the siblings first:
@@ -99,6 +100,12 @@ continue to run independently and need no sibling checkouts.
    and a deadline at least 24 hours later. The old roster stays in force. Stopping disclosure
    is immediate without shortening that deadline or removing approval authority. Cancelling
    the weakening preserves the stronger policy.
+   An actual DBA device with only `dba:circles:read` for this exact gate reads the aggregate
+   server policy, quorum, wait, authority/disclosure counts and pending-change timing. The
+   returned data contains no private roster or invitation material. Other-circle reads,
+   dashboard/roster access, invitations, edits and credential listings are refused. Reads
+   leave the protected action pending. Disclosure stop lowers receiving counts while keeping
+   approval authority and the announced deadline; cancellation preserves the stronger quorum.
 8. The browser variant pairs two independent stores offline, compares signing words, and
    practices each direction through the real private topics. A signed question is explicitly
    sent, received and answered Yes; a later signed not-me correction warns both local ends.
@@ -136,8 +143,13 @@ the independently signed A4 format. Human acknowledgement and production deliver
 The upload checkpoint covers HashBin's scoped DBA credential path under an operator-configured
 audience policy. It does not bind every authentication method of the publishing account to
 that circle. Account sessions, native API keys, `hashbin:session`, OAuth, unlinking and account
-recovery still need a per-account service-binding design and bypass acceptance. Do not offer
-the checkpoint's credential restrictions as non-waivable account protection. The original legacy-upload scenario does not bind the body digest or reconcile a lost
+recovery still need a per-account service-binding design and bypass acceptance. The new
+aggregate DBA policy endpoint provides a no-store, server-time snapshot. Action authorization
+remains separate. DBA's boundary/restart tests prove its due-policy projection agrees
+with authorization without committing policy, sign-in or request changes. The app still asks
+the person to check their DBA roster manually; automatic app verification and persistent service
+binding remain future work. The checkpoint's credential restrictions do not establish
+non-waivable account protection. The original legacy-upload scenario does not bind the body digest or reconcile a lost
 successful upload reply. The separate app practice scenario below now uses a CID-bound
 endpoint and exact operation write/read grants with read-only receipt recovery. The newer app flow also binds operation parameters and keeps a durable single-dispatch
 claim plus authenticated original-charge receipt. A partial effect can stay unconfirmed; it is
