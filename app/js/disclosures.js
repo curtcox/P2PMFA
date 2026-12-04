@@ -139,6 +139,30 @@ export const DISCLOSURES = [
     "network": []
   },
   {
+    "feature": "guarded-line-setup",
+    "title": "Guarded line settings (on this device)",
+    "panel": {
+      "label": "Guarded line settings",
+      "route": "#/guarded-line",
+      "mode": "device"
+    },
+    "files": [
+      "app/js/guarded-line-config.js",
+      "app/js/screens/guarded-line.js"
+    ],
+    "summary": "Guarded line settings are made on this device and shown for you to save. Nothing is saved or sent.",
+    "shown_on": "app/js/disclosures.js",
+    "sends": [
+      {
+        "what": "Nothing from this app. Your name, numbers, Sync service ID and any transcript password are turned into a settings file in this screen's memory. You choose whether to save or copy it, and you deploy it to your own Twilio account yourself; what the deployed line shares is described in the guarded line statement.",
+        "to": "Nobody from this app.",
+        "kept": "Not saved. The form and the settings file clear when you tap Clear or leave the screen.",
+        "stop": "Tap Clear or leave the screen."
+      }
+    ],
+    "network": []
+  },
+  {
     "feature": "id-app",
     "title": "ID app: local checks, paper sheets and sharing controls",
     "panel": {

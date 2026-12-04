@@ -3,18 +3,17 @@
  * Builds TwiML strings and decides what to do with each transcribed line. No I/O here; the
  * Function adapters in ../functions do the Twilio REST and Sync calls.
  *
- * Bundled with app/js/red-flags.js into ../assets/guard.private.js by
- * scripts/build-guarded-line.mjs. Do not reuse names that red-flags.js defines.
+ * Bundled with app/js/red-flags.js and app/js/guarded-line-config.js into ../assets/guard.private.js by
+ * scripts/build-guarded-line.mjs. Do not reuse names those files define.
  */
 import { evaluateTranscript } from '../../app/js/red-flags.js';
+import { guardConfig } from '../../app/js/guarded-line-config.js';
+
+export { guardConfig };
 
 export const GUARD_ANNOUNCEMENT = 'This is a guarded line. Calls are screened by an automated assistant and transcribed as text to check for scams. No audio is recorded.';
 export const GUARD_MAX_INTRO = 200;
 export const GUARD_MAX_LINE = 500;
-export const GUARD_DEFAULT_TTL = 24 * 60 * 60;
-export const GUARD_MAX_TTL = 7 * 24 * 60 * 60;
-const US_NUMBER = /^\+1[2-9]\d{2}[2-9]\d{6}$/;
-const SPOKEN_NAME = /^[A-Za-z][A-Za-z '.-]{0,29}$/;
 const SID = /^CA[0-9a-f]{32}$/;
 
 /** XML text and attribute escaping for TwiML. */
@@ -41,51 +40,6 @@ export function guardClean(text, max) {
 /** Checks a Call SID before it is used in a name or URL. */
 export const guardSid = (sid) => (typeof sid === 'string' && SID.test(sid) ? sid : null);
 export const guardConference = (parentSid) => `gl-${parentSid}`;
-
-/**
- * Reads and validates the Function environment. Fails closed: any problem means the line only
- * plays the announcement and a "not set up" message.
- */
-export function guardConfig(env = {}) {
-  const errors = [];
-  const ownerNumber = String(env.OWNER_NUMBER || '').trim();
-  if (!US_NUMBER.test(ownerNumber)) errors.push('OWNER_NUMBER must be a US number like +12025550123.');
-  const ownerName = String(env.OWNER_NAME || '').trim();
-  if (!SPOKEN_NAME.test(ownerName)) errors.push('OWNER_NAME must be 1-30 letters, spaces, apostrophes, dots or hyphens.');
-  const parseList = (raw, key, withNames) => {
-    const out = [];
-    for (const item of String(raw || '').split(',').map((s) => s.trim()).filter(Boolean)) {
-      const [number, name = ''] = item.split('=').map((s) => s.trim());
-      if (!US_NUMBER.test(number)) { errors.push(`${key} has an invalid US number: ${number}`); continue; }
-      if (withNames && !SPOKEN_NAME.test(name)) { errors.push(`${key} needs a name for ${number}, like ${number}=Mom`); continue; }
-      out.push(withNames ? { number, name } : number);
-    }
-    return out;
-  };
-  const allow = parseList(env.ALLOW_LIST, 'ALLOW_LIST', true);
-  const circle = parseList(env.CIRCLE_NUMBERS, 'CIRCLE_NUMBERS', false).slice(0, 3);
-  if (circle.includes(ownerNumber)) errors.push('CIRCLE_NUMBERS must not include OWNER_NUMBER.');
-  const syncService = String(env.SYNC_SERVICE_SID || '').trim();
-  if (!/^IS[0-9a-f]{32}$/.test(syncService)) errors.push('SYNC_SERVICE_SID must be a Twilio Sync service SID (IS…).');
-  const ttlRaw = env.TRANSCRIPT_TTL_SECONDS === undefined || env.TRANSCRIPT_TTL_SECONDS === '' ? GUARD_DEFAULT_TTL : Number(env.TRANSCRIPT_TTL_SECONDS);
-  if (!Number.isInteger(ttlRaw) || ttlRaw < 600 || ttlRaw > GUARD_MAX_TTL) errors.push('TRANSCRIPT_TTL_SECONDS must be a whole number from 600 to 604800.');
-  const exportToken = String(env.EXPORT_TOKEN || '');
-  if (exportToken && exportToken.length < 32) errors.push('EXPORT_TOKEN must be at least 32 characters, or left empty to turn off transcript export.');
-  const voice = String(env.SCREEN_VOICE || 'Polly.Joanna');
-  if (!/^[A-Za-z]+(?:\.[A-Za-z-]+)?$/.test(voice)) errors.push('SCREEN_VOICE must be a Twilio voice name like Polly.Joanna.');
-  return Object.freeze({
-    ok: errors.length === 0,
-    errors: Object.freeze(errors),
-    ownerNumber,
-    ownerName,
-    allow: Object.freeze(allow),
-    circle: Object.freeze(circle),
-    syncService,
-    ttl: ttlRaw,
-    exportToken: exportToken.length >= 32 ? exportToken : '',
-    voice,
-  });
-}
 
 /** What the owner hears about who is calling. Caller ID is never treated as proof. */
 export function guardCallerLabel(config, from) {

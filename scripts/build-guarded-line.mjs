@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Bundles app/js/red-flags.js and guarded-line/src/flow.js into one CommonJS private asset
+ * Bundles app/js/red-flags.js, app/js/guarded-line-config.js and guarded-line/src/flow.js into one CommonJS private asset
  * for Twilio Functions: guarded-line/assets/guard.private.js. Same rules as the app, no copy
  * by hand. `--check` fails if the committed asset is out of date (CI).
  */
@@ -8,13 +8,14 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export const OUTPUT = 'guarded-line/assets/guard.private.js';
-const SOURCES = ['app/js/red-flags.js', 'guarded-line/src/flow.js'];
+const SOURCES = ['app/js/red-flags.js', 'app/js/guarded-line-config.js', 'guarded-line/src/flow.js'];
 
 export function bundle(read = (path) => readFileSync(path, 'utf8')) {
   const names = [];
   const parts = SOURCES.map((path) => {
     const text = read(path)
       .replace(/^import\s[^;]+;\s*$/gm, '')
+      .replace(/^export\s*\{[^}]*\};\s*$/gm, '')
       .replace(/^export\s+((?:async\s+)?function|const|let|class)\s+([A-Za-z_$][\w$]*)/gm, (_m, kind, name) => {
         names.push(name);
         return `${kind} ${name}`;

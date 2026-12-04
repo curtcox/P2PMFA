@@ -20,6 +20,9 @@ announced. A hosted version needs a legal review first. Setup and the call flow 
 - **The same rules as the app.** `scripts/build-guarded-line.mjs` bundles `app/js/red-flags.js`
   with `guarded-line/src/flow.js` into one CommonJS asset; CI fails if it is stale. Each final
   line is checked together with the previous line, like the app's transcript review.
+- **One set of settings checks.** `app/js/guarded-line-config.js` is used by the app's offline
+  setup screen (`#/guarded-line`), which makes the `.env` file, and by the Functions, so the
+  screen never produces a file the line refuses.
 - **Fails closed.** Any bad setting gives callers only the announcement and "not set up yet".
   US numbers only. Call SIDs are checked before they appear in names or URLs. Caller speech is
   XML-escaped before it is spoken to the owner.
@@ -45,7 +48,6 @@ announced. A hosted version needs a legal review first. Setup and the call flow 
 - No real call has been placed through it. Tests drive the Functions against an in-memory
   Twilio stand-in (`guarded-line/test/`). The Phase 4 exit, a staged scam call on a real number,
   is an owner check ([`owner-checks.md`](owner-checks.md#guarded-line)).
-- No app setup screen. Settings are written into `.env` by hand.
 - SMS alerts are not used (US 10DLC registration). No DBA sign-in or SubEtha voice bridging.
 - Asking the caller for words automatically (keypad words or an H2 grid cell) is not built; the
   owner asks.

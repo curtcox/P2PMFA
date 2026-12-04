@@ -27,10 +27,12 @@ import { signedCheckScreen } from './screens/signed-check.js';
 import { pairVouchScreen, vouchOthersScreen } from './screens/vouch.js';
 import { tokensScreen } from './screens/tokens.js';
 import { listenScreen } from './screens/listen.js';
+import { guardedLineScreen } from './screens/guarded-line.js';
 
 const routes = [
   [/^#\/tokens$/, () => tokensScreen()],
   [/^#\/listen$/, () => listenScreen()],
+  [/^#\/guarded-line$/, () => guardedLineScreen()],
   [/^#\/p\/([0-9a-f]{32})\/vouch$/, m => pairVouchScreen(m[1])],
   [/^#\/vouch$/, () => vouchOthersScreen()],
   [/^#\/p\/([0-9a-f]{32})\/signed-check$/, m => signedCheckScreen(m[1])],
@@ -65,7 +67,7 @@ async function route() {
   startRoute();
   try {
     if (requireUnlock()) return;
-    const publicRoute = ['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down', '#/red-flags', '#/tokens', '#/listen'].includes(hash) || hash.startsWith('#/slow-down?');
+    const publicRoute = ['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down', '#/red-flags', '#/tokens', '#/listen', '#/guarded-line'].includes(hash) || hash.startsWith('#/slow-down?');
     if (!(await getSetting('myName')) && !publicRoute) return setupScreen();
     for (const [re, fn] of routes) {
       const m = re.exec(hash);

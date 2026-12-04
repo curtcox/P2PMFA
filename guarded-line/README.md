@@ -38,7 +38,9 @@ Costs are Twilio's: the number, minutes for each leg (caller, you, circle), live
 transcription per minute, and Sync. Check Twilio's current US prices before you start.
 
 1. In the Twilio console create a **Sync service** and note its SID (`IS…`).
-2. Copy `.env.example` to `.env` here and fill it in. Keep `.env` out of version control.
+2. Open the app at `#/guarded-line` ("Guarded line" on the start screen). It checks your
+   answers and makes the settings file on your device; save it here as `.env`. Or copy
+   `.env.example` to `.env` and fill it in by hand. Keep `.env` out of version control.
 3. From this folder run `twilio serverless:deploy`. Every Function except
    `transcript-export` is "protected": Twilio rejects any request without its own signature.
 4. Point your Twilio number's **"A call comes in"** webhook at
@@ -68,9 +70,10 @@ can hang up. Tell the people in your circle before you add them. This is not leg
 
 ## For developers
 
-- `src/flow.js` is the pure call flow (TwiML text, config checks, rule decisions). It imports
-  the app's `app/js/red-flags.js`.
-- `assets/guard.private.js` is generated from those two files by `npm run guarded-line:write`;
+- `src/flow.js` is the pure call flow (TwiML text, rule decisions). It imports the app's
+  `app/js/red-flags.js` and `app/js/guarded-line-config.js` (settings checks, shared with the
+  app's setup screen).
+- `assets/guard.private.js` is generated from those three files by `npm run guarded-line:write`;
   CI runs `npm run check:guarded-line`. Never edit it by hand.
 - `assets/runtime.private.js` holds the Twilio REST and Sync helpers; `functions/` are thin
   endpoints. `test/` runs them against an in-memory Twilio stand-in (`npm test`).
