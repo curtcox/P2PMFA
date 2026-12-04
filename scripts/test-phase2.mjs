@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { startPhase2Stack } from './phase2-local.mjs';
 import { verifyPhase2 } from './phase2-scenario.mjs';
 import { verifyProtectedService } from './phase2-protected-service.mjs';
+import { verifyServiceBinding } from './phase2-service-binding.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const input = process.argv.slice(2), browser = input.includes('--browser');
@@ -27,6 +28,7 @@ if (args.includes('--help')) {
   try {
     // Configure audience policy before either service's first cached authorization lookup.
     await verifyProtectedService(stack.sites, repos.dba);
+    await verifyServiceBinding(stack.sites, repos.dba);
     const browserCheck = browser ? async options => {
       const { verifySignedBrowsers } = await import('./phase2-browser.mjs');
       await verifySignedBrowsers(stack.sites, { ...options, ownCleanup: stack.ownCleanup });

@@ -16,7 +16,7 @@ production request, native notification, text or call is sent.
 
 Use clean checkouts at the full commits in `scripts/phase2-revisions.json`. The runner checks
 each HEAD and rejects tracked changes before starting. The DBA and Cronly features currently
-live on `codex/p2pmfa-frame-circle-policy` (including the circle/wait and policy-read work) and
+live on `codex/p2pmfa-service-binding-checkpoint` (including circle/wait, frame policy reads and persistent service attachments) and
 `codex/p2pmfa-one-shots`; they are not deployed.
 Do not move your main checkouts just to run this test; separate worktrees are suitable.
 
@@ -192,13 +192,13 @@ the independently signed A4 format. Human acknowledgement and production deliver
 The upload checkpoint covers HashBin's scoped DBA credential path under an operator-configured
 audience policy. It does not bind every authentication method of the publishing account to
 that circle. Account sessions, native API keys, `hashbin:session`, OAuth, unlinking and account
-recovery still need a per-account service-binding design and bypass acceptance. The new
+recovery still need HashBin adoption of persistent per-account bindings and bypass acceptance. The new
 aggregate DBA policy endpoint provides a no-store, server-time snapshot. Action authorization
 remains separate. DBA's boundary/restart tests prove its due-policy projection agrees
 with authorization without committing policy, sign-in or request changes. The app now checks that aggregate policy at connection and immediately before a practice upload,
 using the same combined DBA/HashBin device credential. The original DBA account and policy are pinned;
 changed or pending policy and unavailable approvers stop publication. This check reads no private
-roster. Persistent service binding remains future work. The checkpoint's credential restrictions do not establish
+roster. DBA now supplies the attachment prerequisite described below; HashBin account-wide adoption remains. The checkpoint's credential restrictions do not establish
 non-waivable account protection. The original legacy-upload scenario does not bind the body digest or reconcile a lost
 successful upload reply. The separate app practice scenario below now uses a CID-bound
 endpoint and exact operation write/read grants with read-only receipt recovery. The newer app flow also binds operation parameters and keeps a durable single-dispatch
@@ -228,3 +228,24 @@ checks public bytes. A repeat POST as an ordinary account session returns 409 wi
 debit, upload or extension. Write-use exhaustion does not consume the separate read permission.
 See [practice publishing](practice-publishing.md) for permanent claims, bounded capacity and
 interrupted-dispatch limitations.
+
+## DBA service attachment prerequisite
+
+The pinned DBA checkpoint `ce3d7ec` adds persistent service-to-circle attachments. The local
+runner exercises it through the actual JS verifier and Worker, with a separately consented
+exact service-account management grant and a separately priced initial binding endpoint.
+It checks original-account status, absence of private roster data, an unknown binding,
+mandatory quorum and the full server wait even for an existing ungated delete grant, refusal
+of owner approval, uncached one-use decisions, and exact-account release announcements.
+A proposed release remains active for the full announced day; cancellation preserves it.
+DBA unit tests cover the exact day boundary, restarts, late alarms, failed notices,
+disclosure loss, replacement attempts and permanent-history limits. Its Chromium tests
+cover the owner’s exact-account price review, the recipient’s notice and cancellation.
+
+This is a DBA prerequisite. The synthetic service account in this checkpoint is not a
+HashBin account binding, and the test does not claim that alternate HashBin sign-in or API
+keys are blocked. HashBin must next save the original DBA account/binding/gate against its
+own stable account, enforce it on every protected path, and clear it only after checking
+that exact original binding’s released status. App setup and joined bypass acceptance
+remain. Both services stay undeployed. The contract is in DBA’s
+[service-circle specification](https://github.com/curtcox/device-based-auth/blob/ce3d7ec523c1c651fc92f53372adfb691cff5cda/spec/service-circles.md).
