@@ -5,9 +5,10 @@ import { access, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { localApi } from './phase2-api.mjs';
+import { browserWorkerEntry } from './phase2-browser-entry.mjs';
 
 /** Launch only owned process groups; an occupied port never causes another server to stop. */
-export async function startPhase2Stack({ repos, base }) {
+export async function startPhase2Stack({ repos, base, browserOrigins = false }) {
   const children = [];
   const cleanups = new Set();
   const secrets = new Set();
@@ -73,8 +74,8 @@ export async function startPhase2Stack({ repos, base }) {
     const sites = { dba: origin(0), hashbin: origin(1), cronly: origin(2), subetha: origin(3) };
     const mapping = JSON.stringify({ 'hashbin.org': sites.hashbin, 'cronly.org': sites.cronly, 'subetha.us': sites.subetha });
     const workers = {};
-    const start = async (name, cwd, config, offset, vars, environmentFile) => {
-      const task = await command(cwd, ['dev', '--config', config, '--local', '--port', String(base + offset), '--inspector-port', String(base + offset + 4), '--persist-to', join(state, name),
+    const start = async (name, cwd, config, offset, vars, environmentFile, entry) => {
+      const task = await command(cwd, ['dev', ...(entry ? [entry] : []), '--config', config, '--local', '--port', String(base + offset), '--inspector-port', String(base + offset + 4), '--persist-to', join(state, name),
         ...Object.entries(vars).flatMap(([key, value]) => ['--var', `${key}:${value}`])], environmentFile);
       workers[name] = task;
       const health = name === 'subetha' ? '/v1/status' : '/health';
@@ -90,7 +91,8 @@ export async function startPhase2Stack({ repos, base }) {
       }
       throw new Error(`${name} did not start. Check its local dependencies and config.\n${task.log().replace(/(?:se_|dbak_)[A-Za-z0-9_-]+/g, '[redacted]')}`);
     };
-    await start('dba', repos.dba, 'wrangler.local.toml', 0, { APP_ORIGIN: sites.dba, ISSUER: sites.dba, STATUS_ORIGIN: `${sites.dba}/status`, JOINED_STUBS: 'false', LOCAL_JOINED_ORIGINS: mapping });
+    const dbaEntry = browserOrigins ? await browserWorkerEntry(state, 'dba', join(repos.dba, 'src/index.js'), 'https://devicebasedauth.org') : null;
+    await start('dba', repos.dba, 'wrangler.local.toml', 0, { APP_ORIGIN: sites.dba, ISSUER: sites.dba, STATUS_ORIGIN: `${sites.dba}/status`, JOINED_STUBS: 'false', LOCAL_JOINED_ORIGINS: mapping }, undefined, dbaEntry);
     const api = localApi(sites);
     await api('dba', '/api/v1/dev/deposit', { method: 'POST', auth: 'LocalDev operator', body: { amount_microdollars: 5000000 } });
     const verifierKey = await api('dba', '/api/v1/keys', { method: 'POST', auth: 'LocalDev operator', body: { name: 'Disposable HashBin online verifier', scopes: ['authorize'] } });
@@ -108,7 +110,8 @@ export async function startPhase2Stack({ repos, base }) {
       migration.child.once('exit', code => { clearTimeout(timer); resolve(code); });
     });
     if (migrationCode !== 0) throw new Error('SubEtha migrations failed. Check its local dependencies.');
-    await start('subetha', sub, 'wrangler.jsonc', 3, { DBA_ISSUER: sites.dba, BASE_URL: sites.subetha, DEV_BOOTSTRAP_SECRET: 'phase2-local-only' });
+    const subethaEntry = browserOrigins ? await browserWorkerEntry(state, 'subetha', join(sub, 'src/index.ts'), 'https://subetha.us') : null;
+    await start('subetha', sub, 'wrangler.jsonc', 3, { DBA_ISSUER: sites.dba, ...(browserOrigins ? { DBA_STATUS_TTL: '0' } : {}), BASE_URL: sites.subetha, DEV_BOOTSTRAP_SECRET: 'phase2-local-only' }, undefined, subethaEntry);
     console.log('Started four real local Workers with isolated state and no production environment files.');
     return { sites, close: dispose, ownCleanup: cleanup => cleanups.add(cleanup) };
   } catch (error) { await dispose(); throw error; }

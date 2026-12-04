@@ -23,7 +23,7 @@ if (args.includes('--help')) {
     if (execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: repo, encoding: 'utf8' }).trim()) throw new Error(`${name} has tracked changes; use a clean checkout for acceptance evidence.`);
     console.log(`${name}: ${revision}`);
   }
-  const stack = await startPhase2Stack({ repos, base });
+  const stack = await startPhase2Stack({ repos, base, browserOrigins: browser });
   try {
     // Configure audience policy before either service's first cached authorization lookup.
     await verifyProtectedService(stack.sites, repos.dba);

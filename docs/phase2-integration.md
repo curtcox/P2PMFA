@@ -51,6 +51,17 @@ routed only to the pinned local Worker: response statuses, receipt bodies and ci
 unchanged; URL routing and local-origin CORS headers are adapted by the test harness. Other
 remote destinations are blocked. This does not test production DNS, TLS or browser CORS.
 
+The browser launch also creates disposable DBA/SubEtha ingress modules in its temporary
+directory. They import and re-export the pinned Workers and change only the incoming origin
+for requests tagged by the browser harness. Each accepts its one fixed canonical HTTPS origin
+in local mode and removes the tag before the original Worker runs. This preserves the URL
+signed by an unmodified DBA frame; credential and DPoP verification remain in the real Worker.
+Untagged API and job requests keep their loopback URLs. No sibling checkout is edited.
+The real frame and API response bodies are unchanged. The harness adds the exact local DBA
+origin to the frame's connection policy so it can poll the local issuer's enrollment URL;
+local-origin CORS headers are adapted as above. Browser runs disable SubEtha's status-list
+cache for revocation checks. They do not measure production cache or webhook latency.
+
 The separate `Phase 2 local integration` CI workflow installs those exact pinned revisions and
 runs the browser variant. Updating a pin requires rerunning the scenario. The ordinary app tests
 continue to run independently and need no sibling checkouts.

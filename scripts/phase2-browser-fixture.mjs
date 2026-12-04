@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { chromium, expect } from '@playwright/test';
 import { createStaticServer } from './serve.mjs';
+import { DBA_ORIGIN, fromDbaFrame, routeDbaBrowser } from './phase2-browser-dba-route.mjs';
 
 export async function openBrowserCheckpoint(sites, ownCleanup) {
   const local = new URL(sites.subetha);
@@ -20,23 +21,35 @@ export async function openBrowserCheckpoint(sites, ownCleanup) {
     browser = await chromium.launch();
     const requests = [], publications = [], failures = [];
     return { close, requests, publications, failures, async device(name, account) {
-      const faults = { loseNextPublish: false, lostReplies: 0 };
+      const faults = { loseNextPublish: false, lostReplies: 0, expectRevoked: false };
       const context = await browser.newContext({ baseURL: origin, viewport: { width: 390, height: 844 } });
       await context.route('**/*', async route => {
         const request = route.request(), url = new URL(request.url());
         if (url.origin === origin) return route.continue();
+        if ([DBA_ORIGIN, sites.dba].includes(url.origin)) {
+          try { return await routeDbaBrowser(route, sites); }
+          catch { failures.push('Local DBA browser transport failed'); return route.abort('failed').catch(() => {}); }
+        }
         if (url.origin !== 'https://subetha.us') {
           failures.push('Unexpected non-local browser destination'); return route.abort('blockedbyclient');
         }
-        requests.push({ account: name, method: request.method(), path: url.pathname });
-        if (request.headers().authorization !== `Bearer ${account.token}`) {
+        const framed = fromDbaFrame(request), entry = { account: name, method: request.method(), path: url.pathname, authentication: framed ? 'dba' : 'token' };
+        requests.push(entry);
+        if (framed ? !request.headers().authorization?.startsWith('DBA ') || !request.headers().dpop
+          : request.headers().authorization !== `Bearer ${account.token}`) {
           failures.push('Browser used an unexpected account token'); return route.abort('blockedbyclient');
         }
         try {
           // Only URL routing and local-origin CORS change. Statuses, receipts and ciphertext
           // come from the real Worker. No cookie, production request or external push is used.
-          const response = await route.fetch({ url: `${local.origin}${url.pathname}${url.search}`, maxRedirects: 0, maxRetries: 0, timeout: 15000 });
-          if (!response.ok()) failures.push(`SubEtha ${request.method()} ${url.pathname}: HTTP ${response.status()}`);
+          const response = await route.fetch({ url: `${local.origin}${url.pathname}${url.search}`,
+            ...(framed ? { headers: { ...request.headers(), 'X-P2PMFA-Browser-Origin': 'https://subetha.us' } } : {}), maxRedirects: 0, maxRetries: 0, timeout: 15000 });
+          entry.status = response.status();
+          if (!response.ok()) {
+            const error = await response.json().catch(() => ({}));
+            entry.code = ['error', 'code', 'dba_code'].map(key => error[key]).filter(value => typeof value === 'string' && /^[a-z_]{1,80}$/.test(value)).join('/');
+            if (!(framed && faults.expectRevoked && response.status() === 401 && error.dba_code === 'revoked')) failures.push(`SubEtha ${request.method()} ${url.pathname}: HTTP ${response.status()} (${entry.code})`);
+          }
           if (request.method() === 'POST') publications.push({ account: name, body: request.postDataJSON() });
           if (request.method() === 'POST' && faults.loseNextPublish && response.status() === 200) {
             // Lose only a completed real success. Recovery must prove that exact stored
@@ -44,7 +57,7 @@ export async function openBrowserCheckpoint(sites, ownCleanup) {
             faults.loseNextPublish = false; faults.lostReplies++;
             await response.dispose(); await route.abort('failed'); return;
           }
-          await route.fulfill({ response, headers: { ...response.headers(), 'access-control-allow-origin': origin } });
+          await route.fulfill({ response, headers: { ...response.headers(), 'access-control-allow-origin': framed ? DBA_ORIGIN : origin } });
         } catch {
           failures.push('Local browser transport failed'); await route.abort('failed').catch(() => {});
         }
