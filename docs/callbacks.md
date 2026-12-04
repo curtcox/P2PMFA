@@ -56,5 +56,11 @@ cross-tab stop, policy/key changes, immediate navigation cleanup, hidden-page cl
 checks separately cover concurrent reservations, interrupted encryption, failed commits,
 expiry and uncertain outcomes. Phone layout has no horizontal overflow.
 
+The pinned four-Worker [browser checkpoint](phase2-integration.md) now joins the short flow
+to real local SubEtha storage: two tabs dispatch once, a lost success recovers by readback
+after reload, and the paired store saves an unread callback. Explicit offline opening and
+dismissal send nothing, and a later service read cannot restore the dismissed message.
+The callback never satisfies a pending DBA approval.
+
 This is not deployed and uses no production account in tests. Real browser push delivery,
 family practice and Phase 2's two-minute human-reach exercise remain acceptance work.

@@ -7,8 +7,8 @@ network features in the identity app. No production account or provider key is r
 
 `npm run test:phase2:browser` adds two real Chromium app stores to the same checkpoint. It
 uses visible offline pairing, signing-key comparison, separately consented token setup,
-two-way practice verification and the short signed-check/receiving pages. The accounts are
-linked to local DBA; browser requests use short-lived, topic-limited SubEtha tokens. No
+two-way practice verification and the short signed-check, callback, receiving and saved-inbox
+pages. The accounts are linked to local DBA; browser requests use short-lived, topic-limited SubEtha tokens. No
 production request, native notification, text or call is sent.
 
 ## Reproduce
@@ -114,12 +114,22 @@ continue to run independently and need no sibling checkouts.
    sent, received and answered Yes; a later signed not-me correction warns both local ends.
    Exact service receipts remain separate from identity answers. Both browsers reload offline
    with the saved not-me warning and no provider request. Two practice publications, one
-   question and two answers are the only sends. Both real answer success replies are deliberately
-   lost: the uncertain Yes can still be corrected, and each exact answer receipt is recovered
+   question and two answers are the only sends before the callback check below. Both real
+   answer success replies are deliberately lost: the uncertain Yes can still be corrected,
+   and each exact answer receipt is recovered
    after reload without another POST. Recovering the older Yes does not undo not-me. Repeated
    real inbox reads create no duplicate saved alerts or change the negative result.
    At each signed transition a real pending DBA
    action still requires its circle approvals. No signed identity answer can approve it.
+9. The short callback flow reuses the practised sending route with separate consent. Two
+   connected tabs race one callback intent; exactly one real SubEtha publication succeeds,
+   and its success reply is deliberately lost. Reloading both tabs preserves the uncertainty
+   and prevents another send. A fresh connection recovers the exact original receipt through
+   readback, without publishing again. The other paired store explicitly checks for new alerts
+   and saves one unread callback. After an offline reload, opening authenticates it and marks
+   it read locally; dismissal and another reload send nothing. A later real inbox read cannot
+   restore the dismissed callback. The sender's original receipt opens offline, with no claim
+   that the paired person saw it. These callback actions leave the DBA approval pending.
 
 The timed local inbox read is bounded at two minutes. This is automated API receipt evidence,
 not proof that a person was reached or read an alert. The scenario does not wait a real day

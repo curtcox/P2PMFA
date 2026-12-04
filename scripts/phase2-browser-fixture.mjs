@@ -95,7 +95,7 @@ export async function connectSignedBrowser(device, pairId) {
   assert(await page.getByTestId('signed-token').inputValue() === '', 'Signed-check token field did not clear');
 }
 
-export async function receiveSignedBrowser(device, pairId, { expectNew = true } = {}) {
+export async function receiveSavedBrowser(device, pairId, { expectNew = true } = {}) {
   const page = device.page;
   await page.goto(`/#/p/${pairId}/receive`);
   await page.getByTestId('receive-consent').check();
@@ -104,5 +104,10 @@ export async function receiveSignedBrowser(device, pairId, { expectNew = true } 
   await expect(page.getByTestId('receive-status')).toContainText('Connected.');
   await page.getByTestId('receive-check').click();
   await expect(page.getByTestId('receive-status')).toContainText(expectNew ? 'new alert was saved' : 'No new alert was confirmed');
+}
+
+export async function receiveSignedBrowser(device, pairId, options) {
+  await receiveSavedBrowser(device, pairId, options);
+  const page = device.page;
   await page.goto(`/#/p/${pairId}/signed-check`);
 }

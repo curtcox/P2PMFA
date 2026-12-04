@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { expect } from '@playwright/test';
 import { pairByText, words } from '../tests/e2e/helpers.js';
 import { openBrowserCheckpoint, verifyBrowserDirection, connectSignedBrowser, receiveSignedBrowser } from './phase2-browser-fixture.mjs';
+import { verifyCallbackBrowsers } from './phase2-browser-callback.mjs';
 
 export async function verifySignedBrowsers(sites, { api, sender, receiver, checkProtection, ownCleanup }) {
   const harness = await openBrowserCheckpoint(sites, ownCleanup);
@@ -107,5 +108,6 @@ export async function verifySignedBrowsers(sites, { api, sender, receiver, check
       assert(await device.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Signed-check page overflows a phone viewport');
     }
     console.log('ok actual Chromium app stores: offline pairing/signing comparison, two-way consented SubEtha practices, signed question/Yes/not-me, lost answer replies recovered after reload without another POST, replay deduplication and durable offline warnings; identity replies never satisfy DBA approvals');
+    await verifyCallbackBrowsers(harness, a, b, pairId, checkProtection);
   } finally { await harness.close(); }
 }
