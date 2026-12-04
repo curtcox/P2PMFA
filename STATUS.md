@@ -75,7 +75,9 @@ with it, this file wins.
   Keys never enter the publication record or requests. Short files only; not deployed.
   A CI follow-up now keeps WebKit provider fixtures local despite service-worker routing bypass,
   replays saved cache bytes for WebKit offline reloads, uses portable screenshot paths, and
-  lets foreground setup stop saved alerts when PushManager is unavailable. Not deployed.
+  lets foreground setup stop saved alerts when PushManager is unavailable. Signed-inbox tests
+  select exact alerts; transcript file tests keep WebKit network blocked while allowing local
+  reads; receipt screenshots capture the relevant panel within engine limits. Not deployed.
   CI deploys are off until a token is added (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).

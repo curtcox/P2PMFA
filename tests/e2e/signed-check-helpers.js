@@ -34,8 +34,8 @@ export async function incomingQuestion(page, f, { kind = 'money', practice = fal
     const p = await import('/js/core/presence.js'), m = await import('/js/presence-mailbox.js'), pair = await s.getPair(f.pairId);
     const context = a.channelContext(await a.readAlertChannel(f.receive));
     const envelope = await p.sealPresence(pair.secret, window.signedPeerPrivate, context, p.newPresenceQuestion({ kind, practice }));
-    await i.storeIncomingAlert(f.receive, pair.secret, envelope);
-    return (await m.listPresence(f.pairId)).find(row => row.side === 'incoming');
+    const inbox = await i.storeIncomingAlert(f.receive, pair.secret, envelope);
+    return { ...(await m.listPresence(f.pairId)).find(row => row.side === 'incoming'), inboxId: inbox.id };
   }, { f, kind, practice });
 }
 

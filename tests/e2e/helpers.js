@@ -78,3 +78,11 @@ export async function reloadOffline(page, context) {
   try { await page.reload(); }
   finally { await context.setOffline(true); await context.unroute('**/*', cachedOnly); }
 }
+
+
+/** WebKit's offline switch also blocks local File reads; deny network while files remain readable. */
+export async function allowLocalFilesOffline(context, browser) {
+  if (browser.browserType().name() !== 'webkit') return;
+  await context.route('**/*', route => route.abort('internetdisconnected'));
+  await context.setOffline(false);
+}

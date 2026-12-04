@@ -144,7 +144,7 @@ test('separate consent and a connected saved route expose storage proof in both 
   await expect(page.getByTestId('reminder-receipt-status')).toContainText('SubEtha storage was confirmed');
   await expect(page.getByTestId('reminder-receipt-ledger')).toContainText('does not prove your person opened it');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: test.info().outputPath('reminder-storage-mobile.png'), fullPage: true });
+  await page.getByTestId('reminder-receipt-ledger').screenshot({ path: test.info().outputPath('reminder-storage-mobile.png') });
   const count = service.requests.length;
   await page.reload();
   await expect(page.getByTestId('reminder-receipt-ledger')).toContainText('SubEtha receipt:');

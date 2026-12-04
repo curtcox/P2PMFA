@@ -136,9 +136,9 @@ test('saved checks remain readable without a sending route or after sharing stop
 });
 
 test('signing setup is required and incoming saved alerts link to the short checks page', async ({ page, context }) => {
-  const { f, service } = await setup(page, context); await incomingQuestion(page, f);
+  const { f, service } = await setup(page, context); const incoming = await incomingQuestion(page, f);
   await page.getByTestId('signed-inbox').click();
-  await page.getByTestId('inbox-items').getByRole('button', { name: 'Open this saved alert' }).last().click();
+  await page.getByTestId(`inbox-open-${incoming.inboxId}`).click();
   await page.getByRole('link', { name: 'Read signed questions and answers' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Signed checks with Sam');
   await page.evaluate(async pairId => {

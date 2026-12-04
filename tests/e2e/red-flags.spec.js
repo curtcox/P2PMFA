@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { offlineDevice } from './helpers.js';
+import { offlineDevice, allowLocalFilesOffline } from './helpers.js';
 
 test('red-flag checker runs offline, flags warning signs calmly, and clears pasted text on leave', async ({ browser }) => {
   const { context, page } = await offlineDevice(browser, 'Pat');
@@ -32,6 +32,7 @@ test('red-flag checker runs offline, flags warning signs calmly, and clears past
 
 test('local transcript review (S9) scans exported chat files offline, links to S5 runbook on loss signs, and clears on leave', async ({ browser }) => {
   const { context, page } = await offlineDevice(browser, 'Pat');
+  await allowLocalFilesOffline(context, browser);
   const requests = [];
   page.on('request', (r) => requests.push(r.url()));
   await page.getByTestId('red-flags-go').click();
