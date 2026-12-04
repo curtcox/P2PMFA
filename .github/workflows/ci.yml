@@ -28,6 +28,7 @@ jobs:
       - run: npm run check:disclosures
       - run: npm run check:vendor
       - run: npm run check:guides
+      - run: npm run check:guarded-line
       - run: npm run vectors
       - run: npm test
       - run: npx playwright install --with-deps chromium webkit

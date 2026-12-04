@@ -9,7 +9,7 @@ import subprocess
 import tarfile
 
 
-ROOTS = ('app/', 'site/', 'workers/', 'spec/', 'disclosures/')
+ROOTS = ('app/', 'site/', 'workers/', 'guarded-line/', 'spec/', 'disclosures/')
 CONFIGS = ('LICENSE', 'package.json', 'package-lock.json', 'wrangler.app.toml',
            'wrangler.site.toml', 'wrangler.redirect.toml')
 ARCHIVE = 'p2pmfa-release.tar'

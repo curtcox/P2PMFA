@@ -283,7 +283,7 @@ Risks to resolve early:
 | D4 | Domains | Confirm p2pmfa.com, .org and .net are registered, and accept the split in §9. |
 | D5 | Accounts in Phase 1 | None. A DBA account is needed only from Phase 2. |
 | D6 | Duress signal (A13) | Defer until an abuse analysis is written. |
-| D7 | First jurisdictions for the guarded line | Bring-your-own Twilio in the US first, always announced; hosted only after legal review. |
+| D7 | First jurisdictions for the guarded line | Bring-your-own Twilio in the US first, always announced; hosted only after legal review. **Taken as proposed 2026-12-03.** |
 | D8 | Audit | Budget an external review of the spec and core before leaving beta. |
 | D9 | Sibling enhancements (§8) | Accept the list and open matching items in each sibling's plan when Phase 2 starts. |
 

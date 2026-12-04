@@ -1,0 +1,43 @@
+{
+  "feature": "guarded-line",
+  "title": "Guarded line (your own Twilio account)",
+  "files": [
+    "guarded-line/"
+  ],
+  "summary": "Calls to your guarded line go through your own Twilio account. Callers always hear that the call is screened and transcribed as text. No audio is recorded, and P2PMFA runs no server.",
+  "shown_on": "guarded-line/README.md",
+  "sends": [
+    {
+      "what": "Every call to your guarded number: caller and called numbers, call timing, the caller's spoken introduction, and both sides of a connected call as live speech-to-text. Short per-call state (whether you answered, warnings raised) and the text transcript lines are kept in your Twilio Sync service.",
+      "to": "Twilio, under your own Twilio account and its terms. Twilio's speech recognition provider processes the call audio to make text. Nothing goes to P2PMFA.",
+      "kept": "Transcript lines and call state expire after TRANSCRIPT_TTL_SECONDS (default one day, at most seven). Twilio keeps its own call logs under your account settings.",
+      "stop": "Point your Twilio number back at your normal phone, or delete the Functions service. Delete the Sync service to remove saved text at once."
+    },
+    {
+      "what": "On a warning while you are on the call: a short automated call to each circle number you set, saying a possible scam call is happening and offering to join.",
+      "to": "The people in CIRCLE_NUMBERS, through your Twilio account.",
+      "kept": "Twilio call logs under your account.",
+      "stop": "Leave CIRCLE_NUMBERS empty."
+    },
+    {
+      "what": "Optional: the most recent transcript as a text file, only to someone who enters EXPORT_TOKEN as the password.",
+      "to": "Your own browser, from your Twilio Functions address.",
+      "kept": "Wherever you save the file.",
+      "stop": "Leave EXPORT_TOKEN empty (export off by default)."
+    }
+  ],
+  "network": [
+    {
+      "file": "guarded-line/assets/runtime.private.js",
+      "api": "fetch",
+      "target": "api.twilio.com",
+      "why": "Twilio SDK reads of this call's Sync state document, inside the owner's Twilio account."
+    },
+    {
+      "file": "guarded-line/functions/transcript-export.js",
+      "api": "fetch",
+      "target": "api.twilio.com",
+      "why": "Twilio SDK read of the latest-call pointer in the owner's Sync service before export."
+    }
+  ]
+}

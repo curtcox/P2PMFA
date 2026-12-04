@@ -24,6 +24,7 @@ app/                 The ID app (planned origin app.p2pmfa.org). Static, no buil
   js/core/           Protocol and words. WebCrypto only. Tests beside the code (*.test.js).
   js/                App modules: storage, QR, screens.
   vendor/            Third-party code copied from node_modules by `npm run vendor`; never edit.
+guarded-line/        S8 guarded line: Twilio Functions for the user's own account (no P2PMFA server).
 site/                Public site (planned p2pmfa.org): procedures pack, printables, spec pointer.
 spec/                Protocol spec, word list, test vectors, Python reference implementation.
 disclosures/         One JSON statement per feature: what is sent, to whom, how to stop it.
@@ -43,7 +44,8 @@ Node 22+ and Python 3 with `cryptography`. Run `npm install` first.
 | `npm run vectors` | Recomputes `spec/test-vectors.json` with the Python reference and compares. |
 | `npm run lint` | ESLint. 0 errors. |
 | `npm run check:file-sizes` | Size limits with a ratchet; also the pre-push hook. |
-| `npm run check:disclosures` | Every network call in `app/` and `site/` is declared in `disclosures/`. |
+| `npm run check:disclosures` | Every network call in `app/`, `site/` and `guarded-line/` is declared in `disclosures/`. |
+| `npm run check:guarded-line` | The bundled guarded-line rules asset matches `app/js/red-flags.js` (`npm run guarded-line:write`). |
 | `npm run check:vendor` | Vendored files match their recorded hashes and node_modules. |
 | `npm run serve` | App on http://localhost:8710, site on http://localhost:8711. |
 | `npm run test:e2e` | Playwright (Chromium and WebKit). Starts `serve` itself. |

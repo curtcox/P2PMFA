@@ -3,7 +3,7 @@
 Principle 6 of the master plan: **say what leaves the device.** Each feature has one JSON file
 here. `npm run check:disclosures` (in CI) fails when:
 
-- a file in `app/` or `site/` is not covered by any statement's `files`;
+- a file in `app/`, `site/` or `guarded-line/` is not covered by any statement's `files`;
 - a file uses a network API (`fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`,
   `sendBeacon`, `RTCPeerConnection`, `importScripts`, `SpeechRecognition`) or loads a remote resource
   (`<script src>`, `<link href>`, `<img src>`, `<iframe>`, `<form action>` to another host)

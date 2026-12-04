@@ -153,3 +153,16 @@ These manual measurements remain pending until recorded against the deployed com
 3. Repeat with an ordinary family call; note any false warning.
 4. On iPhone Safari, confirm the screen says listening is off and typed lines still work.
 Record browser, version, and how many lines were mis-heard.
+
+## Guarded line
+
+Needs your own Twilio account and a spare US number (`guarded-line/README.md`).
+1. Deploy with a Sync service, your phone as `OWNER_NUMBER`, a second person's phone in
+   `CIRCLE_NUMBERS` (with their agreement) and an `EXPORT_TOKEN`.
+2. From a third phone, call the guarded number. Confirm the announcement plays first, the
+   whisper names what you said, and pressing 2 sends the caller away.
+3. Call again, press 1, and read the "family emergency" scenario script. Confirm the caller is
+   held, you hear the warning privately, the circle phone rings once, and pressing 1 rejoins.
+4. Export the transcript and load it in the app's transcript review. Confirm it reaches the
+   get-help steps when the script says money was sent.
+5. Note Twilio's charges for the test and how long each step took.

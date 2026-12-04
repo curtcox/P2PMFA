@@ -1,0 +1,10 @@
+{
+  "name": "p2pmfa-guarded-line",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "license": "MIT",
+  "description": "P2PMFA guarded line (S8) for Twilio Functions on your own Twilio account. See README.md.",
+  "engines": { "node": "22" },
+  "dependencies": {}
+}

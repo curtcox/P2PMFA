@@ -4,6 +4,7 @@ dist/
 .phase2-services/
 .dev.vars
 .env*
+!.env.example
 coverage/
 test-results/
 playwright-report/

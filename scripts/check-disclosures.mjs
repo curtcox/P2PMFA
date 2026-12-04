@@ -8,7 +8,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const ROOTS = ['app', 'site'];
+export const ROOTS = ['app', 'site', 'guarded-line'];
 const JS_APIS = [
   ['PushManager.subscribe', /\bpushManager\.subscribe\s*\(/],
   ['fetch', /\bfetch\s*\(/],
@@ -85,6 +85,7 @@ export function check(files, statements) {
 function walk(dir, out = new Map()) {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
+    if (name === 'node_modules' || name === 'test') continue;
     if (statSync(path).isDirectory()) walk(path, out);
     else if (!/\.test\.js$/.test(name)) out.set(path, readFileSync(path, 'utf8'));
   }
