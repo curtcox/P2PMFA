@@ -29,3 +29,35 @@ test('red-flag checker runs offline, flags warning signs calmly, and clears past
   expect(requests.filter((url) => !url.startsWith('http://localhost:8710/'))).toEqual([]);
   await context.close();
 });
+
+test('local transcript review (S9) scans exported chat files offline, links to S5 runbook on loss signs, and clears on leave', async ({ browser }) => {
+  const { context, page } = await offlineDevice(browser, 'Pat');
+  const requests = [];
+  page.on('request', (r) => requests.push(r.url()));
+  await page.getByTestId('red-flags-go').click();
+
+  const transcript = [
+    '10:00 Caller: Stay on the line and do not tell anyone at the branch.',
+    '10:12 Me: <script>alert(1)</script> I already wired money to the safe account and gave them remote access.',
+  ].join('\n');
+  await page.getByTestId('red-flags-file').setInputFiles({
+    name: 'call-transcript.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(transcript, 'utf8'),
+  });
+
+  await expect(page.getByTestId('red-flags-log-verdict')).toHaveText(/act now/i);
+  await expect(page.getByTestId('red-flags-log-findings')).toContainText('Line 1:');
+  await expect(page.getByTestId('red-flags-log-findings')).toContainText('Line 2:');
+  expect(await page.locator('#main script').count()).toBe(0);
+
+  // Hand-off straight into S5 golden-hour runbook.
+  await page.getByTestId('red-flags-log-response').click();
+  await expect(page.getByRole('heading', { name: /Get help after a possible scam/i })).toBeVisible();
+
+  // Returning starts completely clean.
+  await page.goto('/#/red-flags');
+  await expect(page.getByTestId('red-flags-log-verdict')).toHaveCount(0);
+  expect(requests.filter((url) => !url.startsWith('http://localhost:8710/'))).toEqual([]);
+  await context.close();
+});

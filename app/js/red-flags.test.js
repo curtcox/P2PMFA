@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { evaluateRedFlags, RED_FLAG_CHECKLIST } from './red-flags.js';
+import { evaluateRedFlags, evaluateTranscript, RED_FLAG_CHECKLIST } from './red-flags.js';
 
 const SCENARIOS = [
   'account-takeover-messaging.md',
@@ -87,5 +87,35 @@ describe('S7 / A9 red-flag rules', () => {
       expect(res.signals[0].id).toBe(item.id);
       expect(JSON.stringify(res)).not.toMatch(/this is a fraud|confirmed scam/i);
     }
+  });
+
+  it('reviews multi-line call transcripts and exported chats offline (S9), flagging all 10 scenarios with 0 false alerts on benign chat logs', () => {
+    for (const file of SCENARIOS) {
+      const rows = scenarioRows(file);
+      const transcript = rows.map((r) => `Caller: ${r.line}`).join('\n');
+      const report = evaluateTranscript(transcript);
+      expect(report.level, `${file} transcript must be flagged`).not.toBe('none');
+      expect(report.findings.length).toBeGreaterThan(0);
+      expect(report.linesScanned).toBe(rows.length);
+    }
+
+    const benignLog = ORDINARY_FAMILY_MESSAGES.map((m, i) => `10:${String(i).padStart(2, '0')} Family: ${m}`).join('\n');
+    const benignReport = evaluateTranscript(benignLog);
+    expect(benignReport.level).toBe('none');
+    expect(benignReport.findings).toEqual([]);
+    expect(benignReport.lossSignals).toEqual([]);
+
+    const lossLog = [
+      '10:01 Caller: Do not hang up. Move your money to a safe account now.',
+      '10:15 Me: I already sent the gift card numbers and installed AnyDesk.',
+    ].join('\n');
+    const lossReport = evaluateTranscript(lossLog);
+    expect(lossReport.level).toBe('respond');
+    expect(lossReport.lossSignals.map((s) => s.id)).toEqual([
+      'already-paid-irreversible',
+      'already-shared-access-or-code',
+    ]);
+    expect(lossReport.findings).toHaveLength(2);
+    expect(lossReport.findings[1].lineNumber).toBe(2);
   });
 });

@@ -33,6 +33,7 @@ checked automatically on every `npm test` run by [`app/js/red-flags.test.js`](..
 
 - **Scenario scripts flagged at or before first loss step:** 10 / 10.
 - **False alerts on the 15 ordinary family messages:** 0 / 15.
+- **Multi-line transcript / exported-chat review (`evaluateTranscript`, S9 offline core):** 10 / 10 scenario transcripts flagged; 0 false alerts on the 15-line benign family chat log; post-loss indicators escalate directly to S5 golden-hour get-help steps.
 
 ## Stated limits
 

@@ -3,6 +3,10 @@
  * Runs only on this device. Output is always calm next steps, never a bare score or accusation.
  */
 export const MAX_REVIEW_TEXT = 10000;
+export const MAX_TRANSCRIPT_BYTES = 256 * 1024;
+export const MAX_TRANSCRIPT_LINES = 2000;
+const MAX_FINDINGS = 50;
+const MAX_EXCERPT_CHARS = 200;
 
 export const RED_FLAG_CHECKLIST = Object.freeze([
   {
@@ -149,6 +153,23 @@ const TEXT_RULES = [
   },
 ];
 
+const LOSS_RULES = [
+  {
+    id: 'already-paid-irreversible',
+    title: 'Possible payment already sent (gift cards, crypto, cash, or wire)',
+    explanation: 'This looks like a payment or transfer may already have been made. Acting in the first hour gives the best chance of a bank stopping or recalling a transfer.',
+    nextStep: 'Contact whoever handled the payment right now using the number on your card or statement.',
+    match: (t) => /\b(?:i|we)\s+(?:already\s+|just\s+)?(?:sent|wired|transferred|paid|deposited|handed|gave|read\s+(?:them|out))\b[^.!?\n]{0,65}\b(?:gift\s+cards?|card\s+(?:numbers?|codes?)|bitcoin|crypto(?:currency)?|cash\s+to\s+the\s+courier|gold|safe\s+account|wire\s+transfer)\b/i.test(t),
+  },
+  {
+    id: 'already-shared-access-or-code',
+    title: 'Possible remote access or security code already shared',
+    explanation: 'Installing remote-access software or sharing a one-time code or bank password means accounts may need urgent securing.',
+    nextStep: 'Disconnect the computer from the internet, remove remote-access software, and change passwords from a clean device.',
+    match: (t) => /\b(?:(?:i|we)\s+(?:already\s+|just\s+)?|and\s+)(?:installed|downloaded|let\s+them\s+connect|gave\s+them\s+remote\s+access|read\s+(?:them\s+)?back|gave\s+them)\b[^.!?\n]{0,55}\b(?:anydesk|teamviewer|quick\s*assist|ultraviewer|remote\s+access|6[- ]digit\s+code|verification\s+code|bank\s+password|my\s+pin)\b/i.test(t),
+  },
+];
+
 export function evaluateRedFlags({ checkFailed = false, checklist = [], text = '' } = {}) {
   const signals = [];
   const seenIds = new Set();
@@ -193,6 +214,95 @@ export function evaluateRedFlags({ checkFailed = false, checklist = [], text = '
   return Object.freeze({
     level: signals.length ? 'pause' : 'none',
     signals: Object.freeze(signals),
+    steps: Object.freeze(steps),
+  });
+}
+
+/**
+ * Offline S9 call-log / transcript / exported-chat reviewer.
+ * Scans line by line (and adjacent 2-line pairs) in memory, returning flagged excerpts and calm
+ * next steps, escalating directly to the S5 golden-hour runbook when signs of a loss appear.
+ */
+export function evaluateTranscript(rawText = '') {
+  const text = typeof rawText === 'string' ? rawText : '';
+  const byteTruncated = text.length > MAX_TRANSCRIPT_BYTES;
+  const bounded = byteTruncated ? text.slice(0, MAX_TRANSCRIPT_BYTES) : text;
+  const allLines = bounded.split(/\r?\n/);
+  const lineTruncated = allLines.length > MAX_TRANSCRIPT_LINES;
+  const lines = lineTruncated ? allLines.slice(0, MAX_TRANSCRIPT_LINES) : allLines;
+
+  const overallSignals = [];
+  const overallSeen = new Set();
+  const lossSignals = [];
+  const lossSeen = new Set();
+  const findings = [];
+  let nonEmptyCount = 0;
+
+  const recordOverall = (rule, source) => {
+    if (overallSeen.has(rule.id)) return;
+    overallSeen.add(rule.id);
+    overallSignals.push(Object.freeze({ id: rule.id, source, title: rule.title, explanation: rule.explanation, nextStep: rule.nextStep }));
+  };
+  const recordLoss = (rule) => {
+    if (lossSeen.has(rule.id)) return;
+    lossSeen.add(rule.id);
+    lossSignals.push(Object.freeze({ id: rule.id, source: 'loss', title: rule.title, explanation: rule.explanation, nextStep: rule.nextStep }));
+  };
+
+  let prevNonEmpty = '';
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
+    if (!trimmed) continue;
+    nonEmptyCount++;
+    const pairWindow = prevNonEmpty ? `${prevNonEmpty}\n${trimmed}` : trimmed;
+    const lineMatched = [];
+
+    for (const rule of TEXT_RULES) {
+      if (rule.match(trimmed) || (prevNonEmpty && !rule.match(prevNonEmpty) && rule.match(pairWindow))) {
+        lineMatched.push(rule.title);
+        recordOverall(rule, 'transcript');
+      }
+    }
+    for (const rule of LOSS_RULES) {
+      if (rule.match(trimmed) || (prevNonEmpty && !rule.match(prevNonEmpty) && rule.match(pairWindow))) {
+        lineMatched.push(rule.title);
+        recordLoss(rule);
+      }
+    }
+
+    if (lineMatched.length && findings.length < MAX_FINDINGS) {
+      findings.push(Object.freeze({
+        lineNumber: i + 1,
+        excerpt: trimmed.length > MAX_EXCERPT_CHARS ? `${trimmed.slice(0, MAX_EXCERPT_CHARS)}…` : trimmed,
+        titles: Object.freeze(lineMatched),
+      }));
+    }
+    prevNonEmpty = trimmed;
+  }
+
+  const steps = [];
+  const seenSteps = new Set();
+  const pushStep = (s) => { if (!seenSteps.has(s)) { seenSteps.add(s); steps.push(s); } };
+  if (lossSignals.length) {
+    pushStep('Act now, even if you are not sure: open the get-help steps and call whoever handled the payment on the number on your card.');
+    for (const s of lossSignals) pushStep(s.nextStep);
+    for (const s of overallSignals) pushStep(s.nextStep);
+  } else if (overallSignals.length) {
+    pushStep('Slow down. Do not send money, codes, or passwords on this call or thread.');
+    for (const s of overallSignals) pushStep(s.nextStep);
+    pushStep('If you already paid or shared a code, open the get-help steps right away.');
+  } else {
+    pushStep('Rules can miss real scams. If anything in this log involved money, a code, or secrecy, still check on a number you already have.');
+  }
+
+  const level = lossSignals.length ? 'respond' : (overallSignals.length ? 'pause' : 'none');
+  return Object.freeze({
+    level,
+    linesScanned: nonEmptyCount,
+    truncated: byteTruncated || lineTruncated,
+    signals: Object.freeze(overallSignals),
+    lossSignals: Object.freeze(lossSignals),
+    findings: Object.freeze(findings),
     steps: Object.freeze(steps),
   });
 }

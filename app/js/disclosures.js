@@ -253,13 +253,13 @@ export const DISCLOSURES = [
       "app/js/red-flags.js",
       "app/js/screens/redflags.js"
     ],
-    "summary": "Checklist answers and pasted text are checked by rules on this device. Nothing is saved or sent.",
+    "summary": "Checklist answers, pasted text and chosen transcript files are checked by rules on this device. Nothing is saved or sent.",
     "shown_on": "app/js/disclosures.js",
     "sends": [
       {
-        "what": "Nothing. Checked answers and pasted messages stay only in this screen's memory while it is open. No AI model or external service is used.",
+        "what": "Nothing. Checked answers, pasted messages and chosen transcript files stay only in this screen's memory while it is open. No AI model or external service is used.",
         "to": "Nobody from this app.",
-        "kept": "Not saved. Pasted text and selections clear when you tap Clear or leave the screen.",
+        "kept": "Not saved. Pasted text, chosen files and selections clear when you tap Clear or leave the screen.",
         "stop": "Tap Clear or leave the screen."
       }
     ],
