@@ -38,8 +38,9 @@ Practice and signed-message receipts cannot be substituted by the callback recov
 
 ## Stop and offline behavior
 
-Leaving, hiding, locking or stopping sharing disconnects the page, aborts pending work and
-clears its token. Returning requires a fresh connection and a separate send. Selecting a
+Starting navigation, hiding, locking or stopping sharing disconnects the page, aborts pending
+work and clears its token. Navigation disconnects immediately, even while the next screen
+waits for local storage before appearing. Returning requires a fresh connection and a separate send. Selecting a
 different route or withdrawing consent disconnects the previous session. Stop cannot recall
 a request already accepted, change a DBA wait or cancel an independent Cronly reminder.
 
@@ -51,7 +52,7 @@ sharing stops retire old routes, so a stale screen cannot send through them.
 
 Chromium checks cover separate consent/connect/send actions, scoped DBA and token paths,
 decrypting the actual callback, a lost successful reply across reload, two-tab publication,
-cross-tab stop, policy/key changes, hidden-page cleanup and offline receipt access. Storage
+cross-tab stop, policy/key changes, immediate navigation cleanup, hidden-page cleanup and offline receipt access. Storage
 checks separately cover concurrent reservations, interrupted encryption, failed commits,
 expiry and uncertain outcomes. Phone layout has no horizontal overflow.
 

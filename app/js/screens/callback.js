@@ -112,7 +112,10 @@ export async function callbackScreen(pairId) {
   const hide = () => {
     if (document.hidden && !connectingDba) { disconnect('This page disconnected while hidden. Reopen it to connect again.'); controller.abort(); update(); }
   };
-  document.addEventListener('visibilitychange', hide);
-  onLeave(() => { active = false; disconnect(''); controller.abort(); frameBox.remove(); unsubscribe(); document.removeEventListener('visibilitychange', hide); });
+  // The next route can await storage before mounting. Revoke this page's session at
+  // navigation itself, so an in-flight request cannot outlive the chosen screen.
+  const leave = () => { controller.abort(); disconnect('This page disconnected. Reopen it to connect again.'); update(); };
+  document.addEventListener('visibilitychange', hide); window.addEventListener('hashchange', leave);
+  onLeave(() => { active = false; leave(); frameBox.remove(); unsubscribe(); document.removeEventListener('visibilitychange', hide); window.removeEventListener('hashchange', leave); });
   await refresh(); update();
 }

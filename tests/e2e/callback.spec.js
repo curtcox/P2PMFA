@@ -149,6 +149,38 @@ test('hiding the callback page clears its token, aborts its session and prevents
   expect(service.requests).toHaveLength(count);
 });
 
+test('navigation clears callback credentials and aborts pending requests before the next screen mounts', async ({ page, context }) => {
+  const service = await setup(page, context); await connect(page);
+  await page.getByTestId('callback-token').fill(token);
+  await page.evaluate(() => {
+    const original = window.fetch;
+    window.fetch = (url, options) => {
+      if (options?.method === 'POST') window.callbackSignal = options.signal;
+      return original(url, options);
+    };
+  });
+  let release; service.pause = () => new Promise(resolve => { release = resolve; });
+  await page.getByTestId('callback-send').click();
+  await expect.poll(() => service.messages.length).toBe(1);
+  // The router awaits IndexedDB before mounting. Observe the native navigation event
+  // synchronously, while the old screen still exists and its network reply is pending.
+  const boundary = await page.evaluate(() => new Promise(resolve => {
+    const field = document.querySelector('[data-testid="callback-token"]');
+    window.addEventListener('hashchange', () => resolve({ tokenCleared: field.value === '',
+      requestAborted: window.callbackSignal.aborted,
+      oldScreenPresent: !!document.querySelector('[data-testid="callback-send"]') }), { once: true });
+    location.hash = '#/slow-down';
+  }));
+  release();
+  expect(boundary).toEqual({ tokenCleared: true, requestAborted: true, oldScreenPresent: true });
+  await expect(page.getByTestId('slow-down-heading')).toBeVisible();
+  await page.getByTestId(`slow-down-callback-${pairId}`).click();
+  await expect(page.getByTestId('callback-saved')).toContainText('may have arrived');
+  await expect(page.getByTestId('callback-receipt')).toBeEmpty();
+  await expect(page.getByTestId('callback-send')).toBeDisabled();
+  expect(service.requests.filter(r => r.method === 'POST')).toHaveLength(1);
+});
+
 test('DBA reconnect pins the saved route and ten-cent permission caps, then sends only on a separate tap', async ({ page, context }) => {
   const service = await setup(page, context);
   let grants;
