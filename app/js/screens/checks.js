@@ -205,7 +205,9 @@ async function details(pair) {
   }, '', 'delete-pair');
   mount('Details', back(`#/p/${pair.id}`),
     h('h1', {}, pair.name),
-    h('p', {}, trustBadge(pair.trust), ` Paired ${formatDate(pair.created)}.`),
+    h('p', {}, trustBadge(pair.trust, pair.vouchedBy), ` Paired ${formatDate(pair.created)}.`),
+    pair.trust === 'remote-vouched' && pair.vouchedBy && note(`Vouched by ${pair.vouchedBy.name} on ${formatDate(pair.vouchedBy.at)}. Pair in person when you can for the highest trust level.`),
+    pair.trust !== 'in-person' && link('Ask a trusted person to vouch for this remote pair', `#/p/${pair.id}/vouch`, '', 'details-vouch'),
     h('label', {}, 'Name', nameInput),
     button('Save name', async () => {
       await putPair({ ...pair, name: nameInput.value.trim() || pair.name });

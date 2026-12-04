@@ -19,7 +19,8 @@ export async function pairScreen(mode) {
       h('p', {}, 'One of you starts. The other joins.'),
       h('div', { class: 'actions' },
         link('I will start', '#/pair/start', 'primary', 'pair-start'),
-        link('They started; I will join', '#/pair/join', '', 'pair-join')));
+        link('They started; I will join', '#/pair/join', '', 'pair-join'),
+        link('Vouch for two people pairing at a distance', '#/vouch', 'quiet', 'pair-vouch')));
   }
   if (!(await x25519Supported())) {
     return mount('Pair', back('#/pair'), h('h1', {}, 'Please update this browser'),

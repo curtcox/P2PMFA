@@ -36,7 +36,7 @@ export async function homeScreen() {
     const stale = !last || Date.now() - last.at > 30 * DAY;
     return h('li', {},
       h('a', { href: `#/p/${p.id}`, class: 'pair-link', testid: `pair-${p.name}` },
-        h('strong', {}, p.name), ' ', trustBadge(p.trust),
+        h('strong', {}, p.name), ' ', trustBadge(p.trust, p.vouchedBy),
         h('small', {}, stale ? 'No practice in the last month' : 'Practised recently')));
   });
   mount('',

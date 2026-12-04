@@ -90,6 +90,7 @@ input[type="checkbox"] { display: inline-block; width: 1.25rem; height: 1.25rem;
 .pair-link small { display: block; color: var(--muted); }
 .badge { display: inline-block; font-size: 0.8rem; padding: 0.1rem 0.5rem; border-radius: 1rem; font-weight: 600; }
 .trust-high { color: var(--good); background: var(--good-bg); }
+.trust-mid { color: var(--accent); background: var(--card); border: 1px solid var(--accent); }
 .trust-low { color: var(--warn); background: var(--warn-bg); }
 .rules li { margin: 0.4rem 0; }
 .qr { display: block; width: min(100%, 22rem); margin: 0.8rem auto; border-radius: 0.5rem; }

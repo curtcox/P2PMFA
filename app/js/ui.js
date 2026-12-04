@@ -103,7 +103,13 @@ export function formatDate(ms) {
 
 export const TRUST = {
   'in-person': { label: 'Paired in person', cls: 'trust-high' },
+  'remote-vouched': { label: 'Paired at a distance, vouched by a trusted person', cls: 'trust-mid' },
   remote: { label: 'Paired at a distance (lower trust)', cls: 'trust-low' },
 };
 
-export const trustBadge = (trust) => h('span', { class: `badge ${TRUST[trust]?.cls || ''}`, testid: 'trust' }, TRUST[trust]?.label || trust);
+export const trustBadge = (trust, vouchedBy = null) => {
+  const label = trust === 'remote-vouched' && vouchedBy?.name
+    ? `Paired at a distance, vouched by ${vouchedBy.name}`
+    : (TRUST[trust]?.label || trust);
+  return h('span', { class: `badge ${TRUST[trust]?.cls || ''}`, testid: 'trust' }, label);
+};

@@ -24,8 +24,11 @@ import { callbackScreen } from './screens/callback.js';
 import { inboxScreen } from './screens/inbox.js';
 import { receiveScreen } from './screens/receive.js';
 import { signedCheckScreen } from './screens/signed-check.js';
+import { pairVouchScreen, vouchOthersScreen } from './screens/vouch.js';
 
 const routes = [
+  [/^#\/p\/([0-9a-f]{32})\/vouch$/, m => pairVouchScreen(m[1])],
+  [/^#\/vouch$/, () => vouchOthersScreen()],
   [/^#\/p\/([0-9a-f]{32})\/signed-check$/, m => signedCheckScreen(m[1])],
   [/^#\/p\/([0-9a-f]{32})\/receive$/, m => receiveScreen(m[1])],
   [/^#\/inbox$/, () => inboxScreen()],
