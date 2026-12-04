@@ -8,7 +8,7 @@ const statements = readdirSync('disclosures').filter((name) => name.endsWith('.j
 for (const statement of statements) {
   const { label, route, mode } = statement.panel || {};
   const disabled = mode === 'off' && Array.isArray(statement.panel.modes) && statement.panel.modes.length === 0;
-  const online = mode === 'off' && ['circle-alerts', 'background-alerts', 'practice-publish', 'reminders'].includes(statement.feature) && JSON.stringify(statement.panel.modes) === '["own-account"]';
+  const online = mode === 'off' && ['circle-alerts', 'background-alerts', 'practice-publish', 'evidence-publish', 'reminders'].includes(statement.feature) && JSON.stringify(statement.panel.modes) === '["own-account"]';
   if (!label || !/^#\/[a-z0-9/-]*$/.test(route) || mode !== 'device' && !disabled && !online ||
       !statement.files.some((path) => path.startsWith('app/')) ||
       !statement.sends.every((entry) => ['what', 'to', 'kept', 'stop'].every((key) => typeof entry[key] === 'string' && entry[key]))) {

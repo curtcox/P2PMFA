@@ -41,7 +41,7 @@ export async function evidenceExportScreen() {
     h('p', {}, 'Make two files: encrypted notes and a secret opening key. Anyone with both can read the notes. Keep the key apart from the encrypted notes.'),
     note('If you lose the opening key, we cannot open the copy for you. Downloads and backups may keep both files. Deleting notes here does not delete those files.'),
     note('This protects the exported copy. Your original notes are still readable in this browser.'),
-    h('div', { class: 'no-print' }, make, error, files, link('Open encrypted notes', '#/evidence', '', 'evidence-open-link')));
+    h('div', { class: 'no-print' }, make, error, files, link('Publish an encrypted file address', '#/evidence/publish', '', 'evidence-publish-link'), link('Open encrypted notes', '#/evidence', '', 'evidence-open-link')));
   if (active) onLeave(() => { active = false; urls.forEach((url) => URL.revokeObjectURL(url)); });
 }
 

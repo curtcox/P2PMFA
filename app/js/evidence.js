@@ -41,15 +41,20 @@ export async function sealEvidence(text) {
   }
 }
 
+/** Validate the encrypted-file shape without opening or changing its exact bytes. */
+export function parseEvidenceBundle(bundleText) {
+  const bundle = parse(bundleText, MAX_BUNDLE_BYTES, ['type', 'version', 'alg', 'iv', 'ciphertext']);
+  if (bundle.type !== 'p2pmfa-response-evidence' || bundle.version !== 1 || bundle.alg !== 'A256GCM') throw new Error('Unsupported file');
+  const iv = decode(bundle.iv, 12), ciphertext = decode(bundle.ciphertext);
+  if (ciphertext.length < 16 || ciphertext.length > MAX_NOTE_BYTES + 16) throw new Error('Invalid file size');
+  return { iv, ciphertext };
+}
+
 /** Authentication must succeed before any notes are returned. Nothing is stored. */
 export async function openEvidence(bundleText, keyText) {
-  const bundle = parse(bundleText, MAX_BUNDLE_BYTES, ['type', 'version', 'alg', 'iv', 'ciphertext']);
+  const { iv, ciphertext } = parseEvidenceBundle(bundleText);
   const keyFile = parse(keyText, MAX_KEY_BYTES, ['type', 'version', 'key']);
-  if (bundle.type !== 'p2pmfa-response-evidence' || bundle.version !== 1 || bundle.alg !== 'A256GCM' ||
-      keyFile.type !== 'p2pmfa-response-key' || keyFile.version !== 1) throw new Error('Unsupported file');
-  const iv = decode(bundle.iv, 12);
-  const ciphertext = decode(bundle.ciphertext);
-  if (ciphertext.length < 16 || ciphertext.length > MAX_NOTE_BYTES + 16) throw new Error('Invalid file size');
+  if (keyFile.type !== 'p2pmfa-response-key' || keyFile.version !== 1) throw new Error('Unsupported file');
   const rawKey = decode(keyFile.key, 32);
   let plain;
   try {

@@ -139,6 +139,58 @@ export const DISCLOSURES = [
     "network": []
   },
   {
+    "feature": "evidence-publish",
+    "title": "Publish encrypted response notes",
+    "panel": {
+      "label": "Publish encrypted notes",
+      "route": "#/evidence/publish",
+      "mode": "off",
+      "modes": [
+        "own-account"
+      ]
+    },
+    "files": [
+      "app/js/evidence-publication.js",
+      "app/js/evidence-publish-storage.js",
+      "app/js/providers/evidence-readback.js",
+      "app/js/providers/evidence-permissions.js",
+      "app/js/screens/evidence-publish.js",
+      "app/js/providers/hashbin-operation.js",
+      "app/js/providers/circle-policy.js",
+      "app/index.html"
+    ],
+    "summary": "With your agreement, only the encrypted notes file is published to HashBin. The opening key and readable notes stay on this device.",
+    "shown_on": "app/js/disclosures.js",
+    "sends": [
+      {
+        "what": "You choose an encrypted notes file and its matching opening key. Both are checked locally; only the unchanged encrypted file is eligible for upload. The key and opened text are never included in the publishing record, URL or request. DBA receives this app’s origin, exact content address, random operation ID, one-month retention, one-cent HashBin publishing cap and text/plain file type. Its one-use writing permission must require the chosen circle and minimum wait. A separate exact-operation receipt permission allows recovery without another upload. Automatic circle checks read only the selected gate’s account, quorum, wait, policy version, aggregate receiving/authority counts and pending-change timing. Credentials and device proofs stay on DBA’s origin. HashBin receives the encrypted file, signed requests and original account ID. Independent public reads check metadata and exact encrypted bytes.",
+        "to": "Your linked HashBin account at hashbin.org, devicebasedauth.org, your selected circle approvers, and the public content service 256t.us. Anyone with the address can download the encrypted file; someone who also obtains the opening key can read it. Providers see account, timing, file size, content address and approval metadata.",
+        "kept": "One successful upload pays for one month, capped at one cent for HashBin. DBA enrollment, authorization and exact-circle reads have separate fees; policy reads have a one-cent monthly device cap. Anyone may retain public encrypted copies. Provider logs follow their terms. Up to twenty encrypted-file intents, ciphertext, original accounts, circle snapshots and confirmed original-charge receipts remain on this device. These records are not automatically evicted. Opening keys and readable notes are not saved in this ledger. The original local response notes remain separately readable in this browser. HashBin permanently claims each dispatched operation, with at most one hundred operation records per account; interruption can leave a claim unconfirmed.",
+        "stop": "Stop all app sharing, navigation and hiding disconnect this page and abort its requests. Stopping cannot recall published files, undo a charge or shorten a DBA wait. An attempted upload is never automatically retried. Lost replies use separately consented, read-only recovery through the original account; recovery requests no writing permission or circle-policy check. Revoke the app device in DBA to remove its saved permission. HashBin sign-in can replace this app origin’s earlier device grant, so local background alerts are stopped before connecting; reconnect those routes and remove old SubEtha endpoints to stop rent. This credential’s approvals do not bind other account sessions, API keys or recovery paths. Keep the opening key separately and share it another way. This app cannot recover it or recall copies."
+      }
+    ],
+    "network": [
+      {
+        "file": "app/js/providers/evidence-readback.js",
+        "api": "fetch",
+        "target": "hashbin.org",
+        "why": "Separately consented public metadata readback of the exact saved encrypted file."
+      },
+      {
+        "file": "app/js/providers/evidence-readback.js",
+        "api": "fetch",
+        "target": "256t.us",
+        "why": "Bounded independent byte-for-byte verification of the encrypted file. No key is requested or sent."
+      },
+      {
+        "file": "app/index.html",
+        "api": "<iframe src>",
+        "target": "devicebasedauth.org",
+        "why": "Pinned frame sign-in after explicit consent; operation-bound publishing with circle checks or separately connected read-only receipt recovery."
+      }
+    ]
+  },
+  {
     "feature": "guarded-line-setup",
     "title": "Guarded line settings (on this device)",
     "panel": {

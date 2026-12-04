@@ -1,7 +1,9 @@
-/** Only invented practice bytes. Durable operation identity and authenticated read-only receipts. */
+/** Bound practice or authenticated encrypted-file operations; never arbitrary plaintext. */
 import { practiceApproval, verifiesPracticeApproval, requirePracticeIntent, createHashbinPractice } from './hashbin-practice.js';
 import { boundedText } from './http.js';
 import { sharing } from '../sharing.js';
+import { requireEvidenceIntent } from '../evidence-publication.js';
+import { readEvidencePublication } from './evidence-readback.js';
 
 const accountId = value => typeof value === 'string' && /^[A-Za-z0-9:_-]{1,128}$/.test(value);
 export function operationDescriptor(intent) {
@@ -57,11 +59,14 @@ export function verifyOperationReceipt(value, intent) {
   } } };
 }
 
-export function createHashbinOperation({ request, publicTransport, controls = sharing }) {
+export function createHashbinOperation({ request, publicTransport, controls = sharing, purpose = 'practice' }) {
+  if (!['practice', 'evidence'].includes(purpose)) throw new Error('Unsupported publishing purpose');
+  const validate = purpose === 'evidence' ? requireEvidenceIntent : requirePracticeIntent;
+  const feature = purpose === 'evidence' ? 'evidence-publish' : 'practice-publish';
   const legacy = createHashbinPractice({ request, publicTransport, controls });
   const run = (signal, work) => {
     if (!signal || signal.aborted) throw new DOMException('Practice stopped', 'AbortError');
-    return controls.run('practice-publish', async ({ signal: consent }) => {
+    return controls.run(feature, async ({ signal: consent }) => {
       const combined = AbortSignal.any([signal, consent, AbortSignal.timeout(310000)]);
       combined.throwIfAborted(); const result = await work(combined); combined.throwIfAborted(); return result;
     });
@@ -82,16 +87,16 @@ export function createHashbinOperation({ request, publicTransport, controls = sh
   };
   const confirm = async (intent, proof, signal) => {
     if (proof.operation?.state !== 'stored') return { outcome: 'unknown', cid: intent.cid };
-    const bytes = await legacy.reconcile(intent, { signal });
+    const bytes = purpose === 'evidence' ? await readEvidencePublication(intent, signal, publicTransport) : await legacy.reconcile(intent, { signal });
     return { ...bytes, ...(bytes.outcome === 'stored' ? { costCents: proof.operation.receipt.cost_cents, operationReceipt: proof } : {}) };
   };
   return Object.freeze({
     async inspect(intent, { signal }) {
-      intent = { ...intent }; await requirePracticeIntent(intent);
+      intent = { ...intent }; await validate(intent);
       return run(signal, combined => operationRequest(intent, 'GET', combined));
     },
     async publish(intent, { signal, beforeDispatch = async () => {} }) {
-      intent = { ...intent }; await requirePracticeIntent(intent);
+      intent = { ...intent }; await validate(intent);
       if (!accountId(intent.accountId)) throw new Error('Connect and save the HashBin account before publishing.');
       return run(signal, async combined => {
         const before = await operationRequest(intent, 'GET', combined);
@@ -105,7 +110,7 @@ export function createHashbinOperation({ request, publicTransport, controls = sh
       });
     },
     async reconcile(intent, { signal }) {
-      intent = { ...intent }; await requirePracticeIntent(intent);
+      intent = { ...intent }; await validate(intent);
       if (intent.operationVersion !== 1) return legacy.reconcile(intent, { signal });
       if (!accountId(intent.accountId)) throw new Error('The original HashBin account is unavailable. Do not publish again.');
       return run(signal, async combined => confirm(intent, await operationRequest(intent, 'GET', combined), combined));

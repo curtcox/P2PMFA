@@ -41,11 +41,12 @@ export function verifyCirclePolicy(value, gate, expected, started, now) {
     receivingVetoCount: g.receiving_veto_count, checkedAt: value.checked_at });
 }
 
-export function createCirclePolicy({ request, controls = sharing }) {
+export function createCirclePolicy({ request, controls = sharing, feature = 'practice-publish' }) {
+  if (!['practice-publish', 'evidence-publish'].includes(feature)) throw fail();
   return Object.freeze({ async check(gate, expected, { signal }) {
     if (!validGate(gate) || !signal) throw fail();
     expected = expected && { ...expected };
-    return controls.run('practice-publish', async ({ signal: consent }) => {
+    return controls.run(feature, async ({ signal: consent }) => {
       const combined = AbortSignal.any([signal, consent, AbortSignal.timeout(10000)]), started = Date.now();
       combined.throwIfAborted();
       const url = `${ORIGIN}/api/v1/circles/${gate}/policy`;

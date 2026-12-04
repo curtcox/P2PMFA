@@ -28,8 +28,10 @@ import { pairVouchScreen, vouchOthersScreen } from './screens/vouch.js';
 import { tokensScreen } from './screens/tokens.js';
 import { listenScreen } from './screens/listen.js';
 import { guardedLineScreen } from './screens/guarded-line.js';
+import { evidencePublishScreen } from './screens/evidence-publish.js';
 
 const routes = [
+  [/^#\/evidence\/publish$/, () => evidencePublishScreen()],
   [/^#\/tokens$/, () => tokensScreen()],
   [/^#\/listen$/, () => listenScreen()],
   [/^#\/guarded-line$/, () => guardedLineScreen()],
