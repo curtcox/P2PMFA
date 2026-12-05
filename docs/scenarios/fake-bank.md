@@ -34,7 +34,10 @@ branch", "read me the code" are each flagged; P5 checkup flow test.
 
 ## Gaps
 
-- Codes do not cover institutions (stated in the threat model, B13). Institution pairing is
-  Phase 6 (S12).
+- Codes cover the bank only if Ruth's real bank paired with her on an office device
+  ([`spec/institution-v1.md`](../spec/institution-v1.md)). Then at step 2 Ruth asks for the
+  bank's words and the caller cannot give them; if the caller relays her special question to the
+  real bank, staff there are asked whether anyone called her about money, and read nothing.
+  Banks that have not adopted it are covered only by the procedures.
 - A real bank sometimes does call; the procedure is the same either way, and a real bank will
   not mind a call back.

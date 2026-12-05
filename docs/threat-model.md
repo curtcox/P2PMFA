@@ -94,7 +94,7 @@ secret refresh A8, drill mode P7, paper code grid H2). Everything else is planne
 | B10 | Stolen or borrowed unlocked phone | Device unlock to show codes; revoke by re-pairing; refresh secrets so an old copy stops working (A8); delays on setting changes. | Manual refresh (A8); re-pair | Hardware-backed keys (S11); delayed setting changes (S4) |
 | B11 | A circle member or relative is the attacker | Per-pair secrets, no group secret; m-of-n; the protected person sees every approval and every watcher. | Per-pair, per-direction secrets | S4 m-of-n; S6 disclosure panel |
 | B12 | Fake copies of our app or site | All three domains owned (§9 of the plan); builds published by hash with provenance; our tools never send a link that asks for a code. | Fixed origin app.p2pmfa.org; site states "we never send links asking for codes" | hashbin-published builds |
-| B13 | Pretending to be an institution, not a person | The money rule (P3) applies to any caller; call back on the number on your card or statement (P1). | P1, P3 | S7 red-flag checker; S12 institution pairing |
+| B13 | Pretending to be an institution, not a person | The money rule (P3) applies to any caller; call back on the number on your card or statement (P1). An institution that pairs with its customers on an office device can prove itself, and a relayed challenge meets staff who can check whether anyone there called ([`spec/institution-v1.md`](../spec/institution-v1.md)). | P1, P3, S12 office device (built, offline) | S7 red-flag checker; institution-run service with staff sign-in |
 | B14 | The victim never opens the tool | Triggers from the other party and the circle; physical cues (wallet card, fridge sheet, NFC tag); routine drills (P7). | H2 printables; drill mode | S3 triggered by the other side; H3 NFC; cronly drill reminders |
 | B15 | Too many alerts, so they get ignored | Few, high-precision alerts; no alert without a next step. | No automatic alerts exist yet | A9 rules-first scoring |
 
@@ -133,7 +133,7 @@ We say these plainly, on the site and in the app:
 | Paper grid has 16 bits per check | One spoken guess, then slow-down. Cells are single use. | If drills show people retry after a wrong answer. |
 | Everyday codes (A2) can be relayed if neither person follows P2 | A3 is the answer for risky requests; A2 is for routine checks. | S3 adds a check that needs no spoken code. |
 | Safe word (P4) is static and can be overheard or relayed | Zero cost and better than nothing on day one. The site says to move to rotating codes. | Phase 1 onward. |
-| Fake institutions are not covered by codes | P3 covers them. | Phase 6 institution pairing. |
+| Fake institutions are not covered by codes unless the real one pairs with its customers | P3 covers them; the office-device profile covers institutions that adopt it. | When an institution pilots it. |
 | Victims may not tell anyone after a loss | P11 no-blame wording; S5 runbook. | Phase 2. |
 
 ## 8. Review

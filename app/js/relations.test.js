@@ -26,6 +26,15 @@ describe('pair relationship labels', () => {
     expect(customer).toMatch(/you prove first/);
   });
 
+  it('tells customers of an institution that any real staff member can say the words', () => {
+    const g = relationGuide({ name: 'Riverside Bank', relation: 'institution' });
+    const text = g.lines.join(' ');
+    expect(text).toMatch(/Anyone who really works at Riverside Bank/);
+    expect(text).toMatch(/ask for their words before you talk about anything else/);
+    expect(text).toMatch(/call the number on your card/);
+    expect(text).not.toMatch(/fraud|scam/i);
+  });
+
   it('has a short label for every non-personal relation', () => {
     for (const [id, r] of Object.entries(RELATIONS)) expect(Boolean(r.short)).toBe(id !== 'personal');
   });

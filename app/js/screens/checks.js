@@ -6,6 +6,8 @@ import * as P from '../core/protocol.js';
 import { fromWords, toWords } from '../core/words.js';
 import { addHistory, deletePair, getPair, historyFor, putPair } from '../store.js';
 import { RELATIONS, relationOf } from '../relations.js';
+import { currentStaff, officeQuestion } from '../office.js';
+import { getOffice, officeNotMe, withStaff } from './office.js';
 import { back, button, formatDate, go, h, link, mount, note, onLeave, trustBadge, wordInputs, wordsBlock } from '../ui.js';
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -28,11 +30,15 @@ export async function checkScreen(id, action, drill) {
   if (!pair) return go('#/');
   const screens = { check, mine, ask, answer, details, refresh };
   if (!screens[action]) return go(`#/p/${id}`);
-  return screens[action](pair, drill);
+  const office = await getOffice();
+  // An office device names who shows or checks words in its log (spec/institution-v1.md §4).
+  if (office && action !== 'details') return withStaff(office, pair, () => screens[action](pair, drill, office));
+  return screens[action](pair, drill, office);
 }
 
 async function record(pair, entry, drill) {
-  await addHistory({ pairId: pair.id, drill, ...entry });
+  const staff = (await getOffice()) ? currentStaff() : '';
+  await addHistory({ pairId: pair.id, drill, ...entry, ...(staff ? { staff } : {}) });
 }
 
 /** Three outcome buttons for a spoken check. */
@@ -70,8 +76,9 @@ async function check(pair, drill) {
     retry);
 }
 
-async function mine(pair) {
+async function mine(pair, drill, office) {
   const { mine: key } = await keysFor(pair);
+  if (office) await record(pair, { kind: 'shown', result: 'shown' }, false);
   const words = h('div');
   const countdown = h('p', { class: 'note', testid: 'countdown' });
   const draw = async () => {
@@ -113,7 +120,7 @@ async function askWith(pair, drill, kind) {
     outcome(pair, drill, 'request', { requestKind: kind }));
 }
 
-async function answer(pair, drill) {
+async function answer(pair, drill, office) {
   const typed = wordInputs(2, 'challenge');
   const error = h('p', { class: 'error', role: 'alert', testid: 'challenge-error' });
   const go2 = async () => {
@@ -122,7 +129,7 @@ async function answer(pair, drill) {
       error.textContent = 'Those are not two words from the list. Ask them to say them again, slowly.';
       return;
     }
-    confirmKind(pair, drill, challenge);
+    confirmKind(pair, drill, challenge, office);
   };
   mount('Answer', back(`#/p/${pair.id}`), practiceBanner(drill),
     h('h1', {}, `Type the two words ${pair.name} said`),
@@ -131,15 +138,15 @@ async function answer(pair, drill) {
   typed.focus();
 }
 
-async function confirmKind(pair, drill, challenge) {
+async function confirmKind(pair, drill, challenge, office) {
   const kind = P.challengeKind(challenge);
   const t = KIND_TEXT[kind];
   mount('Answer', back(`#/p/${pair.id}`), practiceBanner(drill),
     h('p', { class: 'label' }, `${pair.name} is checking a request for`),
     h('h1', { class: 'kind', testid: 'request-kind' }, t.ask),
-    h('p', { class: 'big' }, t.question),
+    h('p', { class: 'big', testid: 'request-question' }, office ? officeQuestion(office, pair.name, kind) : t.question),
     h('div', { class: 'actions' },
-      button('Yes, I asked', async () => {
+      button(office ? 'Yes, we did' : 'Yes, I asked', async () => {
         const { mine: key } = await keysFor(pair);
         const words = await P.responseWords(key, challenge);
         await record(pair, { kind: 'answer', result: 'answered', requestKind: kind }, drill);
@@ -147,9 +154,10 @@ async function confirmKind(pair, drill, challenge) {
           h('h1', {}, `Read these to ${pair.name}`), wordsBlock(words, 'response-words'),
           link('Done', `#/p/${pair.id}`, 'primary', 'done'));
       }, 'primary', 'asked-yes'),
-      button('No, I did not ask', async () => {
+      button(office ? 'No, or I do not know' : 'No, I did not ask', async () => {
         await record(pair, { kind: 'answer', result: 'declined', requestKind: kind }, drill);
-        notMe(pair, drill);
+        if (office) officeNotMe(office, pair, practiceBanner(drill));
+        else notMe(pair, drill);
       }, '', 'asked-no')));
 }
 

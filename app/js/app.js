@@ -30,11 +30,13 @@ import { listenScreen } from './screens/listen.js';
 import { guardedLineScreen } from './screens/guarded-line.js';
 import { evidencePublishScreen } from './screens/evidence-publish.js';
 import { paymentChangeScreen } from './screens/payment-change.js';
+import { officeScreen } from './screens/office.js';
 
 const routes = [
   [/^#\/evidence\/publish$/, () => evidencePublishScreen()],
   [/^#\/tokens$/, () => tokensScreen()],
   [/^#\/payment-change$/, () => paymentChangeScreen()],
+  [/^#\/office$/, () => officeScreen()],
   [/^#\/listen$/, () => listenScreen()],
   [/^#\/guarded-line$/, () => guardedLineScreen()],
   [/^#\/p\/([0-9a-f]{32})\/vouch$/, m => pairVouchScreen(m[1])],

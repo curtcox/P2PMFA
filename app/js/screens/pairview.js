@@ -1,6 +1,7 @@
 import { getPair, historyFor } from '../store.js';
 import { relationGuide } from '../relations.js';
 import { back, formatDate, h, link, mount, trustBadge } from '../ui.js';
+import { getOffice, staffLine } from './office.js';
 
 export async function pairViewScreen(id) {
   const pair = await getPair(id);
@@ -8,10 +9,12 @@ export async function pairViewScreen(id) {
   const history = (await historyFor(id)).sort((a, b) => b.at - a.at);
   const lastDrill = history.find((x) => x.drill);
   const guide = relationGuide(pair);
+  const office = await getOffice();
   mount(pair.name,
     back(),
     h('h1', { testid: 'pair-title' }, pair.name),
     h('p', {}, trustBadge(pair.trust, pair.vouchedBy)),
+    office && staffLine(office, id),
     guide && h('section', { class: 'sharing-feature', testid: 'relation-guide' },
       h('h2', {}, guide.title), ...guide.lines.map((line) => h('p', {}, line)),
       guide.action && link(guide.action.label, guide.action.href, '', 'relation-action')),

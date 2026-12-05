@@ -299,6 +299,30 @@ export const DISCLOSURES = [
     ]
   },
   {
+    "feature": "office",
+    "title": "Office device (on this device)",
+    "panel": {
+      "label": "Office device",
+      "route": "#/office",
+      "mode": "device"
+    },
+    "files": [
+      "app/js/office.js",
+      "app/js/screens/office.js"
+    ],
+    "summary": "An office device keeps its office name and a log of which staff member showed or checked words on this device. Nothing is sent. A copy is made only when the office saves it.",
+    "shown_on": "app/js/disclosures.js",
+    "sends": [
+      {
+        "what": "Nothing. The office name, the staff name typed in each tab and the office log of checks stay on this device.",
+        "to": "Nobody from this app.",
+        "kept": "The office name stays until the office turns office mode off. Log entries are part of each pair's check history and stay until that pair is deleted or the app's data is removed. A staff name is kept only until the tab closes. A saved log file stays until you delete it.",
+        "stop": "Tap \"This is not an office device\" on the office screen, or remove the app's data."
+      }
+    ],
+    "network": []
+  },
+  {
     "feature": "payment-change",
     "title": "Payment change check (on this device)",
     "panel": {

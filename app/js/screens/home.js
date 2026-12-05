@@ -3,6 +3,7 @@ import { allHistory, getSetting, listGrids, listPairs, setSetting } from '../sto
 import { button, go, h, link, mount, note, trustBadge } from '../ui.js';
 import { listSavedAlerts } from '../saved-alerts.js';
 import { RELATIONS, relationOf } from '../relations.js';
+import { OFFICE_SETTING, officeOf } from '../office.js';
 
 export async function setupScreen() {
   const current = (await getSetting('myName')) || '';
@@ -29,7 +30,8 @@ const DAY = 24 * 3600 * 1000;
 
 export async function homeScreen() {
   const requestedHash = location.hash;
-  const [pairs, grids, history, myName] = await Promise.all([listPairs(), listGrids(), allHistory(), getSetting('myName')]);
+  const [pairs, grids, history, myName, officeSetting] = await Promise.all([listPairs(), listGrids(), allHistory(), getSetting('myName'), getSetting(OFFICE_SETTING)]);
+  const office = officeOf(officeSetting);
   const unread = (await listSavedAlerts().catch(() => [])).filter(row => !row.read).length;
   if (location.hash !== requestedHash) return;
   const items = pairs.map((p) => {
@@ -43,6 +45,7 @@ export async function homeScreen() {
   });
   mount('',
     h('h1', {}, `Hello, ${myName}`),
+    office && link(`Office device for ${office.name}: log and settings`, '#/office', '', 'office-banner'),
     link(unread ? `Saved alerts: ${unread} unread` : 'Read saved alerts on this device', '#/inbox', unread ? 'primary' : '', 'inbox-go'),
     pairs.length
       ? [h('h2', {}, 'Your people'), h('p', { class: 'note' }, 'Tap a name to check them, or to show your words.'), h('ul', { class: 'pairs', testid: 'pairs' }, ...items)]
@@ -66,6 +69,7 @@ export async function homeScreen() {
     link('Tokens and helpful devices (NFC, security keys)', '#/tokens', '', 'tokens-go'),
     link('Guarded line: a number that screens calls', '#/guarded-line', '', 'guarded-line-go'),
     link('At work: check a payment change', '#/payment-change', '', 'payment-change-go'),
+    !office && link('Office device: for a bank or business', '#/office', 'quiet', 'office-go'),
     link('Open encrypted notes someone gave me', '#/evidence', '', 'evidence'),
     link('What this app sends', '#/disclosures', '', 'disclosures'),
     h('footer', {}, h('a', { href: '#/about', testid: 'about' }, 'About this app and what it sends'), ' · ', h('a', { href: '#/setup' }, 'Change your name')));
