@@ -1,4 +1,5 @@
 import { getPair, historyFor } from '../store.js';
+import { relationGuide } from '../relations.js';
 import { back, formatDate, h, link, mount, trustBadge } from '../ui.js';
 
 export async function pairViewScreen(id) {
@@ -6,10 +7,14 @@ export async function pairViewScreen(id) {
   if (!pair) return mount('Not found', back(), h('h1', {}, 'That pair is not on this device'), link('Go to the start', '#/', 'primary'));
   const history = (await historyFor(id)).sort((a, b) => b.at - a.at);
   const lastDrill = history.find((x) => x.drill);
+  const guide = relationGuide(pair);
   mount(pair.name,
     back(),
     h('h1', { testid: 'pair-title' }, pair.name),
     h('p', {}, trustBadge(pair.trust, pair.vouchedBy)),
+    guide && h('section', { class: 'sharing-feature', testid: 'relation-guide' },
+      h('h2', {}, guide.title), ...guide.lines.map((line) => h('p', {}, line)),
+      guide.action && link(guide.action.label, guide.action.href, '', 'relation-action')),
     pair.trust === 'remote' && link('Ask a trusted person to vouch for this remote pair', `#/p/${id}/vouch`, '', 'go-vouch'),
     h('h2', {}, 'Who made contact?'),
     h('div', { class: 'actions' },

@@ -2,6 +2,7 @@ import { cleanName } from '../messages.js';
 import { allHistory, getSetting, listGrids, listPairs, setSetting } from '../store.js';
 import { button, go, h, link, mount, note, trustBadge } from '../ui.js';
 import { listSavedAlerts } from '../saved-alerts.js';
+import { RELATIONS, relationOf } from '../relations.js';
 
 export async function setupScreen() {
   const current = (await getSetting('myName')) || '';
@@ -37,6 +38,7 @@ export async function homeScreen() {
     return h('li', {},
       h('a', { href: `#/p/${p.id}`, class: 'pair-link', testid: `pair-${p.name}` },
         h('strong', {}, p.name), ' ', trustBadge(p.trust, p.vouchedBy),
+        RELATIONS[relationOf(p)].short && [' ', h('span', { class: 'badge', testid: 'relation-badge' }, RELATIONS[relationOf(p)].short)],
         h('small', {}, stale ? 'No practice in the last month' : 'Practised recently')));
   });
   mount('',

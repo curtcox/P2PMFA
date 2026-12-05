@@ -5,6 +5,7 @@
 import * as P from '../core/protocol.js';
 import { fromWords, toWords } from '../core/words.js';
 import { addHistory, deletePair, getPair, historyFor, putPair } from '../store.js';
+import { RELATIONS, relationOf } from '../relations.js';
 import { back, button, formatDate, go, h, link, mount, note, onLeave, trustBadge, wordInputs, wordsBlock } from '../ui.js';
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -192,6 +193,8 @@ function slowDown(pair, drill, result) {
 async function details(pair) {
   const history = (await historyFor(pair.id)).sort((a, b) => b.at - a.at).slice(0, 20);
   const nameInput = h('input', { type: 'text', value: pair.name, maxlength: '40', testid: 'rename' });
+  const relation = h('select', { testid: 'relation' }, ...Object.entries(RELATIONS).map(([value, r]) =>
+    h('option', { value, selected: value === relationOf(pair) }, r.label)));
   let armed = false;
   const del = button(`Delete ${pair.name} from this phone`, async () => {
     if (!armed) {
@@ -209,8 +212,12 @@ async function details(pair) {
     pair.trust === 'remote-vouched' && pair.vouchedBy && note(`Vouched by ${pair.vouchedBy.name} on ${formatDate(pair.vouchedBy.at)}. Pair in person when you can for the highest trust level.`),
     pair.trust !== 'in-person' && link('Ask a trusted person to vouch for this remote pair', `#/p/${pair.id}/vouch`, '', 'details-vouch'),
     h('label', {}, 'Name', nameInput),
-    button('Save name', async () => {
-      await putPair({ ...pair, name: nameInput.value.trim() || pair.name });
+    h('label', {}, 'Who they are to you', relation),
+    note('This changes only the advice shown on this phone. Codes and checks stay the same.'),
+    button('Save', async () => {
+      const latest = await getPair(pair.id);
+      if (!latest) return go('#/');
+      await putPair({ ...latest, name: nameInput.value.trim() || latest.name, relation: relation.value });
       go(`#/p/${pair.id}`);
     }, 'small', 'save-rename'),
     h('h2', {}, 'Refresh your codes'),
