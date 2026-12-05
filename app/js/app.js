@@ -29,10 +29,12 @@ import { tokensScreen } from './screens/tokens.js';
 import { listenScreen } from './screens/listen.js';
 import { guardedLineScreen } from './screens/guarded-line.js';
 import { evidencePublishScreen } from './screens/evidence-publish.js';
+import { paymentChangeScreen } from './screens/payment-change.js';
 
 const routes = [
   [/^#\/evidence\/publish$/, () => evidencePublishScreen()],
   [/^#\/tokens$/, () => tokensScreen()],
+  [/^#\/payment-change$/, () => paymentChangeScreen()],
   [/^#\/listen$/, () => listenScreen()],
   [/^#\/guarded-line$/, () => guardedLineScreen()],
   [/^#\/p\/([0-9a-f]{32})\/vouch$/, m => pairVouchScreen(m[1])],
@@ -69,7 +71,7 @@ async function route() {
   startRoute();
   try {
     if (requireUnlock()) return;
-    const publicRoute = ['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down', '#/red-flags', '#/tokens', '#/listen', '#/guarded-line'].includes(hash) || hash.startsWith('#/slow-down?');
+    const publicRoute = ['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down', '#/red-flags', '#/tokens', '#/listen', '#/guarded-line', '#/payment-change'].includes(hash) || hash.startsWith('#/slow-down?');
     if (!(await getSetting('myName')) && !publicRoute) return setupScreen();
     for (const [re, fn] of routes) {
       const m = re.exec(hash);

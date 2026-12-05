@@ -63,6 +63,7 @@ export async function homeScreen() {
     link('Limits checkup', '#/limits', '', 'limits'),
     link('Tokens and helpful devices (NFC, security keys)', '#/tokens', '', 'tokens-go'),
     link('Guarded line: a number that screens calls', '#/guarded-line', '', 'guarded-line-go'),
+    link('At work: check a payment change', '#/payment-change', '', 'payment-change-go'),
     link('Open encrypted notes someone gave me', '#/evidence', '', 'evidence'),
     link('What this app sends', '#/disclosures', '', 'disclosures'),
     h('footer', {}, h('a', { href: '#/about', testid: 'about' }, 'About this app and what it sends'), ' · ', h('a', { href: '#/setup' }, 'Change your name')));
