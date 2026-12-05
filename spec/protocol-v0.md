@@ -10,6 +10,10 @@ Python reference in [`reference/p2pmfa_ref.py`](reference/p2pmfa_ref.py) (`crypt
 `npm test` and `npm run vectors` run both. A third implementation is welcome; the vectors are
 the contract.
 
+The same protocol in Internet-Draft form, with requirement language, is
+[`draft-p2pmfa-word-checks-00.md`](draft-p2pmfa-word-checks-00.md). This file stays
+authoritative.
+
 ## 1. Goals and non-goals
 
 - Two people who met in person can each prove to the other, later and over any voice or text
