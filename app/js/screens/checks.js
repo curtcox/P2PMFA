@@ -32,7 +32,7 @@ export async function checkScreen(id, action, drill) {
   if (!screens[action]) return go(`#/p/${id}`);
   const office = await getOffice();
   // An office device names who shows or checks words in its log (spec/institution-v1.md §4).
-  if (office && action !== 'details') return withStaff(office, pair, () => screens[action](pair, drill, office));
+  if (office && action !== 'details') return withStaff(office, `#/p/${pair.id}`, () => screens[action](pair, drill, office));
   return screens[action](pair, drill, office);
 }
 

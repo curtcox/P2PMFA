@@ -69,6 +69,7 @@ export async function homeScreen() {
     link('Tokens and helpful devices (NFC, security keys)', '#/tokens', '', 'tokens-go'),
     link('Guarded line: a number that screens calls', '#/guarded-line', '', 'guarded-line-go'),
     link('At work: check a payment change', '#/payment-change', '', 'payment-change-go'),
+    link('At work: check people in a meeting', '#/meeting', '', 'meeting-go'),
     !office && link('Office device: for a bank or business', '#/office', 'quiet', 'office-go'),
     link('Open encrypted notes someone gave me', '#/evidence', '', 'evidence'),
     link('What this app sends', '#/disclosures', '', 'disclosures'),

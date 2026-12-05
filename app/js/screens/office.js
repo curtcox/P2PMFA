@@ -13,7 +13,7 @@ export const getOffice = async () => officeOf(await getSetting(OFFICE_SETTING));
  * Before an office device shows or checks any words, the person using it types their name.
  * Calls `next(staff)` once a name is known for this tab.
  */
-export function withStaff(office, pair, next) {
+export function withStaff(office, backHash, next) {
   const known = currentStaff();
   if (known) return next(known);
   const input = h('input', { type: 'text', maxlength: '40', autocomplete: 'name', testid: 'staff-name' });
@@ -27,7 +27,7 @@ export function withStaff(office, pair, next) {
     return next(staff);
   };
   input.addEventListener('keydown', (e) => e.key === 'Enter' && save());
-  mount('Who is this?', back(`#/p/${pair.id}`),
+  mount('Who is this?', back(backHash),
     h('p', { class: 'label' }, office.name),
     h('h1', { testid: 'staff-title' }, 'Who is using this office device?'),
     h('label', {}, 'Your name', input), error,
