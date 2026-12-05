@@ -21,6 +21,8 @@ it('requires only the exact-circle read in addition to the original practice per
   }
 });
 it('rejects inactive, unavailable, pending, malformed, private or insufficient policy snapshots', () => {
+  // Freeze the clock: the ±30001 ms skew cases are one millisecond from the limit.
+  vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 11, 5, 12));
   const expected = check(policy()); expect(expected).toMatchObject({ account: 'alice', gate, policyVersion: 3, n: 2, minWaitS: 30 });
   for (const edit of [v => v.account = 'bob', v => v.gate.id = 'gate_other123', v => v.gate.state = 'deleted', v => v.gate.kind = 'owner',
     v => v.gate.policy_version++, v => v.gate.n = 1, v => v.gate.min_wait_s = 14, v => v.gate.min_wait_s = 240,
