@@ -16,8 +16,8 @@ production request, native notification, text or call is sent.
 
 Use clean checkouts at the full commits in `scripts/phase2-revisions.json`. The runner checks
 each HEAD and rejects tracked changes before starting. The DBA and Cronly features currently
-live on `codex/p2pmfa-service-binding-checkpoint` (including circle/wait, frame policy reads and persistent service attachments) and
-`codex/p2pmfa-one-shots`; HashBin uses `codex/p2pmfa-account-circle`. They are not deployed.
+live on `codex/p2pmfa-binding-review` (including circle/wait, frame policy reads, persistent service attachments and exact release timing) and
+`codex/p2pmfa-one-shots`; HashBin uses `codex/p2pmfa-binding-setup`. They are not deployed.
 Do not move your main checkouts just to run this test; separate worktrees are suitable.
 
 Install dependencies in the siblings first:
@@ -192,7 +192,7 @@ the independently signed A4 format. Human acknowledgement and production deliver
 The original upload checkpoint covers HashBin's scoped DBA credential path under an
 operator-configured audience policy. A separate account-bound scenario now activates HashBin's
 local-only persistent publishing/retention barrier and exercises alternate credentials against
-it. Production activation and app setup/release review remain. The new
+it. Production activation and joined app setup/release-review browser acceptance remain. The new
 aggregate DBA policy endpoint provides a no-store, server-time snapshot. Action authorization
 remains separate. DBA's boundary/restart tests prove its due-policy projection agrees
 with authorization without committing policy, sign-in or request changes. The app now checks that aggregate policy at connection and immediately before a practice upload,
@@ -249,7 +249,7 @@ checkpoint below activates a real HashBin account binding. Both services stay un
 
 ## HashBin account-bound publishing checkpoint
 
-The pinned HashBin branch `codex/p2pmfa-account-circle` (`35db229`) retains the original
+The pinned HashBin branch `codex/p2pmfa-binding-setup` (`d66e7a8`) retains the original
 DBA issuer, account, circle and attachment on its own stable account. The runner prepares
 older ungated writing and session credentials **before** the separate audience policy is
 changed, along with real native API keys and a real PKCE OAuth grant. This setup publishes
@@ -272,11 +272,21 @@ Starting release announces this exact HashBin account to both helpers and keeps 
 for the full day; canceling preserves it. The scenario does not advance a real day: DBA's
 boundary/restart tests and HashBin's authenticated released-status tests cover completion.
 
-HashBin's 1,313 unit tests include stale admissions, failed reservation writes, original
+HashBin's unit tests include stale admissions, failed reservation writes, original
 identity/time checks, cold state, lost activation replies, relinking and serialized
 move/restore refusal. Its
 [account-circle contract](https://github.com/curtcox/hashbin.org/blob/35db229853187e887ffc4ad35302dabf0ad06489/docs/account-circle-binding.md)
 defines the protected publishing/retention scopes, admitted-operation boundary and recovery
 limits. Other HashBin actions, other services and new accounts are outside this checkpoint.
-Production activation is disabled. App setup/release review, production merge/deploy and
-real-device acceptance remain.
+Production activation is disabled. The app screen is built; joined setup/release-review
+browser acceptance, production merge/deploy and real-device acceptance remain.
+
+The current DBA pin `4d1bd6f` adds exact attachment release timing; HashBin `d66e7a8` adds the
+own-account public draft handoff and narrow review/check routes. The account-bound scenario
+now runs the app's account-circle adapter with its actual requested scopes: saved draft and
+live policy reads, one deliberately lost successful activation, read-only original-account
+recovery, announced full-day release timing and cancellation. The read-only device is refused
+on activation and update endpoints. A separate exact-resource, one-use check updates HashBin
+and is independently read back. These reads do not request or cancel release. The visible
+screen's durable claims and offline/stop behavior use browser fixtures; joining that screen
+to the actual frame and services remains separate acceptance.

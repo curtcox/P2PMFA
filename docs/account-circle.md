@@ -51,5 +51,12 @@ test issuers are accepted only on a loopback app origin.
 `app/js/providers/account-circle.test.js` checks metadata, grants, receipts, full-day timing
 and asynchronous request pinning. `tests/e2e/account-circle.spec.js` checks the visible flow,
 offline proof, lost-success recovery, changed identities/policy, cross-tab claims, failed
-durable writes and stop fencing with simulated frame/provider traffic. Joined real-service
-app acceptance, production deployment and real-device checks remain.
+durable writes and stop fencing with simulated frame/provider traffic.
+
+The pinned four-Worker runner also exercises the app adapter against real HashBin and DBA:
+exact setup/policy reads, one deliberately lost successful activation, narrow read-only
+recovery, full-day release timing and cancellation, refused activation/update with read-only
+permission, and a separately authorized one-use status update. Responses are the real service
+bytes. This adapter check uses disposable scoped devices and an in-memory dispatch hook;
+the visible screen's durable claims and stop cases are covered by browser fixtures. Joined
+real-service screen/frame acceptance, production deployment and real-device checks remain.

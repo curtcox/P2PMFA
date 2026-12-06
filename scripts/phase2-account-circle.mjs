@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { localApi, linkLocal, until } from './phase2-api.mjs';
 import { newPracticeIntent } from '../app/js/providers/hashbin-practice.js';
 import { operationResource } from '../app/js/providers/hashbin-operation.js';
+import { publicCircleSetup, accountCircleClient } from './phase2-account-circle-adapter.mjs';
 
 export async function prepareAccountCircle(sites, dbaDir) {
   const api = localApi(sites), owner = 'phase2-account-circle', helpers = ['phase2-bound-pat', 'phase2-bound-sam'];
@@ -19,10 +20,10 @@ export async function prepareAccountCircle(sites, dbaDir) {
   }
   await own('dba', `/api/v1/gates/${gate}/activate`, { method: 'POST', body: {} });
   const sdk = await import(pathToFileURL(`${dbaDir}/packages/verify/src/index.js`).href);
-  const enroll = async grants => {
+  const enroll = async (grants, audiences = ['hashbin.org']) => {
     const pair = await sdk.generateKeyPair(false), publicJwk = await sdk.exportPublicJwk(pair.publicKey);
     const request = await sdk.signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, {
-      iat: Math.floor(Date.now() / 1000), aud: ['hashbin.org'], grants, device: { name: 'Account binding checkpoint', kind: 'server' },
+      iat: Math.floor(Date.now() / 1000), aud: audiences, grants, device: { name: 'Account binding checkpoint', kind: 'server' },
     }, pair.privateKey);
     const started = await api('dba', '/api/v1/enrollments', { method: 'POST', auth: '', body: { request } });
     const { credential } = await own('dba', '/api/v1/enrollments/approve', { method: 'POST', body: { request: started.request } });
@@ -68,14 +69,22 @@ export async function prepareAccountCircle(sites, dbaDir) {
     const refused = await jsonSend(manage, '/api/account/circle/activate', { ...consent, consent: false });
     assert.equal(refused.status, 409);
     assert.equal((await own('hashbin', '/api/account/circle')).binding, null);
-    const activated = await jsonSend(manage, '/api/account/circle/activate', consent);
-    assert.equal(activated.status, 200, `Account binding failed (${activated.value.code || activated.value.error})`);
-    assert.equal(activated.value.binding.state, 'active');
-    // Deliberately ignore the successful activation body: status is sufficient to recover it.
-    const recovered = await own('hashbin', '/api/account/circle/check', { method: 'POST', body: {} });
-    const { checked_at: beforeCheck, ...savedBinding } = activated.value.binding;
-    const { checked_at: afterCheck, ...readBinding } = recovered.binding;
-    assert.deepEqual(readBinding, savedBinding); assert(afterCheck >= beforeCheck);
+    const setup = publicCircleSetup(draft), connect = (mode, options = {}) => accountCircleClient({ sites, sdk, enroll, setup, mode, ...options });
+    const activation = await connect('setup', { loseActivation: true });
+    const imported = await activation.call('saved'); assert.equal(imported.view.binding, null);
+    const policy = await activation.policy(); assert.equal(policy.account, owner);
+    await activation.policy(policy);
+    let claims = 0;
+    await assert.rejects(activation.call('activate', { beforeDispatch: async () => { claims++; } }), /Invented lost activation success/);
+    assert.equal(claims, 1); assert.equal(activation.lost, true);
+    const reader = await connect('review');
+    let recovered = (await reader.call('saved')).view;
+    assert.equal(recovered.binding.state, 'active');
+    assert.equal(activation.sent.filter(r => r.method === 'POST').length, 1);
+    assert(reader.sent.every(r => r.method === 'GET'));
+    // Read-only recovery must not have activation or update authority.
+    assert.equal((await jsonSend(reader.device, '/api/account/circle/activate', consent)).status, 403);
+    assert.equal((await jsonSend(reader.device, `/api/account/circle/${draft.id}/check?expected_account=${owner}`, { binding: draft.id, expected_account: owner })).status, 403);
     const initial = await snapshot();
     for (const credential of [auth, `ApiKey ${key.api_key}`, `Bearer ${token.value.access_token}`, session]) {
       for (const target of ['/api/content', `/api/content/${intent.cid}/upload`, path, '/api/publish']) {
@@ -143,6 +152,11 @@ export async function prepareAccountCircle(sites, dbaDir) {
       max_cost_microdollars: quote.price_microdollars, detach_service: draft.id } });
     const waiting = await until(() => own('dba', `/api/v1/circles/${gate}/changes/${change.id}`), r => r.status === 'waiting', 'account binding release notices');
     assert.equal(waiting.effective_at - waiting.announced_at, 86400000);
+    const releaseReview = await reader.call('review', { previous: recovered.binding });
+    assert.equal(releaseReview.provider.binding.state, 'active'); assert.equal(releaseReview.view.binding.state, 'active');
+    assert.equal(releaseReview.provider.release.id, change.id);
+    assert.equal(releaseReview.provider.release.effective_at, waiting.effective_at);
+    assert.equal(releaseReview.view.binding.checked_at, recovered.binding.checked_at, 'Read-only review changed HashBin enforcement');
     for (const account of helpers) {
       const notices = await api('dba', '/api/v1/circle-notices', { auth: `LocalDev ${account}` });
       assert(notices.items.some(item => item.change === change.id && item.summary.detach_service.service_account === owner));
@@ -150,8 +164,15 @@ export async function prepareAccountCircle(sites, dbaDir) {
     assert.equal((await own('hashbin', '/api/account/circle/check', { method: 'POST', body: {} })).binding.state, 'active');
     assert.equal((await send(auth, path, { body: intent.body })).status, 403, 'Announcing release disabled the barrier early');
     await own('dba', `/api/v1/circles/${gate}/changes/${change.id}`, { method: 'DELETE' });
-    assert.equal((await own('hashbin', '/api/account/circle/check', { method: 'POST', body: {} })).binding.state, 'active');
+    const canceled = await reader.call('review', { previous: recovered.binding });
+    assert.equal(canceled.provider.release, null); assert.equal(canceled.provider.binding.state, 'active');
+    const updater = await connect('check');
+    recovered = (await updater.call('check', { previous: recovered.binding })).view;
+    assert.equal(recovered.binding.state, 'active');
+    assert.equal((await reader.call('saved', { previous: recovered.binding })).view.binding.checked_at, recovered.binding.checked_at);
+    assert.equal(updater.sent.filter(r => r.method === 'POST').length, 1);
     assert.deepEqual(await snapshot(), afterExtension);
     console.log('ok real HashBin account circle: exact consent, status recovery, native key/OAuth/session bypass refusal, old ungated writing/retention grants held for quorum/wait, exact operation receipt, fresh approval, unlink refusal and announced full-day release/cancellation');
+    console.log('ok real account-circle app adapter: exact setup and policy, one lost activation success, read-only original-account recovery and release/cancellation review, refused management/update powers and separate one-use status update');
   };
 }

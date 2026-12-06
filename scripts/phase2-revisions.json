@@ -1,11 +1,11 @@
 {
   "dba": {
     "repository": "curtcox/device-based-auth",
-    "commit": "ce3d7ec523c1c651fc92f53372adfb691cff5cda"
+    "commit": "4d1bd6fa48d4d90ff9527bd5b06d4979816bdcaa"
   },
   "hashbin": {
     "repository": "curtcox/hashbin.org",
-    "commit": "35db229853187e887ffc4ad35302dabf0ad06489"
+    "commit": "d66e7a838bacd3e9afd50cbc185bc311fbbd220d"
   },
   "cronly": {
     "repository": "curtcox/cronly",

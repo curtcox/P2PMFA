@@ -53,7 +53,9 @@ export async function setupBinding(page, context, service = {}) {
       if(m.type==='request'){try{const r=await bindingDba(m);p.postMessage({type:'head',id:m.id,status:200,headers:{'content-type':'application/json','cache-control':'no-store'}});p.postMessage({type:'chunk',id:m.id,bytes:new TextEncoder().encode(JSON.stringify(r))});p.postMessage({type:'end',id:m.id});}catch{p.postMessage({type:'error',id:m.id});}}
     };p.start();});</script>` }));
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/'); await page.evaluate(async () => (await import('/js/store.js')).setSetting('myName', 'Test'));
+  await page.goto('/'); await page.evaluate(() => navigator.serviceWorker.ready); await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await page.evaluate(async () => (await import('/js/store.js')).setSetting('myName', 'Test'));
   await page.goto('/#/account-circle'); return service;
 }
 export async function importBinding(page, setup = bindingSetup) {
