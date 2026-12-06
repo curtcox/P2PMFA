@@ -21,7 +21,7 @@
     "guarded-line:write": "node scripts/build-guarded-line.mjs",
     "guides:write": "node scripts/build-guides.mjs",
     "vendor": "node scripts/vendor.mjs",
-    "vectors": "python3 spec/reference/p2pmfa_ref.py --check spec/test-vectors.json && python3 spec/reference/evidence_ref.py --check spec/evidence-vectors.json && python3 spec/reference/circle_alert_ref.py --check spec/circle-alert-vectors.json && python3 spec/reference/presence_ref.py --check spec/presence-vectors.json && python3 spec/reference/vouch_ref.py --check spec/vouch-vectors.json && python3 spec/reference/link_check_ref.py --check spec/link-check-vectors.json",
+    "vectors": "python3 spec/reference/p2pmfa_ref.py --check spec/test-vectors.json && python3 spec/reference/evidence_ref.py --check spec/evidence-vectors.json && python3 spec/reference/circle_alert_ref.py --check spec/circle-alert-vectors.json && python3 spec/reference/presence_ref.py --check spec/presence-vectors.json && python3 spec/reference/vouch_ref.py --check spec/vouch-vectors.json && python3 spec/reference/link_check_ref.py --check spec/link-check-vectors.json && python3 spec/reference/link_ref.py --check spec/link-vectors.json",
     "vectors:write": "python3 spec/reference/p2pmfa_ref.py --write spec/test-vectors.json && python3 spec/reference/evidence_ref.py --write spec/evidence-vectors.json && python3 spec/reference/circle_alert_ref.py --write spec/circle-alert-vectors.json && python3 spec/reference/presence_ref.py --write spec/presence-vectors.json && python3 spec/reference/vouch_ref.py --write spec/vouch-vectors.json && python3 spec/reference/link_check_ref.py --write spec/link-check-vectors.json",
     "test": "vitest run",
     "test:unit": "vitest run",

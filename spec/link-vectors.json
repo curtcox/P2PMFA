@@ -1,0 +1,29 @@
+{
+  "comment": "Public fixtures only. ECDSA deterministic signing is used only for repeatable reference vectors.",
+  "secret": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "cid": "AAAAAAPoAHOVcjqx4_GNUbipw3-FMTahov29ELSZgnu18DKRYfmt07CJQXelsz6BIPWdkry5AHOVcjqx4_GNUbipw3-FMA",
+  "vectors": [
+    {
+      "context": {
+        "pairId": "AAECAwQFBgcICQoLDA0ODw",
+        "epoch": 3,
+        "direction": "a2b"
+      },
+      "publicKey": "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU",
+      "issued": 1796212800,
+      "expires": 1798804800,
+      "token": "P2PMFA-LINK1.KCkqKywtLi8wMTIzNDU2Nzg5Ojs8PT4_QEFCQ0RFRkd4eXp7fH1-f4CBgoNepF64un-qLmyBUDkQeHa7Lo2Fu1eUnGNYaFWKO_8useIyqGhsxIauURGrPwyNkiYF21MS02NAc3LI3TVdaCupCmiy6quD5hAnl8EtcVf7lHWUOpYSWiFc04B7DGNLhhgWBlfikjusOkMheuEqAloT_cnOfDPyVXHFcxrP7IUqH5kYFY3HfVWrfexOSkwJKGsrpQVslUWm3eDWMHzL3iwX1RWKQ_A9pQkgnDr8bp9sw0tH4uwHuI5wJH4GCwi6V8cDP5DCj31v5GFERkP_93ta"
+    },
+    {
+      "context": {
+        "pairId": "AAECAwQFBgcICQoLDA0ODw",
+        "epoch": 3,
+        "direction": "b2a"
+      },
+      "publicKey": "BHzyexiNA09-ilI4AwS1GsPAiWnid_IbNaYLSPxHZpl4B3dVENuO0EApPZrGn3Qw27p9reY86YIpngS3nSJ4c9E",
+      "issued": 1796212800,
+      "expires": 1798804800,
+      "token": "P2PMFA-LINK1.KSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj9AQUJDREVGR0h5ent8fX5_gIGCg4Qfvouvln5Cj4OQNxRCLVW7aBdvTT0My8YYzjlPGxLAd_HJ6tTZaZYuDns1tMbWYhUhgagWzyJCdyGBETMirqBEhlAXpi9vK2ur0fboNBrMq7csvApRSW6O0NxK9oPu6oD7gQBO70_dVKElWa2FZB_HJG5f_V6LL6Wny2KpFnnvjoZbFbsqxzj0jneQpS0xeWTPl6kcdkZbC8tnJ5AES0nOBx8JDJFyEra54-GIOoyB1gKrbrvktepDacw3FGwKlIVKo7lphQij6r9R97yZitub"
+    }
+  ]
+}
