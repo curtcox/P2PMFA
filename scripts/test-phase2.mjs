@@ -10,11 +10,12 @@ import { prepareAccountCircle } from './phase2-account-circle.mjs';
 import { verifyServiceBinding } from './phase2-service-binding.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const input = process.argv.slice(2), circleOnly = input.includes('--account-circle-browser'), browser = input.includes('--browser') || circleOnly;
-const args = input.filter(arg => !['--browser', '--account-circle-browser'].includes(arg));
-if (circleOnly && input.includes('--browser')) throw new Error('Choose either --browser or --account-circle-browser');
+const input = process.argv.slice(2), circleOnly = input.includes('--account-circle-browser'), evidenceOnly = input.includes('--evidence-publish-browser');
+const modes = ['--browser', '--account-circle-browser', '--evidence-publish-browser'], browser = modes.some(flag => input.includes(flag));
+const args = input.filter(arg => !modes.includes(arg));
+if (modes.filter(flag => input.includes(flag)).length > 1) throw new Error('Choose one browser check mode');
 if (args.includes('--help')) {
-  console.log('Usage: npm run test:phase2 -- [--browser | --account-circle-browser] [--port-base N]\nSibling checkouts: DBA_DIR, HASHBIN_DIR, CRONLY_DIR, SUBETHA_DIR (default: sibling directories).\n--browser adds real Chromium app stores; --account-circle-browser checks just the account-circle screen. Install Chromium first.\nInstall sibling dependencies first; see docs/phase2-integration.md. No production services or accounts.');
+  console.log('Usage: npm run test:phase2 -- [--browser | --account-circle-browser | --evidence-publish-browser] [--port-base N]\nSibling checkouts: DBA_DIR, HASHBIN_DIR, CRONLY_DIR, SUBETHA_DIR (default: sibling directories).\n--browser adds real Chromium app stores; --account-circle-browser checks account setup; --evidence-publish-browser also checks encrypted-file publishing on that bound account. Install Chromium first.\nInstall sibling dependencies first; see docs/phase2-integration.md. No production services or accounts.');
 } else {
   const base = args.length ? Number(args[1]) : 18870;
   if (args.length && (args.length !== 2 || args[0] !== '--port-base') || !Number.isInteger(base) || base < 1024 || base > 65528) throw new Error('Use --help; port base must be 1024–65528');
@@ -30,9 +31,9 @@ if (args.includes('--help')) {
   try {
     const accountBrowser = async () => {
       const { verifyAccountCircleBrowser } = await import('./phase2-browser-circle.mjs');
-      await verifyAccountCircleBrowser(stack.sites, stack.ownCleanup);
+      await verifyAccountCircleBrowser(stack.sites, stack.ownCleanup, { evidence: !circleOnly });
     };
-    if (circleOnly) { await accountBrowser(); } else {
+    if (circleOnly || evidenceOnly) { await accountBrowser(); } else {
       // Issue older ungated account credentials before policy activation; setup sends no uploads.
       const checkAccountCircle = await prepareAccountCircle(stack.sites, repos.dba);
       // Configure audience policy before either service's first cached writing authorization lookup.

@@ -65,7 +65,8 @@ export function createDbaPort(port, { embedder, audience = 'subetha.us', validat
       }
       if (!ready) throw fail();
       if (m.type === 'show') {
-        if (!['consent', 'enroll', 'approve', 'gate', 'confirm_forget'].includes(m.reason) || !Number.isFinite(m.height) || m.height < 1 || m.height > 1600) throw fail();
+        // A hidden iframe can measure its first panel at zero; reveal it at the minimum height.
+        if (!['consent', 'enroll', 'approve', 'gate', 'confirm_forget'].includes(m.reason) || !Number.isFinite(m.height) || m.height < 0 || m.height > 1600) throw fail();
         onShow(Math.max(200, Math.ceil(m.height))); return;
       }
       if (m.type === 'hide') { onHide(); return; }

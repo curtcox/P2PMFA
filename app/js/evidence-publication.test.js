@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { sealEvidence } from './evidence.js';
 import { evidenceCid, newEvidencePublication, requireEvidenceIntent } from './evidence-publication.js';
 import { newPracticeIntent } from './providers/hashbin-practice.js';
-import { createHashbinOperation, operationDescriptor } from './providers/hashbin-operation.js';
+import { createHashbinOperation, operationDescriptor, operationApproval, verifiesOperationApproval } from './providers/hashbin-operation.js';
 import { evidenceRecoveryGrants, verifiesEvidenceRecovery } from './providers/evidence-permissions.js';
 
 const gate = 'gate_0123456789ABCDEF', signal = () => new AbortController().signal;
@@ -87,7 +87,20 @@ it('recovery asks only for the exact read operation, and refuses widened budgets
   const connection = () => ({ audiences: ['hashbin.org'], grants: evidenceRecoveryGrants(intent).map(({ audience: _a, ...grant }) => grant) });
   expect(verifiesEvidenceRecovery(connection(), intent)).toBe(true);
   for (const change of [v => v.grants[0].actions.push('hashbin:content:write'), v => { v.grants[0].resources = ['*']; },
-    v => { v.grants[0].limits.spend_usd_per_month = 1; }, v => { v.grants[0].require = {}; }, v => v.audiences.push('devicebasedauth.org')]) {
+    v => { v.grants[0].limits.spend_usd_per_month = 1; }, v => { v.grants[0].require = {}; }, v => v.audiences.push('devicebasedauth.org'),
+    v => { delete v.grants[0].limits.uses; }, v => { v.grants[0].limits.uses.count = 21; },
+    v => { v.grants[0].limits.uses.per = 'day'; }, v => { v.grants[0].limits.uses.extra = true; }]) {
     const value = connection(); change(value); expect(verifiesEvidenceRecovery(value, intent)).toBe(false);
+  }
+});
+
+it('publishing requires bounded receipt reads distinct from read-only recovery', async () => {
+  const { intent } = await fixture(), connection = () => ({ audiences: ['hashbin.org'], grants: operationApproval(intent) });
+  expect(verifiesOperationApproval(connection(), intent)).toBe(true);
+  expect(connection().grants[1].limits.uses).not.toEqual(evidenceRecoveryGrants(intent)[0].limits.uses);
+  for (const change of [v => { delete v.grants[1].limits.uses; }, v => { v.grants[1].limits.uses.count = 7; },
+    v => { v.grants[1].limits.uses.count = 0; }, v => { v.grants[1].limits.uses.per = 'day'; },
+    v => { v.grants[1].limits.extra = true; }, v => { v.grants[1].require = {}; }]) {
+    const value = connection(); change(value); expect(verifiesOperationApproval(value, intent)).toBe(false);
   }
 });

@@ -73,6 +73,25 @@ describe('DBA frame boundary', () => {
     f.client.disconnect(); expect(f.port.close).toHaveBeenCalled();
   });
 
+  it('reveals a gate panel measured inside a hidden frame without losing the pending request', async () => {
+    const f = fixture(); await f.ready();
+    const pending = f.client.request('https://subetha.us/', { method: 'GET', headers: {}, signal: signal() });
+    const id = f.sent.find(m => m.type === 'request').id;
+    f.receive({ type: 'status', state: 'gate_pending' });
+    f.receive({ type: 'show', reason: 'gate', height: 0 });
+    expect(f.show).toHaveBeenCalledWith(200); expect(f.port.close).not.toHaveBeenCalled();
+    f.receive({ type: 'show', reason: 'gate', height: 420 });
+    expect(f.show).toHaveBeenLastCalledWith(420);
+    f.receive({ type: 'head', id, status: 200, headers: {} });
+    f.receive({ type: 'end', id });
+    expect((await pending).status).toBe(200); f.client.disconnect();
+    for (const height of [-1, 1601, Infinity, '0']) {
+      const invalid = fixture(); await invalid.ready();
+      invalid.receive({ type: 'show', reason: 'gate', height });
+      expect(invalid.port.close).toHaveBeenCalled();
+    }
+  });
+
   it('rejects foreign ready, secret-bearing replies, malformed sequencing and oversized responses', async () => {
     const wrong = fixture(), waiting = wrong.client.ready();
     wrong.receive({ type: 'ready', v: 1, release: '1.2', embedder: 'https://other', storage: 'persistent' });

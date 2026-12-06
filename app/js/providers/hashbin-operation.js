@@ -23,7 +23,8 @@ export function operationUrl(intent) {
 export function operationGrants(intent) {
   const resources = [operationResource(intent)], limits = { spend_usd_per_month: 0.01 };
   return [{ audience: 'hashbin.org', actions: ['hashbin:content:write'], resources, limits: { ...limits, uses: { count: 1, per: 'total' } } },
-    { audience: 'hashbin.org', actions: ['hashbin:uploads:read'], resources: [...resources], limits: { ...limits } }];
+    { audience: 'hashbin.org', actions: ['hashbin:uploads:read'], resources: [...resources], limits: { ...limits,
+      ...(intent.purpose === 'evidence' ? { uses: { count: 6, per: 'total' } } : {}) } }];
 }
 export function operationApproval(intent) {
   return operationGrants(intent).map(({ audience: _audience, ...grant }, i) => i === 0
@@ -32,6 +33,10 @@ export function operationApproval(intent) {
 export function verifiesOperationApproval(connection, intent) {
   if (!Array.isArray(connection?.grants) || connection.grants.length !== 2) return false;
   const [write, read] = connection.grants, resource = [operationResource(intent)], cap = read?.limits?.spend_usd_per_month;
+  if (intent.purpose === 'evidence' && (Object.keys(read || {}).sort().join(',') !== 'actions,limits,resources' ||
+      Object.keys(read.limits || {}).sort().join(',') !== 'spend_usd_per_month,uses' ||
+      Object.keys(read.limits.uses || {}).sort().join(',') !== 'count,per' || read.limits.uses.per !== 'total' ||
+      !Number.isSafeInteger(read.limits.uses.count) || read.limits.uses.count < 1 || read.limits.uses.count > 6)) return false;
   return JSON.stringify(write?.resources) === JSON.stringify(resource) &&
     verifiesPracticeApproval({ ...connection, grants: [{ ...write, resources: [intent.cid] }] }, intent.gate, intent.cid) &&
     JSON.stringify(read?.actions) === '["hashbin:uploads:read"]' && JSON.stringify(read?.resources) === JSON.stringify(resource) &&

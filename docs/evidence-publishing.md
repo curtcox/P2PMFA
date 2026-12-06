@@ -30,6 +30,9 @@ in HashBin's 256t format, random operation ID, one month, a one-cent HashBin pub
 and `text/plain` transport for the JSON bundle. It allows one use and requires the chosen
 circle, a minimum wait, deny timeout and no reused approval or owner alternative. The separate
 operation receipt grant and exact-circle policy-read grant each have a one-cent monthly cap.
+Publishing allows six exact-operation receipt reads in total. Recovery separately requests
+twenty reads, so the pinned frame asks for fresh read-only approval instead of reusing the
+broader publishing credential. The app rejects missing or wider allowances.
 DBA enrollment and authorization have separate fees shown on its own approval page.
 
 ## Publish and share
@@ -68,8 +71,9 @@ credential per app origin: HashBin connection stops local background alerts befo
 permissions. Reconnect those routes afterwards and remove old SubEtha endpoints to stop rent.
 These grants protect this credential's publishing path. The separate local-only
 [account-bound checkpoint](phase2-integration.md#hashbin-account-bound-publishing-checkpoint)
-closes alternate publishing/retention paths on a bound account. Production and the app's
-binding setup/release review remain.
+closes alternate publishing/retention paths on a bound account. The app's
+[binding setup and release review](account-circle.md) also pass local service acceptance;
+production activation remains.
 
 ## Validation and remaining work
 
@@ -82,6 +86,16 @@ opening. The pinned local service checkpoint also publishes encrypted invented n
 real HashBin/DBA quorum and wait, independently opens the retrieved ciphertext, recovers a lost
 success without another debit, and rejects repeat operations and rate-limited readback.
 
-Not deployed. Production service prerequisites, actual device/file behavior, real-browser
-HashBin enrollment/approval and production account-binding acceptance remain. No production note or
+`npm run test:evidence-publish:browser` joins the actual screens and immutable DBA frames to
+the pinned local services, following real account-binding setup. It downloads both files
+through the export screen, prepares locally, reviews and narrows the exact real owner grants,
+checks helper quorum plus the minimum server wait, loses one successful paid reply, reloads
+and obtains fresh read-only approval. Independent receipt/ciphertext readback recovers the
+original charge without another upload. Stopping preserves offline proof, and the downloaded
+ciphertext opens offline with the original key. Requests and ledger are checked for key and
+plaintext exclusion. The full `test:phase2:browser` command includes this scenario. See
+[local service reproduction](phase2-integration.md).
+
+Not deployed. Production service prerequisites, actual device/file behavior and production
+account-binding acceptance remain. No production note or
 provider account is used by these tests.

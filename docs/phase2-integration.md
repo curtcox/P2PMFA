@@ -18,6 +18,16 @@ To run just that handoff and screen acceptance with the same
 pins and isolated four-Worker stack, use `npm run test:account-circle:browser`. It shares the
 same checkout environment variables and `-- --port-base N` option described below.
 
+It then follows the response-note screen's real two-file export into encrypted publishing on
+that bound account. Actual narrowed DBA approval, helper quorum and the server wait precede
+one paid upload. Its success reply is deliberately lost; fresh read-only enrollment and
+independent receipt/byte readback recover the original charge without another dispatch.
+Key/plaintext exclusion, offline charge proof and offline opening are checked. To run only
+the handoff, binding and encrypted-file screen sequence, use
+`npm run test:evidence-publish:browser` with the same checkout variables and port option.
+The app accepts a zero-height panel measurement while the real frame is hidden, then reveals
+it at the minimum height; malformed or excessive measurements still disconnect.
+
 ## Reproduce
 
 Use clean checkouts at the full commits in `scripts/phase2-revisions.json`. The runner checks

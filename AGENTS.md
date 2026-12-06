@@ -51,6 +51,7 @@ Node 22.13+ and Python 3 with `cryptography`. Run `npm install` first.
 | `npm run test:e2e` | Playwright (Chromium and WebKit). Starts `serve` itself. |
 | `npm run test:phase2:browser` | Four pinned local sibling Workers and two Chromium app stores. See `docs/phase2-integration.md`. |
 | `npm run test:account-circle:browser` | Real HashBin setup-draft handoff and account-circle screen acceptance with the local DBA frame. Same pinned stack and checkout variables. |
+| `npm run test:evidence-publish:browser` | Encrypted-note export, publishing and read-only recovery on a bound account, following the same real local handoff/setup. |
 | `npm run deploy` / `npm run verify:production` | Deploy the three Workers and check them live. See `docs/deploy.md`. |
 
 ## Rules

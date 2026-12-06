@@ -40,7 +40,7 @@ async function connect(device, setup, mode, { reuse = false } = {}) {
   } else await expect(page.getByTestId('binding-status')).toContainText(status);
 }
 
-export async function verifyAccountCircleBrowser(sites, ownCleanup) {
+export async function verifyAccountCircleBrowser(sites, ownCleanup, { evidence = false } = {}) {
   const api = localApi(sites), owner = 'phase2-screen-circle', helpers = ['phase2-screen-pat', 'phase2-screen-sam'];
   const auth = `LocalDev ${owner}`, own = (site, path, options = {}) => api(site, path, { auth, ...options });
   for (const account of [owner, ...helpers]) await api('dba', '/api/v1/dev/deposit', { method: 'POST', auth: `LocalDev ${account}`, body: { amount_microdollars: 3000000 } });
@@ -129,6 +129,10 @@ export async function verifyAccountCircleBrowser(sites, ownCleanup) {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Account-circle proof must fit a phone viewport');
     assert.deepEqual(harness.failures, []);
     console.log('ok actual account-circle screen: real frame 1.3/1.2 approvals, exact scopes/prices, two-tab single activation, lost-success recovery, read-only full-day release/cancellation review, separate lost status-update recovery, stop preserves protection and offline proof');
+    if (evidence) {
+      const { verifyEvidencePublishingBrowser } = await import('./phase2-browser-evidence.mjs');
+      await verifyEvidencePublishingBrowser({ sites, harness, device, setup, api, own, helpers });
+    }
   } finally {
     if (harness.failures.length) console.error('Account-circle browser failures:', harness.failures.join('; '));
     await harness.close();
