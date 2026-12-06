@@ -13,7 +13,8 @@ SubEtha tokens or devices approved through the actual pinned DBA frame and local
 production request, native notification, text or call is sent.
 
 The browser variant also drives `#/account-circle` through actual immutable DBA frames 1.3
-and 1.2, owner approval pages and HashBin. To run just that screen acceptance with the same
+and 1.2, owner approval pages and HashBin, starting from the real setup-draft handoff page.
+To run just that handoff and screen acceptance with the same
 pins and isolated four-Worker stack, use `npm run test:account-circle:browser`. It shares the
 same checkout environment variables and `-- --port-base N` option described below.
 
@@ -53,7 +54,7 @@ For the browser variant, also run `npm ci` in P2PMFA and `npx playwright install
 ephemeral loopback port, separate from normal development servers. The runner owns and closes
 that server and Chromium on success, failure or handled interruption. Each browser has its
 own IndexedDB and offline service-worker cache. Canonical SubEtha and HashBin requests are
-routed only to their pinned local Workers: response statuses, receipt bodies and ciphertext are
+routed only to their pinned local Workers: API response statuses, receipt bodies and ciphertext are
 unchanged; URL routing and local-origin CORS headers are adapted by the test harness. Other
 remote destinations are blocked. This does not test production DNS, TLS or browser CORS.
 
@@ -306,6 +307,20 @@ barrier active, and proof opens offline with no service request or publishing ch
 Read allowances differ by flow (six setup, twenty review, two update reads) so the immutable
 frame requests fresh exact approval instead of reusing a broader covering credential.
 Canonical-host routing and frame CSP/CORS are adapted by the harness; service response
-bodies and signed proofs remain unchanged. The scenario imports actual prepare-response
-metadata; it does not exercise HashBin's separate handoff page, wait a real day or establish
-production/real-device acceptance.
+bodies and signed proofs remain unchanged.
+
+The draft now comes from HashBin's actual `/circle.html` page after visible own-account local
+sign-in. Preparing and re-preparing, reload recovery and the genuine JSON download preserve
+the same public draft. Exact identifiers, fee and scopes match service storage. Clearing the
+gate clears the preview. Preparation/download leave both account balances, uploads and circle
+attachments unchanged. Paste and downloaded-file imports deduplicate into one unattempted
+local app record, without provider requests. The handoff page restores the same draft after
+the later real activation without another prepare. The same test continues through actual
+frame approvals, activation and recovery described above.
+
+The harness resolves only HashBin's static same-origin canonical redirects through loopback;
+native browser redirect follow-ups can bypass route handlers. It checks the actual app link
+destination and redirects only that entry navigation to this launch's loopback app, where
+local-only issuers may be imported. No page body, setup byte or API reply is invented. Account,
+link and circle prerequisites use real local APIs; production Clerk sign-in, a real full-day
+wait and production/real-device acceptance remain outside this checkpoint.

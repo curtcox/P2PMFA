@@ -78,6 +78,21 @@ exact approval permits one explicit HashBin status update; losing that success a
 through read-only saved state after reload, without another POST. Stopping sharing leaves
 the real account barrier active; saved proof reloads offline without DBA or HashBin requests.
 The full `npm run test:phase2:browser` command includes this acceptance alongside the existing
-SubEtha/signed-check/callback tests. Setup drafts come from actual HashBin prepare responses;
-this does not exercise the separate HashBin handoff page, wait a real day, contact production
-or test real phones. Production deployment and real-device checks remain.
+SubEtha/signed-check/callback tests.
+
+The scenario now starts from the app's real HashBin handoff link. A fresh browser signs in
+visibly with HashBin's local account prompt, then prepares the draft on `/circle.html`.
+The displayed identifiers and fee must match the real saved draft. Reloading and repeating
+preparation retain its identity; changing the gate field clears the old preview. Actual
+HashBin and DBA balances, upload count and circle attachments stay unchanged during these
+handoff actions. App enrollment/approval fees remain separately displayed in DBA. The real JSON download matches the copyable draft, and both paste and file
+imports produce one unattempted local record without service traffic. After actual activation,
+the handoff page restores that original draft without preparing again.
+
+Static HashBin canonical redirects are resolved through loopback inside the harness because
+native redirect follow-ups can bypass browser routes. The handoff's fixed production app link
+is checked, then only its entry navigation is redirected to the launch's local app origin;
+local test issuers cannot be imported on a production origin. Page/script bodies, setup bytes
+and API replies are unchanged. This checks local sign-in, not production Clerk sign-in, does
+not wait a real day, and does not test real phones. Production deployment and real-device
+checks remain.

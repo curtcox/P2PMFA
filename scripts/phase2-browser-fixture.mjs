@@ -34,7 +34,7 @@ export async function openBrowserCheckpoint(sites, ownCleanup) {
         }
         if (url.origin === 'https://hashbin.org') return routeHashbinBrowser(route, sites, { name, faults, requests, failures });
         if (url.origin !== 'https://subetha.us') {
-          failures.push('Unexpected non-local browser destination'); return route.abort('blockedbyclient');
+          failures.push(`Unexpected non-local browser destination: ${url.origin}${url.pathname}`); return route.abort('blockedbyclient');
         }
         const framed = fromDbaFrame(request), entry = { account: name, method: request.method(), path: url.pathname, authentication: framed ? 'dba' : 'token' };
         requests.push(entry);

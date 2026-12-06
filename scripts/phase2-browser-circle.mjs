@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { expect } from '@playwright/test';
 import { localApi, linkLocal, until } from './phase2-api.mjs';
 import { openBrowserCheckpoint } from './phase2-browser-fixture.mjs';
-import { publicCircleSetup } from './phase2-account-circle-adapter.mjs';
 import { bindingGrants } from '../app/js/providers/account-circle.js';
+import { verifyDraftHandoff } from './phase2-browser-handoff.mjs';
 
 const rows = page => page.evaluate(async () => (await import('/js/account-circle-storage.js')).listAccountCircles());
 const selectSaved = async (page, setup) => {
@@ -53,16 +53,14 @@ export async function verifyAccountCircleBrowser(sites, ownCleanup) {
     await api('dba', '/api/v1/circle-invitations/accept', { method: 'POST', auth: `LocalDev ${account}`, body: { token } });
   }
   await own('dba', `/api/v1/gates/${gate}/activate`, { method: 'POST', body: {} });
-  const prepared = await own('hashbin', '/api/account/circle/prepare', { method: 'POST', body: { gate } });
-  const setup = publicCircleSetup(prepared.draft), originalBalance = (await own('hashbin', '/api/balance')).balance_cents;
+  const originalBalance = (await own('hashbin', '/api/balance')).balance_cents;
   const savedService = () => own('hashbin', '/api/account/circle');
   const harness = await openBrowserCheckpoint(sites, ownCleanup);
   try {
-    const device = await harness.device('Avery', {}), { page, context, faults } = device;
-    await context.setOffline(false); await page.goto('/#/account-circle');
-    await page.getByTestId('binding-draft').fill(JSON.stringify(setup)); await page.getByTestId('binding-import').click();
-    await expect(page.getByTestId('binding-status')).toContainText('Draft saved locally');
-    await expect(page.getByTestId('binding-draft')).toHaveValue('');
+    const device = await harness.device('Avery', {}), { context, faults } = device;
+    await context.setOffline(false);
+    const handoff = await verifyDraftHandoff(sites, harness, device, { owner, gate, own });
+    const { page, setup } = handoff; device.page = page;
     assert.equal(harness.requests.length, 0, 'Importing must send no request');
     assert.equal(harness.dbaRequests.length, 0, 'Importing must not open or contact DBA');
     await expect(page.locator('iframe[title="DBA device approval"]')).toHaveCount(0);
@@ -87,6 +85,7 @@ export async function verifyAccountCircleBrowser(sites, ownCleanup) {
     }
     assert.equal(posts().length, 1, 'A durable browser claim must permit only one real activation');
     assert.equal((await savedService()).binding.state, 'active');
+    await handoff.verifyActiveRestore();
     await other.close();
     await connect(device, setup, 'review');
     await expect(page.getByTestId('binding-selected')).toContainText('HashBin saved state: active');
