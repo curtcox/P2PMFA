@@ -199,12 +199,12 @@ before dependent protection is claimed.
 
 ## Requests from other apps: Fragment Kit
 
-Requested 2026-12-06; plan [`todo/fragment_kit_links.md`](todo/fragment_kit_links.md). FK1 built; FK2 remains.
+Requested 2026-12-06; plan [`todo/fragment_kit_links.md`](todo/fragment_kit_links.md). FK1 and FK2 built; neither deployed.
 
 | Item | State | Owner | Notes |
 |------|-------|-------|-------|
 | FK1 inbound `#/check` for a shared link's CID | ✅ | code | Strict optional 256t CID, explicit saved-pair choice/start, and a separate document-answer screen. The full CID and fresh challenge are bound with domain-separated HMAC using existing direction keys (`spec/link-check-v1.md`); independent Python/WebCrypto vectors agree. No words on arrival, document fetch, opener reply or CID/word history. Explicit sent-document confirmation/decline, CID substitution, malformed links, offline exchange/reload, hiding/navigation, late crypto and office staff attribution covered. No new primitive/service. Not deployed; real-device/usability acceptance remains. |
-| FK2 signed links (`spec/link-v1.md`, `#/sign-link`, `#/verify-link`) | ⬜ | code | One pair and direction, binds the CID and expiry; token back to the opener at a shown origin, or copied; results stay on app.p2pmfa.org |
+| FK2 signed links (`spec/link-v1.md`, `#/sign-link`, `#/verify-link`) | ✅ | code | `P2PMFA-LINK1.` token (349 characters, same size for every document): presence-v1 signing keys and protection under label `p2pmfa-link-v1`, binding the full CID, issue time and expiry (default 30 days, at most 366) for one pair and direction. Independent Python/WebCrypto vectors (`spec/link-vectors.json`) agree. Strict routes; explicit pair choice and confirmation; the token is shown with Copy. Verify tries confirmed pairs, keeps nothing and writes no history; plain reasons for a different document, expired, not yet valid, made on this device, and could not verify. **No opener reply:** this app's `Cross-Origin-Opener-Policy: same-origin` severs the opener, so paste is the only return path (relaxing it is an owner decision). Not deployed. |
 
 ## Open owner decisions
 

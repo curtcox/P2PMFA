@@ -2,7 +2,7 @@
 
 Requested 2026-12-06 by the Fragment Kit (`Tools-for-pages-with-state-in-URL-fragments`:
 `todo/p2pmfa_notjustme_plan.md`, asks P-1 and P-2; contract draft in its `docs/contracts.md`,
-"Services, Slice C"). **FK1 is built and locally tested** (see STATUS). FK2 remains unbuilt.
+"Services, Slice C"). **FK1 and FK2 are built and locally tested** (see STATUS); neither is deployed. FK2 has no opener reply: COOP `same-origin` severs the opener, so the token returns by Copy and paste only.
 
 ## Why
 
