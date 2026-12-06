@@ -2,7 +2,7 @@
 
 Requested 2026-12-06 by the Fragment Kit (`Tools-for-pages-with-state-in-URL-fragments`:
 `todo/p2pmfa_notjustme_plan.md`, asks P-1 and P-2; contract draft in its `docs/contracts.md`,
-"Services, Slice C"). **Nothing built here.** Written to be picked up cold.
+"Services, Slice C"). **FK1 is built and locally tested** (see STATUS). FK2 remains unbuilt.
 
 ## Why
 
@@ -24,6 +24,13 @@ The user chooses the pair; the link names no person. Keep the threat-model rule:
 send a link that asks for a code, and arriving from a link never asks for one either. Treat the
 CID as untrusted input (strict CID grammar, bounded). Disclosure statement: nothing leaves the
 device.
+
+FK1 uses the separate [shared-document spoken profile](../spec/link-check-v1.md): the existing
+v0 challenge and direction keys, with a domain-separated WebCrypto HMAC response over the
+full CID. An ordinary v0 answer cannot silently substitute for document confirmation.
+Both parties must use this profile; the responder takes the CID from their own document.
+Spec, independent Python/WebCrypto vectors, strict input parsing and offline browser checks
+are included. No new cryptographic primitive or service is introduced.
 
 ## FK2 (P-2): signed links
 

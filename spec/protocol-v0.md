@@ -14,6 +14,9 @@ The same protocol in Internet-Draft form, with requirement language, is
 [`draft-p2pmfa-word-checks-00.md`](draft-p2pmfa-word-checks-00.md). This file stays
 authoritative.
 
+The separate [shared-document check profile](link-check-v1.md) binds a full CID to a
+spoken response using these direction keys. It leaves the v0 formulas below unchanged.
+
 ## 1. Goals and non-goals
 
 - Two people who met in person can each prove to the other, later and over any voice or text

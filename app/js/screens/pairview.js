@@ -27,6 +27,8 @@ export async function pairViewScreen(id) {
     h('div', { class: 'actions' },
       link('They are asking for something: ask the special question', `#/p/${id}/ask`, 'primary', 'go-ask'),
       link('They gave me two words to answer', `#/p/${id}/answer`, '', 'go-answer'),
+      link('Answer a shared-link check', `#/p/${id}/answer-link`, '', 'go-answer-link'),
+      link('Check who sent a shared document', '#/check', '', 'go-link-check'),
       link('Private questions (extra check)', `#/p/${id}/prompts`, '', 'go-prompts')),
     link(`Ask ${pair.name} to call back`, `#/p/${id}/callback`, '', 'go-callback'),
     link(`Read saved alerts from ${pair.name}`, `#/p/${id}/inbox`, '', 'go-inbox'),

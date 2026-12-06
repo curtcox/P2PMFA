@@ -34,8 +34,11 @@ import { officeScreen } from './screens/office.js';
 import { meetingScreen } from './screens/meeting.js';
 
 import { accountCircleScreen } from './screens/account-circle.js';
+import { linkCheckScreen, answerLinkScreen } from './screens/link-check.js';
 
 const routes = [
+  [/^#\/check(?:\?.*)?$/, () => linkCheckScreen()],
+  [/^#\/p\/([0-9a-f]{32})\/answer-link$/, m => answerLinkScreen(m[1])],
   [/^#\/account-circle$/, () => accountCircleScreen()],
   [/^#\/evidence\/publish$/, () => evidencePublishScreen()],
   [/^#\/tokens$/, () => tokensScreen()],
@@ -78,7 +81,7 @@ async function route() {
   startRoute();
   try {
     if (requireUnlock()) return;
-    const publicRoute = ['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down', '#/red-flags', '#/tokens', '#/listen', '#/guarded-line', '#/payment-change'].includes(hash) || hash.startsWith('#/slow-down?');
+    const publicRoute = ['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down', '#/red-flags', '#/tokens', '#/listen', '#/guarded-line', '#/payment-change'].includes(hash) || hash.startsWith('#/slow-down?') || /^#\/check(?:\?|$)/.test(hash);
     if (!(await getSetting('myName')) && !publicRoute) return setupScreen();
     for (const [re, fn] of routes) {
       const m = re.exec(hash);

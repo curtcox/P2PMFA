@@ -107,6 +107,13 @@ secret refresh A8, drill mode P7, paper code grid H2). Everything else is planne
   codes (A2, A3) do, and S3 will.
 - **A3 turns relay into a visible event.** The real person sees "They are checking a request
   for MONEY" on their own screen when they asked for nothing, before any words are shown.
+- **Shared-document links name no trusted sender.** FK1 accepts only an optional exact CID,
+  then requires a saved-pair choice and explicit start. The separate document-answer screen
+  asks whether the prover sent that exact document before showing words. Its HMAC binds the
+  full CID taken from the prover's own copy; ordinary v0 answers and changed CIDs do not
+  satisfy it. Relaying and coached CID copying still require the contact-initiator rule.
+  Nothing is fetched or returned to an opener; a match is no content-safety or payment verdict
+  ([profile and limits](../spec/link-check-v1.md)).
 - **The money rule covers the cases codes cannot.** A fake bank or fake police officer is not
   in anyone's pair list. P3 ("no payment on the same call, verify and wait") still applies.
 

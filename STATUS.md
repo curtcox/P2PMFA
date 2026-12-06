@@ -199,11 +199,11 @@ before dependent protection is claimed.
 
 ## Requests from other apps: Fragment Kit
 
-Requested 2026-12-06; plan [`todo/fragment_kit_links.md`](todo/fragment_kit_links.md). Nothing built.
+Requested 2026-12-06; plan [`todo/fragment_kit_links.md`](todo/fragment_kit_links.md). FK1 built; FK2 remains.
 
 | Item | State | Owner | Notes |
 |------|-------|-------|-------|
-| FK1 inbound `#/check` for a shared link's CID | ⬜ | code | Request-bound check with the CID; the user picks the pair; never asks for a code because of a link |
+| FK1 inbound `#/check` for a shared link's CID | ✅ | code | Strict optional 256t CID, explicit saved-pair choice/start, and a separate document-answer screen. The full CID and fresh challenge are bound with domain-separated HMAC using existing direction keys (`spec/link-check-v1.md`); independent Python/WebCrypto vectors agree. No words on arrival, document fetch, opener reply or CID/word history. Explicit sent-document confirmation/decline, CID substitution, malformed links, offline exchange/reload, hiding/navigation, late crypto and office staff attribution covered. No new primitive/service. Not deployed; real-device/usability acceptance remains. |
 | FK2 signed links (`spec/link-v1.md`, `#/sign-link`, `#/verify-link`) | ⬜ | code | One pair and direction, binds the CID and expiry; token back to the opener at a shown origin, or copied; results stay on app.p2pmfa.org |
 
 ## Open owner decisions

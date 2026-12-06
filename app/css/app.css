@@ -121,6 +121,7 @@ table.grid td.used { color: var(--muted); text-decoration: line-through; }
 }
 
 .receipt { overflow-wrap: anywhere; font-family: monospace; }
+.link-check select { width: 100%; max-width: 100%; }
 
 .dba-approval { max-width: 48rem; margin: 1rem auto; padding: 0 1rem; }
 .dba-approval iframe { width: 100%; border: 0; }
