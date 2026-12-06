@@ -91,6 +91,9 @@ with it, this file wins.
   preparation/reload/reprepare identity, exact fee/metadata and genuine JSON download checks.
   Preparing, restoring and downloading leave balances, uploads and service attachments unchanged.
   Paste/file imports deduplicate locally; the handoff restores the original draft after real activation.
+  Dependabot alert #2's development-only `glob` chain is removed by upgrading ESLint to 10.16.
+  Flat configuration preserves lint coverage/rules and vendor exclusion; clean install,
+  audit, lint and unit checks pass. Development now needs Node 22.13 or newer.
   CI deploys are off until a token is added (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).

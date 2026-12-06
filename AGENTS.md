@@ -36,7 +36,7 @@ todo/ done/          Plans: open and finished.
 
 ## Commands
 
-Node 22+ and Python 3 with `cryptography`. Run `npm install` first.
+Node 22.13+ and Python 3 with `cryptography`. Run `npm install` first.
 
 | Command | Use |
 |---------|-----|

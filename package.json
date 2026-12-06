@@ -5,7 +5,7 @@
   "type": "module",
   "license": "MIT",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "serve": "node scripts/serve.mjs",
@@ -34,14 +34,18 @@
     "verify:production": "node scripts/verify-production.mjs"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.57.0",
-    "eslint": "^8.57.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
     "jsqr": "^1.4.0",
     "qrcode-generator": "^2.0.4",
     "vitest": "^5.0.3",
     "wrangler": "^4.153.0"
   },
   "overrides": {
-    "miniflare": { "ws": "8.23.0" }
+    "miniflare": {
+      "ws": "8.23.0"
+    }
   }
 }

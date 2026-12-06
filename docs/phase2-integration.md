@@ -38,7 +38,7 @@ By default the checkouts are siblings named `device-based-auth`, `hashbin.org`, 
 DBA_DIR=/path/to/dba-worktree CRONLY_DIR=/path/to/cronly-worktree npm run test:phase2
 ```
 
-Node 22+ and permission to listen on loopback ports are required. The default eight-port block
+Node 22.13+ and permission to listen on loopback ports are required. The default eight-port block
 is 18870–18877; select another with `-- --port-base 19870`. An occupied port aborts startup and
 leaves existing servers alone. Worker processes, registries and storage belong to this launch;
 success, failure and handled interrupts terminate its process groups and remove its temporary
