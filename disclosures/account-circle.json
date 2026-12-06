@@ -1,0 +1,37 @@
+{
+  "feature": "account-circle",
+  "title": "Set up and review a HashBin account circle",
+  "panel": {
+    "label": "Account circle",
+    "route": "#/account-circle",
+    "mode": "off",
+    "modes": [
+      "own-account"
+    ]
+  },
+  "files": [
+    "app/js/account-circle-storage.js",
+    "app/js/providers/account-circle.js",
+    "app/js/providers/circle-policy.js",
+    "app/js/screens/account-circle.js",
+    "app/index.html"
+  ],
+  "summary": "With your agreement, DBA and HashBin receive exact account-circle requests. Importing a public draft stays on this device. Turning on protection and updating release status are separate actions.",
+  "shown_on": "app/js/disclosures-online.js",
+  "sends": [
+    {
+      "what": "The public setup draft contains the original HashBin account, DBA account and issuer, gate, binding ID, protected publishing and retention scopes, and quoted initial fee. DBA receives this app origin, exact binding resource, bounded read or one-use management/update permissions, and exact-circle policy reads. HashBin receives signed requests for the pinned account and original binding. Activation sends explicit consent and the quoted price cap. Release review reads only original attachment status and announcement timing; it never requests or cancels release. A separate explicit update asks HashBin to save original DBA status. No password, pair key, opening key or private roster is imported or sent.",
+      "to": "Your accounts at hashbin.org and devicebasedauth.org, and your original circle through DBA. These services see account, timing and approval metadata. Links open those fixed service sites separately. No destination is taken from the imported file.",
+      "kept": "At most twenty public drafts, original identities, attempt claims and verified status/policy snapshots remain on this device. Pending attempts are not evicted or automatically retried. Provider logs follow their terms. The initial binding fee is displayed before consent; DBA may charge separate enrollment, authorization and policy-read fees. Each device grant has a one-cent monthly spending limit; management and status update each allow one use per connection. Production activation is unavailable in this checkpoint.",
+      "stop": "Stop all app sharing, leaving or hiding disconnects this page and aborts requests; the DBA approval step may stay open while hidden. Consent removal disconnects. Imported input is cleared on import or leave. Stop cannot undo an activation, charge, disclosure or saved account barrier. An uncertain activation is never resent here. Use read-only original-account recovery. Read-only review cannot change HashBin enforcement. A separately authorized status update can record release only from the original DBA binding. Removal requires a full announced day in the original DBA dashboard; this app cannot initiate, cancel, approve or shorten it. Saved snapshots and passing local time never remove protection. Revoke this app device in DBA to remove its permission. Connecting replaces this origin\u2019s prior DBA grant and stops local background alerts; reconnect those routes and remove old SubEtha endpoints to stop rent."
+    }
+  ],
+  "network": [
+    {
+      "file": "app/index.html",
+      "api": "<iframe src>",
+      "target": "devicebasedauth.org",
+      "why": "Explicit exact-resource setup, read-only review or separately authorized status-update connection through the pinned DBA frame."
+    }
+  ]
+}

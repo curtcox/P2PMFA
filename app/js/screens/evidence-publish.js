@@ -150,10 +150,10 @@ export function evidencePublishScreen() {
     note(statement.summary), h('details', {}, h('summary', {}, 'What leaves this device and how to stop'),
       ...statement.sends.map(item => h('dl', {}, ...Object.entries(item).flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)])))),
     note('Connecting changes this app’s saved DBA permission and turns off local background alerts. Reconnect those routes afterwards and remove old endpoints in SubEtha to stop their rent.'),
-    note('These approvals protect this upload credential. Other account sign-ins, API keys and recovery can still bypass them. Published encrypted copies cannot be recalled.'),
+    note('These approvals protect this upload credential. Separately set up an account circle to protect publishing and retention across sign-ins and API keys. Published encrypted copies cannot be recalled.'),
     h('label', {}, consent, ' I agree to these encrypted-file publishing and receipt requests.'), signIn, publish, status,
     button('Stop all app sharing', () => sharing.stopAll(), '', 'publish-notes-stop'),
-    h('h2', {}, 'Saved encrypted-file requests'), ledger, link('Open encrypted notes offline', '#/evidence'));
+    h('h2', {}, 'Saved encrypted-file requests'), ledger, link('Set up or review an account circle', '#/account-circle'), link('Open encrypted notes offline', '#/evidence'));
   if (!active) return;
   const changed = () => { invalidate(); intent = null; selected.textContent = ''; grants.value = ''; update(); };
   file.addEventListener('change', changed); key.addEventListener('change', changed); gate.addEventListener('input', changed);

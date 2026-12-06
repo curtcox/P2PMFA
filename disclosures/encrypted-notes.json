@@ -4,7 +4,7 @@
   "panel": { "label": "Encrypted note files", "route": "#/evidence", "mode": "device" },
   "files": ["app/js/evidence.js", "app/js/screens/evidence.js"],
   "summary": "Encrypted notes are made and opened on this device. No file or opening key is uploaded.",
-  "shown_on": "app/js/disclosures.js",
+  "shown_on": "app/js/disclosures-local.js",
   "sends": [
     { "what": "Nothing. An export makes two separate files: encrypted notes and a secret opening key. Anyone with both files can read the notes. This does not encrypt the original notes saved in this browser.", "to": "Nobody from this app. You choose whom to give each file. Keep the key apart from the notes and share it another way.", "kept": "Opened text and file choices clear when you close or leave that screen. Downloads, backups and shared copies remain outside this app.", "stop": "Close the opened notes. Delete downloaded files separately. The app cannot recall shared copies or recover a lost opening key." }
   ],

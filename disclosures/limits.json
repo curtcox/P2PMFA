@@ -4,7 +4,7 @@
   "panel": { "label": "Limits checkup", "route": "#/limits", "mode": "device" },
   "files": ["app/js/screens/limits.js"],
   "summary": "Your limits choices stay on this device. This app does not change your bank or other accounts.",
-  "shown_on": "app/js/disclosures.js",
+  "shown_on": "app/js/disclosures-local.js",
   "sends": [
     { "what": "Nothing. Your checklist choices and review dates stay in this browser. Official guidance opens another website only when you choose its link.", "to": "Nobody from this app.", "kept": "Until you clear this site's data or delete everything in About. Printouts remain until you dispose of them.", "stop": "You can leave the checkup at any time. This app cannot set or remove a provider's limits." }
   ],

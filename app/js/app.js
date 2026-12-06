@@ -33,7 +33,10 @@ import { paymentChangeScreen } from './screens/payment-change.js';
 import { officeScreen } from './screens/office.js';
 import { meetingScreen } from './screens/meeting.js';
 
+import { accountCircleScreen } from './screens/account-circle.js';
+
 const routes = [
+  [/^#\/account-circle$/, () => accountCircleScreen()],
   [/^#\/evidence\/publish$/, () => evidencePublishScreen()],
   [/^#\/tokens$/, () => tokensScreen()],
   [/^#\/payment-change$/, () => paymentChangeScreen()],

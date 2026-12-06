@@ -23,7 +23,7 @@ export function verifiesCirclePracticeApproval(connection, intent) {
     Number.isFinite(read.limits.spend_usd_per_month) && read.limits.spend_usd_per_month >= 0 && read.limits.spend_usd_per_month <= 0.01;
 }
 
-export function verifyCirclePolicy(value, gate, expected, started, now) {
+export function verifyCirclePolicy(value, gate, expected, started, now, maxWaitS = 239) {
   const g = value?.gate;
   if (!validGate(gate) || !keys(value, 'version,account,checked_at,gate,pending_change,pending_notice,cost_microdollars') ||
       value.version !== 1 || typeof value.account !== 'string' || !/^[A-Za-z0-9:_-]{1,128}$/.test(value.account) ||
@@ -32,7 +32,7 @@ export function verifyCirclePolicy(value, gate, expected, started, now) {
       !integer(value.cost_microdollars, 0, 10000) || value.pending_change !== null || value.pending_notice !== null ||
       !keys(g, 'id,kind,state,policy_version,n,min_wait_s,member_count,approval_authority_count,receiving_approver_count,receiving_veto_count') ||
       g.id !== gate || g.kind !== 'circle' || g.state !== 'active' || !integer(g.policy_version, 1, Number.MAX_SAFE_INTEGER) ||
-      !integer(g.n, 2, 5) || !integer(g.min_wait_s, 15, 239) || !integer(g.member_count, g.n, 25) ||
+      !integer(g.n, 2, 5) || !integer(g.min_wait_s, 15, maxWaitS) || !integer(g.member_count, g.n, 25) ||
       !integer(g.approval_authority_count, g.n, g.member_count) || !integer(g.receiving_approver_count, g.n, g.approval_authority_count) ||
       !integer(g.receiving_veto_count, g.receiving_approver_count, g.member_count) ||
       expected && (value.account !== expected.account || gate !== expected.gate || g.policy_version !== expected.policyVersion || g.n !== expected.n || g.min_wait_s !== expected.minWaitS)) throw fail();
@@ -42,7 +42,7 @@ export function verifyCirclePolicy(value, gate, expected, started, now) {
 }
 
 export function createCirclePolicy({ request, controls = sharing, feature = 'practice-publish' }) {
-  if (!['practice-publish', 'evidence-publish'].includes(feature)) throw fail();
+  if (!['practice-publish', 'evidence-publish', 'account-circle'].includes(feature)) throw fail();
   return Object.freeze({ async check(gate, expected, { signal }) {
     if (!validGate(gate) || !signal) throw fail();
     expected = expected && { ...expected };
@@ -59,7 +59,7 @@ export function createCirclePolicy({ request, controls = sharing, feature = 'pra
       let value;
       try { value = JSON.parse(await boundedText(response, combined)); } catch { combined.throwIfAborted(); throw fail(); }
       combined.throwIfAborted();
-      return verifyCirclePolicy(value, gate, expected, started, Date.now());
+      return verifyCirclePolicy(value, gate, expected, started, Date.now(), feature === 'account-circle' ? 86400 : 239);
     });
   } });
 }

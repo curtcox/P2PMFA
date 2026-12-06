@@ -11,7 +11,7 @@
     "app/js/screens/office.js"
   ],
   "summary": "An office device keeps its office name and a log of which staff member showed or checked words on this device. Nothing is sent. A copy is made only when the office saves it.",
-  "shown_on": "app/js/disclosures.js",
+  "shown_on": "app/js/disclosures-local.js",
   "sends": [
     {
       "what": "Nothing. The office name, the staff name typed in each tab and the office log of checks stay on this device.",

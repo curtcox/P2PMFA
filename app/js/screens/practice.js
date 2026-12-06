@@ -6,7 +6,7 @@ import { disconnectAllAlertProviders } from '../online-alerts.js';
 import { createHashbinOperation, operationGrants, verifiesOperationApproval } from '../providers/hashbin-operation.js';
 import { createCirclePolicy, circlePracticeApproval, circlePracticeGrants, verifiesCirclePracticeApproval } from '../providers/circle-policy.js';
 import { listPractices, preparePractice, bindPracticeAccount, claimPractice, finishPractice } from '../practice-storage.js';
-import { back, button, h, mount, note, onLeave } from '../ui.js';
+import { back, button, h, link, mount, note, onLeave } from '../ui.js';
 
 function secondsInWords(n) {
   const small = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
@@ -126,7 +126,7 @@ export async function practiceScreen() {
   }, 'practice-publish');
   actions.push(prepare, connect, publish);
   const statement = DISCLOSURES.find(item => item.feature === 'practice-publish');
-  active = mount('Practice approvals and waits', back(), h('h1', {}, 'PRACTICE: publish with approvals and a wait'),
+  active = mount('Practice approvals and waits', back(), link('Set up or review an account circle', '#/account-circle'), h('h1', {}, 'PRACTICE: publish with approvals and a wait'),
     note('This publishes a small, invented public text through your own HashBin account. It is a real upload with a maximum publishing charge of one cent for one month. No money transfer or private notes are sent.'),
     note('DBA has its own enrollment and approval fees, shown on its approval page. The one-cent cap is for HashBin publishing.'),
     note('First link your DBA account in HashBin. In DBA, create an active circle with at least two other approvers and a minimum fifteen-second wait. Each helper must accept. Use the gate ID of that circle.'),

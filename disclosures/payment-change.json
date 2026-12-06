@@ -4,7 +4,7 @@
   "panel": { "label": "Payment change check", "route": "#/payment-change", "mode": "device" },
   "files": ["app/js/payment-change.js", "app/js/screens/payment-change.js"],
   "summary": "Payment change answers stay on this screen. Nothing is saved or sent. A copy is made only when you save or print it.",
-  "shown_on": "app/js/disclosures.js",
+  "shown_on": "app/js/disclosures-local.js",
   "sends": [
     { "what": "Nothing. Your answers about a payment change, the call back and the second person stay only in this screen's memory while it is open.", "to": "Nobody from this app.", "kept": "Not saved. Answers clear when you tap Clear or leave the screen. A saved file or printout stays until you delete or dispose of it.", "stop": "Tap Clear or leave the screen." }
   ],

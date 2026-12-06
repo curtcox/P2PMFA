@@ -64,6 +64,7 @@ export async function homeScreen() {
       h('li', {}, 'Any request for money, a code or a secret means: check, and wait.')),
     h('h2', {}, 'Plan on a quiet day'),
     link('Optional practice reminders', '#/reminders', '', 'reminders-go'),
+    link('Set up or review an account circle', '#/account-circle', '', 'account-circle-go'),
     link('PRACTICE: approvals and waits', '#/practice-publish', '', 'practice-go'),
     link('Limits checkup', '#/limits', '', 'limits'),
     link('Tokens and helpful devices (NFC, security keys)', '#/tokens', '', 'tokens-go'),

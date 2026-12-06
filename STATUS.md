@@ -3,7 +3,7 @@
 **This file is the single source of truth for project status.** If another document disagrees
 with it, this file wins.
 
-- **Last updated:** 2026-12-05
+- **Last updated:** 2026-12-06
 - **Overall:** Phase 0 and Phase 1 code is built and tested. Domains confirmed (D4). First
   deploy done 2026-12-02 by hand: app.p2pmfa.org, p2pmfa.org, and .com/.net redirects are live.
   Device unlock, local limits checkup and response runbook deployed 2026-12-02; follow-up
@@ -78,6 +78,11 @@ with it, this file wins.
   lets foreground setup stop saved alerts when PushManager is unavailable. Signed-inbox tests
   select exact alerts; transcript file tests keep WebKit network blocked while allowing local
   reads; receipt screenshots capture the relevant panel within engine limits. Not deployed.
+  HashBin account-circle app setup now imports public own-account drafts, separates consent,
+  connection and activation, and retains durable single-dispatch claims. Original-account
+  read-only recovery and full-day release review stay separate from explicit HashBin status
+  updates. Saved proof opens offline. Chromium fixture acceptance passes; joined real-service
+  app acceptance, production activation and real devices remain.
   CI deploys are off until a token is added (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).
@@ -127,6 +132,7 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 
 | Item | State | Owner | Notes |
 |------|-------|-------|-------|
+| S4 HashBin account-circle app setup and release review | 🟨 | code/ops | `#/account-circle` imports a public own-session draft, pins original identities/scopes/fee, reads exact live policy and separately activates through bounded DBA grants. Durable cross-tab claims prevent repeating uncertain activation or status updates. Read-only recovery and original full-day release review preserve protection; a separate one-use check can update HashBin from original DBA status. Offline snapshots, changed identities/policy, failed durable writes, stop and navigation are covered by unit and Chromium fixture tests (`docs/account-circle.md`). At most twenty retained records. Not deployed; joined real-service app acceptance, production activation and real devices remain. |
 | P5 limits checkup | ✅ | code | Seven provider-guidance topics, saved local choices, printable public checklist. No bank settings are changed by this app. |
 | S5/P6 golden-hour runbook | 🟨 | code/ops | Offline steps, payment-method guidance, private timeline and explicit unencrypted file/print export built. Official US guidance linked. Encrypted HashBin publishing is built separately below; production remains. |
 | S5 encrypted HashBin publishing | 🟨 | code/ops | `#/evidence/publish` locally authenticates a short encrypted file with its matching key, then clears file choices and saves only ciphertext. Separate consent, exact-operation one-use/one-cent/one-month circle grants, live policy/account pinning, durable duplicate-file reservation and atomic dispatch claims, independent receipt/raw-byte verification, read-only original-account recovery and offline proof built (`docs/evidence-publishing.md`). Keys/plaintext never enter publishing records or requests. Stop/navigation/hide, concurrency, failed writes, changed accounts/policy and wrong-key/size checks covered. Pinned real HashBin/DBA service acceptance includes encrypted invented notes and lost-success recovery. At most sixteen KiB per file and twenty retained local records. Not deployed; production, real-device/HashBin browser acceptance and app account-binding setup remain. |

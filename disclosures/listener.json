@@ -11,7 +11,7 @@
     "app/js/screens/listen.js"
   ],
   "summary": "Call audio is turned into text on this device only, and only after you tell the caller. Nothing is saved or sent.",
-  "shown_on": "app/js/disclosures.js",
+  "shown_on": "app/js/disclosures-local.js",
   "sends": [
     {
       "what": "Nothing from this app. The microphone is used only while you tap Start listening. The app requires the browser's on-device speech setting; if the browser will not promise that, listening stays off and you can type lines instead. Heard and typed lines stay in this screen's memory. If you tap Get the speech pack, your browser downloads its speech language pack once from its maker; no call audio is sent with it.",
