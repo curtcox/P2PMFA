@@ -35,9 +35,12 @@ import { meetingScreen } from './screens/meeting.js';
 
 import { accountCircleScreen } from './screens/account-circle.js';
 import { linkCheckScreen, answerLinkScreen } from './screens/link-check.js';
+import { signLinkScreen, verifyLinkScreen } from './screens/link-sign.js';
 
 const routes = [
   [/^#\/check(?:\?.*)?$/, () => linkCheckScreen()],
+  [/^#\/sign-link(?:\?.*)?$/, () => signLinkScreen()],
+  [/^#\/verify-link(?:\?.*)?$/, () => verifyLinkScreen()],
   [/^#\/p\/([0-9a-f]{32})\/answer-link$/, m => answerLinkScreen(m[1])],
   [/^#\/account-circle$/, () => accountCircleScreen()],
   [/^#\/evidence\/publish$/, () => evidencePublishScreen()],

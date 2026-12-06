@@ -33,3 +33,15 @@ it('rejects noncanonical CIDs, malformed challenges and inbound identity/answer 
     expect(() => parseLinkCheck(hash)).toThrow();
   }
 });
+
+it('parses FK2 sign and verify routes strictly', async () => {
+  const { parseSignedLinkRoute } = await import('../link-check-input.js');
+  const cid = vectors.vectors[0].cid, token = 'P2PMFA-LINK1.' + 'A'.repeat(336);
+  expect(parseSignedLinkRoute('#/sign-link')).toEqual({ route: 'sign-link', cid: '', token: '' });
+  expect(parseSignedLinkRoute(`#/sign-link?cid=${cid}`).cid).toBe(cid);
+  expect(parseSignedLinkRoute(`#/verify-link?cid=${cid}&token=${token}`)).toEqual({ route: 'verify-link', cid, token });
+  for (const bad of ['#/sign-linkx', `#/sign-link?cid=${cid}&token=${token}`, `#/sign-link?cid=${cid}&cid=${cid}`, '#/sign-link?cid=bad', '#/verify-link',
+    `#/verify-link?cid=${cid}`, `#/verify-link?token=${token}`, `#/verify-link?cid=${cid}&token=${token}&name=x`, `#/verify-link?cid=${cid}&token=${'x'.repeat(1100)}`]) {
+    expect(() => parseSignedLinkRoute(bad), bad).toThrow();
+  }
+});
