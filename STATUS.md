@@ -197,6 +197,15 @@ before dependent protection is claimed.
 | Standards-track protocol write-up (Phase 6) | 🟨 | code/owner | `spec/draft-p2pmfa-word-checks-00.md`: kramdown-rfc Internet-Draft restating protocol v0 (pairing, codes, challenges, ratchet, paper grid) with BCP 14 requirements, UI requirements, security and privacy considerations and an Appendix A vector excerpt. `tests/unit/draft-vectors.test.js` checks every quoted vector, the word-list hash and that every v0 label appears. Not submitted; submission and stream choice wait for external review (D8). |
 | P12 business procedures (Phase 6) | ✅ | code | Static zero-script page `site/procedures/at-work.html`: call back on payment changes using details from before the request, dual approval on large transfers, no exceptions for senior staff, office printout. Mobile layout check passes; not deployed. Office device, institution pairing and the offline meeting check are built (rows above); platform meeting plug-ins remain. |
 
+## Requests from other apps: Fragment Kit
+
+Requested 2026-12-06; plan [`todo/fragment_kit_links.md`](todo/fragment_kit_links.md). Nothing built.
+
+| Item | State | Owner | Notes |
+|------|-------|-------|-------|
+| FK1 inbound `#/check` for a shared link's CID | ⬜ | code | Request-bound check with the CID; the user picks the pair; never asks for a code because of a link |
+| FK2 signed links (`spec/link-v1.md`, `#/sign-link`, `#/verify-link`) | ⬜ | code | One pair and direction, binds the CID and expiry; token back to the opener at a shown origin, or copied; results stay on app.p2pmfa.org |
+
 ## Open owner decisions
 
 See master plan §12. Taken as proposed so far: D2 (MIT), D3 (free local core; metered
