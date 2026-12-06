@@ -1,9 +1,10 @@
-/** Canonical SubEtha requests go to the pinned local Worker. Response bytes are never invented. */
+/** Canonical service requests go to pinned local Workers. Response bytes are never invented. */
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { chromium, expect } from '@playwright/test';
 import { createStaticServer } from './serve.mjs';
 import { DBA_ORIGIN, fromDbaFrame, routeDbaBrowser } from './phase2-browser-dba-route.mjs';
+import { routeHashbinBrowser } from './phase2-browser-hashbin-route.mjs';
 
 export async function openBrowserCheckpoint(sites, ownCleanup) {
   const local = new URL(sites.subetha);
@@ -19,17 +20,19 @@ export async function openBrowserCheckpoint(sites, ownCleanup) {
     await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
     const origin = `http://localhost:${server.address().port}`;
     browser = await chromium.launch();
-    const requests = [], publications = [], failures = [];
-    return { close, requests, publications, failures, async device(name, account) {
-      const faults = { loseNextPublish: false, lostReplies: 0, expectRevoked: false };
+    const requests = [], dbaRequests = [], publications = [], failures = [];
+    return { close, requests, dbaRequests, publications, failures, async device(name, account) {
+      const faults = { loseNextPublish: false, lostReplies: 0, expectRevoked: false, loseNextActivation: false, loseNextCircleCheck: false, lostCircleReplies: 0 };
       const context = await browser.newContext({ baseURL: origin, viewport: { width: 390, height: 844 } });
       await context.route('**/*', async route => {
         const request = route.request(), url = new URL(request.url());
         if (url.origin === origin) return route.continue();
         if ([DBA_ORIGIN, sites.dba].includes(url.origin)) {
+          dbaRequests.push({ account: name, method: request.method(), path: url.pathname });
           try { return await routeDbaBrowser(route, sites); }
           catch { failures.push('Local DBA browser transport failed'); return route.abort('failed').catch(() => {}); }
         }
+        if (url.origin === 'https://hashbin.org') return routeHashbinBrowser(route, sites, { name, faults, requests, failures });
         if (url.origin !== 'https://subetha.us') {
           failures.push('Unexpected non-local browser destination'); return route.abort('blockedbyclient');
         }

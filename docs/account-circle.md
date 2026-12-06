@@ -22,6 +22,12 @@ Production activation is disabled in HashBin; no production protection is claime
 Connecting replaces this app origin's DBA grant and stops local background alerts. Reconnect
 alert routes afterwards; delete old SubEtha endpoints to stop their rent.
 
+The read grant allows six uses for setup, twenty for read-only review, or two when connecting
+for a separate status update. Each management/update grant permits one use. Distinct read
+allowances make the immutable frame request new exact approval when switching flows, rather
+than returning a covering credential with extra audiences or write permissions. The app still
+rejects a broader returned connection.
+
 ## Recover or review removal
 
 An attempted activation is never sent again by this app, including after a lost reply, reload,
@@ -57,6 +63,21 @@ The pinned four-Worker runner also exercises the app adapter against real HashBi
 exact setup/policy reads, one deliberately lost successful activation, narrow read-only
 recovery, full-day release timing and cancellation, refused activation/update with read-only
 permission, and a separately authorized one-use status update. Responses are the real service
-bytes. This adapter check uses disposable scoped devices and an in-memory dispatch hook;
-the visible screen's durable claims and stop cases are covered by browser fixtures. Joined
-real-service screen/frame acceptance, production deployment and real-device checks remain.
+bytes. This adapter check uses disposable scoped devices and an in-memory dispatch hook.
+
+`npm run test:account-circle:browser` uses the same pinned local Workers and drives the actual
+screen through immutable DBA frames 1.3 and 1.2 and their real owner approval page. It checks
+the requesting app origin, fees and exact grants, then connects a second tab using the saved
+device. The tabs race one real activation whose successful reply is deliberately lost.
+Reloading preserves the durable attempt; separately approved read-only recovery confirms
+the original binding without another activation.
+
+The owner separately requests release at DBA. Screen review saves its exact announcement and
+full-day deadline without changing HashBin. Owner cancellation preserves protection. A new
+exact approval permits one explicit HashBin status update; losing that success also recovers
+through read-only saved state after reload, without another POST. Stopping sharing leaves
+the real account barrier active; saved proof reloads offline without DBA or HashBin requests.
+The full `npm run test:phase2:browser` command includes this acceptance alongside the existing
+SubEtha/signed-check/callback tests. Setup drafts come from actual HashBin prepare responses;
+this does not exercise the separate HashBin handoff page, wait a real day, contact production
+or test real phones. Production deployment and real-device checks remain.

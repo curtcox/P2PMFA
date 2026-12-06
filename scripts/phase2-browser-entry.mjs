@@ -3,7 +3,8 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export async function browserWorkerEntry(directory, name, source, origin) {
-  if (!['dba', 'subetha'].includes(name) || origin !== (name === 'dba' ? 'https://devicebasedauth.org' : 'https://subetha.us')) throw new Error('Invalid browser Worker origin');
+  const origins = { dba: 'https://devicebasedauth.org', subetha: 'https://subetha.us', hashbin: 'https://hashbin.org' };
+  if (!Object.hasOwn(origins, name) || origin !== origins[name]) throw new Error('Invalid browser Worker origin');
   const path = join(directory, `${name}-browser-entry.mjs`);
   await writeFile(path, `import worker from ${JSON.stringify(source)};
 export * from ${JSON.stringify(source)};

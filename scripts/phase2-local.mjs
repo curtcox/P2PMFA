@@ -102,7 +102,8 @@ export async function startPhase2Stack({ repos, base, browserOrigins = false }) 
     const localKeys = { DBA_API_KEY: verifierKey.secret, DOWNLOAD_TOKEN_SECRET: crypto.randomUUID(), OAUTH_SIGNING_KEY: crypto.randomUUID() };
     Object.values(localKeys).forEach(value => secrets.add(value));
     await writeFile(hashbinEnv, Object.entries(localKeys).map(([key, value]) => `${key}=${JSON.stringify(value)}\n`).join(''), { mode: 0o600 });
-    await start('hashbin', repos.hashbin, 'wrangler.local.toml', 1, { DBA_ISSUER: sites.dba, CONTENT_DOMAIN: sites.hashbin, LOG_LEVEL: 'warn' }, hashbinEnv);
+    const hashbinEntry = browserOrigins ? await browserWorkerEntry(state, 'hashbin', join(repos.hashbin, 'src/index.js'), 'https://hashbin.org') : null;
+    await start('hashbin', repos.hashbin, 'wrangler.local.toml', 1, { DBA_ISSUER: sites.dba, CONTENT_DOMAIN: sites.hashbin, LOG_LEVEL: 'warn' }, hashbinEnv, hashbinEntry);
     await start('cronly', repos.cronly, 'wrangler.local.toml', 2, { DBA_ISSUER: sites.dba, APP_ORIGIN: sites.cronly, LOCAL_JOINED_ORIGINS: mapping });
     const sub = join(repos.subetha, 'workers/api');
     const migration = await command(sub, ['d1', 'migrations', 'apply', 'DB', '--config', 'wrangler.jsonc', '--local', '--persist-to', join(state, 'subetha')]);

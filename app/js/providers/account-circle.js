@@ -24,8 +24,11 @@ export function verifySetup(value, { allowLocal = false } = {}) {
 export const bindingResource = row => `service-circle:${row.binding}:${row.gate}:${row.account_id}`;
 export function bindingGrants(row, mode) {
   if (!['setup', 'review', 'check'].includes(mode)) throw fail();
+  // The immutable frame reuses covering credentials. Distinct bounded read allowances
+  // require fresh exact approval when changing flows, including setup -> read-only.
+  const reads = { setup: 6, review: 20, check: 2 }[mode];
   const grant = action => ({ audience: 'hashbin.org', actions: [`hashbin:circle:${action}`], resources: [bindingResource(row)],
-    limits: { uses: { count: action === 'read' ? 20 : 1, per: 'total' }, spend_usd_per_month: 0.01 } });
+    limits: { uses: { count: action === 'read' ? reads : 1, per: 'total' }, spend_usd_per_month: 0.01 } });
   return [grant('read'), ...(mode === 'setup' ? [grant('manage'), circlePolicyGrant(row.gate)] : mode === 'check' ? [grant('check')] : [])];
 }
 export function verifiesBindingConnection(connection, row, mode) {

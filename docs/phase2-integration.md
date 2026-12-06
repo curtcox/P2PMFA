@@ -12,6 +12,11 @@ pages. The accounts are linked to local DBA; browser requests use short-lived, t
 SubEtha tokens or devices approved through the actual pinned DBA frame and local approval page. No
 production request, native notification, text or call is sent.
 
+The browser variant also drives `#/account-circle` through actual immutable DBA frames 1.3
+and 1.2, owner approval pages and HashBin. To run just that screen acceptance with the same
+pins and isolated four-Worker stack, use `npm run test:account-circle:browser`. It shares the
+same checkout environment variables and `-- --port-base N` option described below.
+
 ## Reproduce
 
 Use clean checkouts at the full commits in `scripts/phase2-revisions.json`. The runner checks
@@ -47,12 +52,12 @@ For the browser variant, also run `npm ci` in P2PMFA and `npx playwright install
 (`--with-deps` on a Linux host that needs browser libraries). The app uses an additional
 ephemeral loopback port, separate from normal development servers. The runner owns and closes
 that server and Chromium on success, failure or handled interruption. Each browser has its
-own IndexedDB and offline service-worker cache. Canonical `https://subetha.us` requests are
-routed only to the pinned local Worker: response statuses, receipt bodies and ciphertext are
+own IndexedDB and offline service-worker cache. Canonical SubEtha and HashBin requests are
+routed only to their pinned local Workers: response statuses, receipt bodies and ciphertext are
 unchanged; URL routing and local-origin CORS headers are adapted by the test harness. Other
 remote destinations are blocked. This does not test production DNS, TLS or browser CORS.
 
-The browser launch also creates disposable DBA/SubEtha ingress modules in its temporary
+The browser launch also creates disposable DBA/SubEtha/HashBin ingress modules in its temporary
 directory. They import and re-export the pinned Workers and change only the incoming origin
 for requests tagged by the browser harness. Each accepts its one fixed canonical HTTPS origin
 in local mode and removes the tag before the original Worker runs. This preserves the URL
@@ -192,7 +197,7 @@ the independently signed A4 format. Human acknowledgement and production deliver
 The original upload checkpoint covers HashBin's scoped DBA credential path under an
 operator-configured audience policy. A separate account-bound scenario now activates HashBin's
 local-only persistent publishing/retention barrier and exercises alternate credentials against
-it. Production activation and joined app setup/release-review browser acceptance remain. The new
+it. The browser variant joins the setup/release-review screen to real services; production activation remains. The new
 aggregate DBA policy endpoint provides a no-store, server-time snapshot. Action authorization
 remains separate. DBA's boundary/restart tests prove its due-policy projection agrees
 with authorization without committing policy, sign-in or request changes. The app now checks that aggregate policy at connection and immediately before a practice upload,
@@ -278,8 +283,8 @@ move/restore refusal. Its
 [account-circle contract](https://github.com/curtcox/hashbin.org/blob/35db229853187e887ffc4ad35302dabf0ad06489/docs/account-circle-binding.md)
 defines the protected publishing/retention scopes, admitted-operation boundary and recovery
 limits. Other HashBin actions, other services and new accounts are outside this checkpoint.
-Production activation is disabled. The app screen is built; joined setup/release-review
-browser acceptance, production merge/deploy and real-device acceptance remain.
+Production activation is disabled. Local joined screen acceptance is built below;
+production merge/deploy and real-device acceptance remain.
 
 The current DBA pin `4d1bd6f` adds exact attachment release timing; HashBin `d66e7a8` adds the
 own-account public draft handoff and narrow review/check routes. The account-bound scenario
@@ -287,6 +292,20 @@ now runs the app's account-circle adapter with its actual requested scopes: save
 live policy reads, one deliberately lost successful activation, read-only original-account
 recovery, announced full-day release timing and cancellation. The read-only device is refused
 on activation and update endpoints. A separate exact-resource, one-use check updates HashBin
-and is independently read back. These reads do not request or cancel release. The visible
-screen's durable claims and offline/stop behavior use browser fixtures; joining that screen
-to the actual frame and services remains separate acceptance.
+and is independently read back. These reads do not request or cancel release.
+
+The browser variant now also drives the actual account-circle screen through real frames
+and owner approvals. Import sends nothing. The owner sees the app origin, fee and exact
+resource/action/use/spending limits. A second tab reuses the real saved device; both race
+one activation. The successful service reply is deliberately lost, then durable uncertainty
+survives reload and separate read-only approval recovers the original binding. Owner-started
+release is reviewed with its exact full-day deadline without changing HashBin; cancellation
+preserves the active barrier. A separately approved explicit status update also loses its
+success and recovers read-only after reload without a second update. Stop leaves the real
+barrier active, and proof opens offline with no service request or publishing charge.
+Read allowances differ by flow (six setup, twenty review, two update reads) so the immutable
+frame requests fresh exact approval instead of reusing a broader covering credential.
+Canonical-host routing and frame CSP/CORS are adapted by the harness; service response
+bodies and signed proofs remain unchanged. The scenario imports actual prepare-response
+metadata; it does not exercise HashBin's separate handoff page, wait a real day or establish
+production/real-device acceptance.
