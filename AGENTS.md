@@ -65,3 +65,36 @@ Node 22.13+ and Python 3 with `cryptography`. Run `npm install` first.
 - **No covert features.** Nothing that hides from the person it concerns.
 - Keep files under the size limits; split instead of growing.
 - Commit small and often; pushes to `main` deploy all three Workers after CI passes (`docs/deploy.md`).
+
+## Ecosystem principles
+
+This repository is part of the 256t ecosystem and follows
+[PRINCIPLES.md](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments/blob/main/PRINCIPLES.md).
+Where these instructions and the principles disagree, the principles win unless a deviation below
+says otherwise. Do not add an undeclared deviation: if a task needs one, ask the owner, and record
+it here once approved (PRINCIPLES.md §13).
+
+### Deviations
+
+From the first audit against the default branch on 2026-12-09. Each entry is backed by evidence in
+this repository; rules not yet checked are listed separately. Remove an entry when it is fixed.
+
+- **§8.3.3, §10.5** The online-alert setup takes SubEtha bearer tokens typed into the app origin and
+  keeps them in page memory (docs/online-alert-setup.md, `app/js/screens/callback.js`). Apps should
+  reach services through the DBA frame. Plan: remove the token path and use the DBA frame that is
+  already built (`app/js/providers/dba-frame.js`).
+- **§3.3.4, §3.2.1** Service origins are hard-coded: SubEtha and cronly in
+  `app/js/providers/http.js`, HashBin in `hashbin-operation.js` and `hashbin-practice.js`, 256t.us
+  in `evidence-readback.js`, and DBA in `dba-frame.js`. Plan: move them into one configuration
+  module that a fork or self-hoster can override.
+- **§2.2** jsQR (Apache-2.0) is vendored without its license text (`app/vendor/jsQR.js`;
+  `VENDOR.json` records only the license name). Plan: vendor jsQR's LICENSE and record its hash.
+- **§5.3** Unknown or invalid `#/…` routes fall through to the home screen silently
+  (`app/js/app.js`). Plan: show a visible "link not recognized" screen.
+- **§12.1.1** The app has its own QR, 256t CID, fragment parsing and DBA-frame code rather than
+  using Fragment Kit. Plan: owner to decide whether to adopt the kit or keep this as a permanent
+  deviation.
+
+§4 does not apply: users pay SubEtha through their own accounts (todo/master_plan.md).
+
+Not yet audited: §3.3.3, §6.2, §7.1, §7.2, §8.3.2 (deprecation of frame v1.2 and v1.3), §10.2.
