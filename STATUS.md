@@ -3,7 +3,7 @@
 **This file is the single source of truth for project status.** If another document disagrees
 with it, this file wins.
 
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-08
 - **Overall:** Phase 0 and Phase 1 code is built and tested. Domains confirmed (D4). First
   deploy done 2026-12-02 by hand: app.p2pmfa.org, p2pmfa.org, and .com/.net redirects are live.
   Device unlock, local limits checkup and response runbook deployed 2026-12-02; follow-up
@@ -193,7 +193,7 @@ before dependent protection is claimed.
 | S12 customer–banker and colleague pairs (Phase 6) | ✅ | code | A pair can be labelled family/friend, work colleague, banker/advisor or customer/client in its details (`app/js/relations.js`). The label is local only and changes advice, never codes, checks or trust: work pairs get the call-back/two-person rule and a payment-change link; customers learn what a real banker never asks; bankers are told to prove first. Old pairs default to family/friend. Unit and two-browser offline tests; not deployed. Institution pairing and the meeting check have their own rows; platform meeting plug-ins remain. |
 | Institution pairing: office device (Phase 6) | ✅ | code | Profile `spec/institution-v1.md` (no new cryptography). Customers label a pair "My bank or a company I use" and are told any real staff member can say the words. `#/office` makes a premises-only office device: staff type their name per tab before any check screen, every check and every showing of the office's words is logged with that name, and a relayed special question asks "Did someone at *office* contact *customer* about money today?" before any words; "No" reads nothing and says to call back on the file number. Plain-text log copy on request; honest that typed names are not proof. Disclosure `disclosures/office.json`. Unit and two-browser offline Chromium tests; not deployed. An HSM-backed institution service and branch usability tests remain. |
 | S12 meeting check (Phase 6) | 🟨 | code/ops | Offline `#/meeting` (`app/js/meeting.js`): pick the paired people in a work meeting who are asking for something (work relations listed first, at most 12), choose money, code or other, then each gets their own special question to send privately, never aloud in the meeting. Each answer is recorded in that pair's history (with the staff name on an office device). Any failed or missing answer says to act on nothing and call back on a known number; never a verdict. Unit and three-browser offline Chromium tests; not deployed. A plug-in inside meeting platforms (Zoom, Teams, Meet) needs their app registration and review: ops. |
-| A13 duress signal: abuse analysis | ❓ | owner | `docs/abuse-analysis-duress.md` (2026-12-05) finds the planned covert, circle-alerting variant would alert a controlling relative, lie to the verifier and weaken every code. Recommends no covert variant, a no-software duress-phrase procedure first, and at most an "open duress" result shown honestly on the verifier's screen. Nothing built; D6 decision pending. |
+| A13 duress phrase (D6 resolved) | ✅ | code | Owner decision D6 taken 2026-12-08 (`docs/abuse-analysis-duress.md`): covert/circle-alerting variant rejected; no-software duress-phrase procedure added to `site/procedures/safe-word.html`; master plan §6.2 updated; open-duress app code deferred pending Phase 1 user evidence. Not deployed. |
 | Standards-track protocol write-up (Phase 6) | 🟨 | code/owner | `spec/draft-p2pmfa-word-checks-00.md`: kramdown-rfc Internet-Draft restating protocol v0 (pairing, codes, challenges, ratchet, paper grid) with BCP 14 requirements, UI requirements, security and privacy considerations and an Appendix A vector excerpt. `tests/unit/draft-vectors.test.js` checks every quoted vector, the word-list hash and that every v0 label appears. Not submitted; submission and stream choice wait for external review (D8). |
 | P12 business procedures (Phase 6) | ✅ | code | Static zero-script page `site/procedures/at-work.html`: call back on payment changes using details from before the request, dual approval on large transfers, no exceptions for senior staff, office printout. Mobile layout check passes; not deployed. Office device, institution pairing and the offline meeting check are built (rows above); platform meeting plug-ins remain. |
 
@@ -209,7 +209,7 @@ Requested 2026-12-06; plan [`todo/fragment_kit_links.md`](todo/fragment_kit_link
 ## Open owner decisions
 
 See master plan §12. Taken as proposed so far: D2 (MIT), D3 (free local core; metered
-services at cost through users' accounts), D5 (no accounts in Phase 1), D6 (duress deferred; abuse analysis now written for review),
+services at cost through users' accounts), D5 (no accounts in Phase 1), D6 (taken 2026-12-08: covert variant rejected, no-software duress phrase published, open-duress app code deferred),
 and D9 (sibling enhancement plans added and pushed).
 Delayed weakening accepted 2026-12-02: automatic after an announced 24-hour wait, without
 old-circle approval; disclosure stops immediately. An authenticated DBA dashboard device may start

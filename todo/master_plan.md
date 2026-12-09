@@ -130,7 +130,7 @@ S (days), M (weeks), L (months). §7 gives one overall order across kinds.
 | 10 | A10 | **Human liveness challenges** for video (turn to profile, hand across face) and voice (whisper, sing a line). Kept as an updatable playbook. | Advisory. Published results: people about 89% on video challenges, and the methods will age. |
 | 11 | A11 | **Machine channels inside a call.** Data-over-sound in the telephone band, and a QR code shown to the camera on a video call. | Research spike. SubEtha's modem uses 2–5 kHz, mostly outside a narrowband call. A held-up QR proves the device is present, not the face. |
 | 12 | A12 | **Synthetic voice or video detection.** | Unreliable on phone audio. At most a weak input to A9. Never shown as a verdict. |
-| 13 | A13 | **Duress signal.** A word that passes the check but quietly alerts the circle. | Deferred until an abuse analysis is done. Never promised to be undetectable. |
+| 13 | A13 | **Duress phrase / open duress.** No-software duress phrase procedure (added to P4); no covert or circle-alerting software variant. An honest "open duress" screen result stays deferred pending real-user evidence (see `docs/abuse-analysis-duress.md`). | Covert variant rejected 2026-12-08 (D6). Never promised to be undetectable. |
 
 ### 6.3 Procedures and practices
 
@@ -282,7 +282,7 @@ Risks to resolve early:
 | D3 | Money | The core is free and local. Metered services (SMS and voice alerts, hosted guarded line) at cost on the siblings' prepaid model. Decide before Phase 2. |
 | D4 | Domains | Confirm p2pmfa.com, .org and .net are registered, and accept the split in §9. |
 | D5 | Accounts in Phase 1 | None. A DBA account is needed only from Phase 2. |
-| D6 | Duress signal (A13) | Defer until an abuse analysis is written. |
+| D6 | Duress signal (A13) | Defer until an abuse analysis is written. **Taken 2026-12-08:** covert variant rejected; no-software duress-phrase procedure published in P4 (`safe-word.html`); open-duress app code deferred pending Phase 1 user evidence (`docs/abuse-analysis-duress.md`). |
 | D7 | First jurisdictions for the guarded line | Bring-your-own Twilio in the US first, always announced; hosted only after legal review. **Taken as proposed 2026-12-03.** |
 | D8 | Audit | Budget an external review of the spec and core before leaving beta. |
 | D9 | Sibling enhancements (§8) | Accept the list and open matching items in each sibling's plan when Phase 2 starts. |

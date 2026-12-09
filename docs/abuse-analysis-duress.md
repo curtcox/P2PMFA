@@ -1,8 +1,9 @@
 # Abuse analysis: duress signal (A13)
 
-Status: written 2026-12-05 for owner decision D6. **Nothing here is built.** The master plan
-defers A13 "until an abuse analysis is written"; this is that analysis. It recommends what to
-build, what never to build, and what the owner still has to decide.
+Status: written 2026-12-05; **owner decision D6 taken 2026-12-08** as proposed in §5. The
+covert, circle-alerting variant is rejected; the no-software duress-phrase procedure is added
+to `site/procedures/safe-word.html`; `todo/master_plan.md` §6.2 is updated; open-duress app
+code remains deferred pending Phase 1 real-user evidence.
 
 ## 1. The feature as planned
 

@@ -53,6 +53,7 @@ test('response notes stay local, survive reload, and export only on request', as
 test('public printable guides are reachable and readable on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const pages = [
+    'procedures/safe-word.html',
     'procedures/limits-checkup.html',
     'procedures/after-a-scam.html',
     'procedures/pairing-and-drills.html',
