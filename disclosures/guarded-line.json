@@ -24,6 +24,12 @@
       "to": "Your own browser or your own Cronly review job, from your Twilio Functions address.",
       "kept": "Wherever you save the file, or in your own Cronly run history (titles and counts only, never raw transcript lines).",
       "stop": "Leave EXPORT_TOKEN empty (export and review off by default)."
+    },
+    {
+      "what": "Optional: fixed English screening prompt sentences only (announcement, ask-name, hold, goodbye) to synthesize a screener voice. Never caller speech, names, phone numbers, or transcripts.",
+      "to": "ElevenLabs (api.elevenlabs.io), under your own ElevenLabs account and API key.",
+      "kept": "Under your own ElevenLabs account terms; Twilio caches the short audio clip privately.",
+      "stop": "Leave ELEVENLABS_VOICE_ID and ELEVENLABS_API_KEY empty (off by default; uses Twilio text-to-speech instead)."
     }
   ],
   "network": [
@@ -38,6 +44,12 @@
       "api": "fetch",
       "target": "api.twilio.com",
       "why": "Twilio SDK read of the recent-call index in the owner's Sync service before updating it."
+    },
+    {
+      "file": "guarded-line/functions/speak.protected.js",
+      "api": "fetch",
+      "target": "api.elevenlabs.io",
+      "why": "Optional synthesis of fixed, non-personal screening prompts using the owner's own ElevenLabs account."
     },
     {
       "file": "guarded-line/functions/transcript-export.js",

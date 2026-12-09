@@ -6,7 +6,7 @@ exports.handler = async (context, event, callback) => {
   const config = g.guardConfig(context);
   const parent = g.guardSid(event.CallSid);
   if (!config.ok || !parent) return rt.reply(callback, g.guardGoodbyeCaller(config));
-  const intro = event.known === '1' ? '' : g.guardClean(event.SpeechResult, g.GUARD_MAX_INTRO);
+  const intro = event.known === '1' && event.words !== '1' ? '' : g.guardClean(event.SpeechResult, g.GUARD_MAX_INTRO);
   const label = g.guardCallerLabel(config, event.From);
   const state = { callerText: label.text, intro, flags: g.guardIntroFlags(intro), accepted: false, ownerSid: null, flagged: [], prev: '', held: false, circleCalled: false, warning: null };
   const base = rt.base(context);

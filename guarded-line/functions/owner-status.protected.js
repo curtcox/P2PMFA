@@ -14,6 +14,6 @@ exports.handler = async (context, event, callback) => {
   }
   if (state.declined) return callback(null, {});
   if (state.accepted) await rt.updateCall(context, parent, { status: 'completed' });
-  else await rt.updateCall(context, parent, { twiml: g.guardGoodbyeCaller(config) });
+  else await rt.updateCall(context, parent, { twiml: g.guardGoodbyeCaller(config, rt.base(context)) });
   return callback(null, {});
 };

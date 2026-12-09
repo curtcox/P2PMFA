@@ -58,6 +58,24 @@ describe('guarded-line flow', () => {
     expect(known.indexOf(GUARD_ANNOUNCEMENT)).toBeLessThan(known.indexOf('<Redirect'));
     const whisper = guardWhisper(config, { callerText: 'Caller ID shows Sam. Caller ID can be faked, so ask for their words before anything else.', intro: '', flags: [] }, PARENT, BASE);
     expect(whisper).toContain('can be faked');
+
+    const wordsConfig = guardConfig({ ...env, ASK_FOR_WORDS: 'true' });
+    const knownWords = guardIncoming(wordsConfig, { From: '+12025550188' }, BASE);
+    expect(knownWords).toContain('code words');
+    expect(knownWords).toContain('known=1&amp;words=1');
+    const unknownWords = guardIncoming(wordsConfig, { From: '+12025550199' }, BASE);
+    expect(unknownWords).toContain('code words');
+    const wordsWhisper = guardWhisper(wordsConfig, { callerText: 'Caller ID shows Sam.', intro: 'maple river clock', flags: [] }, PARENT, BASE);
+    expect(wordsWhisper).toContain('Check any code words');
+    expect(wordsWhisper).toContain('maple river clock');
+  });
+
+  it('uses /speak <Play> only for fixed prompts when ElevenLabs is enabled', () => {
+    const elConfig = guardConfig({ ...env, ELEVENLABS_VOICE_ID: 'VoiceId123456', ELEVENLABS_API_KEY: 'el_test_key_1234567890' });
+    expect(elConfig.elevenLabsEnabled).toBe(true);
+    const xml = guardIncoming(elConfig, { From: '+12025550199' }, BASE);
+    expect(xml).toContain(`<Play>${BASE}/speak?k=announcement</Play>`);
+    expect(xml).toContain(`<Play>${BASE}/speak?k=ask-name</Play>`);
   });
 
   it('escapes caller speech in TwiML', () => {
@@ -241,5 +259,31 @@ describe('guarded-line Functions', () => {
     expect(body.flaggedCalls[0].lossSignals.length).toBeGreaterThan(0);
     expect(ok.body).not.toContain('777666');
     expect((await invoke(reviewFn, contextFor(fake.client, { EXPORT_TOKEN: '' }), {})).status).toBe(404);
+  });
+
+  it('speaks only allow-listed fixed prompts through ElevenLabs when configured', async () => {
+    const fake = fakeClient();
+    const speakFn = loadFunction('speak.protected');
+    expect((await invoke(speakFn, contextFor(fake.client), { k: 'announcement' })).status).toBe(404);
+
+    const calls = [];
+    const elCtx = contextFor(fake.client, {
+      ELEVENLABS_VOICE_ID: 'VoiceId123456',
+      ELEVENLABS_API_KEY: 'el_test_key_1234567890',
+      _fetch: async (url, req) => {
+        calls.push({ url, req });
+        return { ok: true, arrayBuffer: async () => new Uint8Array([0x49, 0x44, 0x33]).buffer };
+      },
+    });
+    expect((await invoke(speakFn, elCtx, { k: 'arbitrary-text' })).status).toBe(404);
+    expect(calls).toHaveLength(0);
+
+    const ok = await invoke(speakFn, elCtx, { k: 'announcement' });
+    expect(ok.status).toBe(200);
+    expect(ok.headers['Content-Type']).toBe('audio/mpeg');
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe('https://api.elevenlabs.io/v1/text-to-speech/VoiceId123456');
+    expect(JSON.parse(calls[0].req.body).text).toBe(GUARD_ANNOUNCEMENT);
+    expect(calls[0].req.body).not.toContain('Grandma');
   });
 });

@@ -9,6 +9,10 @@ export const GUARD_MAX_CIRCLE = 3;
 export const GUARD_VOICES = Object.freeze(['Polly.Joanna', 'Polly.Matthew', 'Polly.Kendra', 'Polly.Joey']);
 const US_NUMBER = /^\+1[2-9]\d{2}[2-9]\d{6}$/;
 const SPOKEN_NAME = /^[A-Za-z][A-Za-z '.-]{0,29}$/;
+const ELEVENLABS_VOICE = /^[A-Za-z0-9]{10,40}$/;
+const ELEVENLABS_KEY = /^[\x21-\x7e]{16,200}$/;
+
+export const guardValidElevenLabsVoice = (id) => ELEVENLABS_VOICE.test(String(id ?? '').trim());
 
 /** "(202) 555-0123", "202.555.0123", "1 202 555 0123" or "+12025550123" to "+12025550123"; else null. */
 export function guardNormalizeNumber(input) {
@@ -53,6 +57,15 @@ export function guardConfig(env = {}) {
   if (exportToken && exportToken.length < 32) errors.push('EXPORT_TOKEN must be at least 32 characters, or left empty to turn off transcript export.');
   const voice = String(env.SCREEN_VOICE || 'Polly.Joanna');
   if (!/^[A-Za-z]+(?:\.[A-Za-z-]+)?$/.test(voice)) errors.push('SCREEN_VOICE must be a Twilio voice name like Polly.Joanna.');
+  const askRaw = String(env.ASK_FOR_WORDS || '').trim().toLowerCase();
+  if (askRaw && askRaw !== 'true' && askRaw !== 'false') errors.push('ASK_FOR_WORDS must be true or false (or empty).');
+  const askForWords = askRaw === 'true';
+  const elevenLabsVoiceId = String(env.ELEVENLABS_VOICE_ID || '').trim();
+  if (elevenLabsVoiceId && !ELEVENLABS_VOICE.test(elevenLabsVoiceId)) errors.push('ELEVENLABS_VOICE_ID must be 10-40 letters and digits, or empty.');
+  const elevenLabsApiKey = String(env.ELEVENLABS_API_KEY || '').trim();
+  if (elevenLabsApiKey && !ELEVENLABS_KEY.test(elevenLabsApiKey)) errors.push('ELEVENLABS_API_KEY must be 16-200 printable characters without spaces, or empty.');
+  if (elevenLabsApiKey && !elevenLabsVoiceId) errors.push('ELEVENLABS_VOICE_ID is required when ELEVENLABS_API_KEY is set.');
+  const elevenLabsEnabled = Boolean(elevenLabsVoiceId && elevenLabsApiKey && ELEVENLABS_VOICE.test(elevenLabsVoiceId) && ELEVENLABS_KEY.test(elevenLabsApiKey));
   return Object.freeze({
     ok: errors.length === 0,
     errors: Object.freeze(errors),
@@ -64,6 +77,10 @@ export function guardConfig(env = {}) {
     ttl: ttlRaw,
     exportToken: exportToken.length >= 32 ? exportToken : '',
     voice,
+    askForWords,
+    elevenLabsVoiceId,
+    elevenLabsApiKey: elevenLabsEnabled ? elevenLabsApiKey : '',
+    elevenLabsEnabled,
   });
 }
 
@@ -79,7 +96,10 @@ export function guardNewToken(cryptoObj = globalThis.crypto) {
  * The .env text for the Functions, from already-normalized fields. Throws on anything
  * guardConfig would refuse, so a downloaded file is never one the line rejects.
  */
-export function guardEnvText({ ownerName, ownerNumber, allow = [], circle = [], syncService, ttl = GUARD_DEFAULT_TTL, exportToken = '', voice = 'Polly.Joanna' }) {
+export function guardEnvText({
+  ownerName, ownerNumber, allow = [], circle = [], syncService, ttl = GUARD_DEFAULT_TTL,
+  exportToken = '', voice = 'Polly.Joanna', askForWords = false, elevenLabsVoiceId = '',
+}) {
   const env = {
     OWNER_NUMBER: ownerNumber,
     OWNER_NAME: String(ownerName ?? '').trim(),
@@ -89,14 +109,18 @@ export function guardEnvText({ ownerName, ownerNumber, allow = [], circle = [], 
     TRANSCRIPT_TTL_SECONDS: String(ttl),
     EXPORT_TOKEN: exportToken,
     SCREEN_VOICE: voice,
+    ASK_FOR_WORDS: askForWords ? 'true' : 'false',
+    ELEVENLABS_VOICE_ID: String(elevenLabsVoiceId ?? '').trim(),
   };
   const checked = guardConfig(env);
   if (!checked.ok) throw new Error(checked.errors.join(' '));
   const quote = (v) => (/[\s'#]/.test(v) ? `"${v}"` : v);
-  return [
+  const lines = [
     '# P2PMFA guarded line settings. Made on your device by the app; nothing was sent.',
     '# Keep this file private. Put it in the guarded-line folder as .env, then deploy.',
     ...Object.entries(env).map(([k, v]) => `${k}=${quote(v)}`),
-    '',
-  ].join('\n');
+  ];
+  if (checked.elevenLabsVoiceId) lines.push('# Paste your own ElevenLabs API key below (never enter it in the web app):', 'ELEVENLABS_API_KEY=');
+  lines.push('');
+  return lines.join('\n');
 }

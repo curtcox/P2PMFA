@@ -37,5 +37,27 @@ describe('guarded-line settings', () => {
   it('refuses to make a file the line would reject', () => {
     expect(() => guardEnvText({ ownerName: 'Pat', ownerNumber: '+12025550123', syncService: 'nope' })).toThrow(/SYNC_SERVICE_SID/);
     expect(() => guardEnvText({ ownerName: 'Pat', ownerNumber: '+12025550123', syncService: SYNC, circle: ['+12025550123'] })).toThrow(/OWNER_NUMBER/);
+    expect(() => guardEnvText({ ownerName: 'Pat', ownerNumber: '+12025550123', syncService: SYNC, elevenLabsVoiceId: 'bad!' })).toThrow(/ELEVENLABS_VOICE_ID/);
+  });
+
+  it('supports ASK_FOR_WORDS and optional ElevenLabs voice settings', () => {
+    const text = guardEnvText({
+      ownerName: 'Pat', ownerNumber: '+12025550123', syncService: SYNC,
+      askForWords: true, elevenLabsVoiceId: 'VoiceId123456',
+    });
+    expect(text).toContain('ASK_FOR_WORDS=true');
+    expect(text).toContain('ELEVENLABS_VOICE_ID=VoiceId123456');
+    expect(text).toContain('ELEVENLABS_API_KEY=');
+    const baseCfg = guardConfig(parseEnv(text));
+    expect(baseCfg.ok).toBe(true);
+    expect(baseCfg.askForWords).toBe(true);
+    expect(baseCfg.elevenLabsEnabled).toBe(false);
+
+    const activeCfg = guardConfig({ ...parseEnv(text), ELEVENLABS_API_KEY: 'el_test_key_1234567890' });
+    expect(activeCfg.ok).toBe(true);
+    expect(activeCfg.elevenLabsEnabled).toBe(true);
+
+    expect(guardConfig({ OWNER_NUMBER: '+12025550123', OWNER_NAME: 'Pat', SYNC_SERVICE_SID: SYNC, ELEVENLABS_API_KEY: 'el_test_key_1234567890' }).ok).toBe(false);
+    expect(guardConfig({ OWNER_NUMBER: '+12025550123', OWNER_NAME: 'Pat', SYNC_SERVICE_SID: SYNC, ASK_FOR_WORDS: 'maybe' }).ok).toBe(false);
   });
 });

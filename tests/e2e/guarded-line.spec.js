@@ -25,6 +25,8 @@ test('guarded-line setup builds a settings file offline, explains problems plain
 
   await page.getByTestId('gl-circle-0').fill('202-555-0177');
   await page.getByTestId('gl-keep').selectOption({ label: '3 days' });
+  await page.getByTestId('gl-ask-words').check();
+  await page.getByTestId('gl-elevenlabs-voice').fill('VoiceId123456');
   await page.getByTestId('gl-export').check();
   await page.getByTestId('gl-build').click();
   const env = await page.getByTestId('gl-env').inputValue();
@@ -33,6 +35,9 @@ test('guarded-line setup builds a settings file offline, explains problems plain
   expect(env).toContain('ALLOW_LIST=+12025550188=Sam');
   expect(env).toContain('CIRCLE_NUMBERS=+12025550177');
   expect(env).toContain('TRANSCRIPT_TTL_SECONDS=259200');
+  expect(env).toContain('ASK_FOR_WORDS=true');
+  expect(env).toContain('ELEVENLABS_VOICE_ID=VoiceId123456');
+  expect(env).toContain('ELEVENLABS_API_KEY=');
   expect(env).toMatch(/EXPORT_TOKEN=[A-Za-z0-9_-]{43}\n/);
   await expect(page.getByTestId('gl-token-note')).toBeVisible();
 

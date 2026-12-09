@@ -16,6 +16,18 @@ export const GUARD_MAX_INTRO = 200;
 export const GUARD_MAX_LINE = 500;
 const SID = /^CA[0-9a-f]{32}$/;
 
+/** Fixed, non-personal prompts allowed for optional ElevenLabs screening audio. */
+export const GUARD_PROMPTS = Object.freeze({
+  announcement: GUARD_ANNOUNCEMENT,
+  'ask-name': 'Please say your name and why you are calling.',
+  'ask-name-words': 'Please say your name, why you are calling, and your code words if you have them.',
+  'ask-words': 'Please say your code words and why you are calling.',
+  hold: 'Please hold.',
+  'not-set-up': 'This line is not set up yet. Goodbye.',
+  'screened-wait': 'Thank you. Please hold while I try to reach the person you called.',
+  goodbye: 'The person you called cannot take your call now. Please try again later. Goodbye.',
+});
+
 /** XML text and attribute escaping for TwiML. */
 export function guardEscape(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
@@ -29,6 +41,9 @@ function el(name, attrs = {}, ...children) {
 }
 
 const say = (config, text) => el('Say', { voice: config.voice, language: 'en-US' }, guardEscape(text));
+const prompt = (config, key, base, fallback) => (config.elevenLabsEnabled && base && Object.hasOwn(GUARD_PROMPTS, key)
+  ? el('Play', {}, guardEscape(`${base}/speak?k=${key}`))
+  : say(config, fallback || GUARD_PROMPTS[key]));
 const response = (...children) => `<?xml version="1.0" encoding="UTF-8"?>${el('Response', {}, ...children)}`;
 
 /** Spoken text clean-up: one line, bounded, no control characters. */
@@ -50,16 +65,24 @@ export function guardCallerLabel(config, from) {
 
 /** First TwiML for every call: always the announcement first. */
 export function guardIncoming(config, event, base) {
-  if (!config.ok) return response(say(config, GUARD_ANNOUNCEMENT), say(config, 'This line is not set up yet. Goodbye.'), el('Hangup'));
+  if (!config.ok) return response(say(config, GUARD_ANNOUNCEMENT), say(config, GUARD_PROMPTS['not-set-up']), el('Hangup'));
   const label = guardCallerLabel(config, event.From);
   const screened = `${base}/screened`;
   if (label.known) {
-    return response(say(config, GUARD_ANNOUNCEMENT), el('Redirect', { method: 'POST' }, guardEscape(`${screened}?known=1`)));
+    if (config.askForWords) {
+      return response(
+        prompt(config, 'announcement', base),
+        el('Gather', { input: 'speech', action: `${screened}?known=1&words=1`, method: 'POST', speechTimeout: 'auto', timeout: '6', actionOnEmptyResult: 'true', language: 'en-US' },
+          prompt(config, 'ask-words', base)),
+      );
+    }
+    return response(prompt(config, 'announcement', base), el('Redirect', { method: 'POST' }, guardEscape(`${screened}?known=1`)));
   }
+  const askKey = config.askForWords ? 'ask-name-words' : 'ask-name';
   return response(
-    say(config, GUARD_ANNOUNCEMENT),
+    prompt(config, 'announcement', base),
     el('Gather', { input: 'speech', action: screened, method: 'POST', speechTimeout: 'auto', timeout: '6', actionOnEmptyResult: 'true', language: 'en-US' },
-      say(config, 'Please say your name and why you are calling.')),
+      prompt(config, askKey, base)),
   );
 }
 
@@ -82,7 +105,7 @@ export function guardScreened(config, parentSid, base) {
         partialResults: 'false',
         languageCode: 'en-US',
       })),
-    say(config, `Thank you. Please hold while I try to reach ${config.ownerName}.`),
+    prompt(config, 'screened-wait', base, `Thank you. Please hold while I try to reach ${config.ownerName}.`),
     el('Dial', {},
       el('Conference', {
         startConferenceOnEnter: 'false',
@@ -97,11 +120,13 @@ export function guardScreened(config, parentSid, base) {
 /** Played to the owner when they answer: who, what they said, any warning, then a choice. */
 export function guardWhisper(config, { callerText, intro, flags }, parentSid, base) {
   const said = intro ? `They said: ${intro}.` : 'They did not say who they are.';
+  const wordsHint = config.askForWords ? 'Check any code words they gave against your app or paper sheet before pressing 1.' : '';
   const warn = flags.length ? `Warning sign: ${flags.join('. ')}. Slow down.` : '';
   return response(
     el('Gather', { input: 'dtmf', numDigits: '1', timeout: '8', action: `${base}/owner-accept?parent=${parentSid}`, method: 'POST' },
       say(config, `Guarded line call. ${callerText}`),
       say(config, said),
+      wordsHint ? say(config, wordsHint) : null,
       warn ? say(config, warn) : null,
       say(config, 'Press 1 to talk to them. Press 2 to send them away.')),
     say(config, 'No choice was made. The caller will be told you are not available. Goodbye.'),
@@ -118,9 +143,9 @@ export function guardOwnerJoin(config, parentSid, reminder = true) {
   );
 }
 
-export const guardHold = (config) => response(say(config, 'Please hold.'), el('Pause', { length: '15' }));
+export const guardHold = (config, base = null) => response(prompt(config, 'hold', base), el('Pause', { length: '15' }));
 
-export const guardGoodbyeCaller = (config) => response(say(config, `${config.ownerName} cannot take your call now. Please try again later. Goodbye.`), el('Hangup'));
+export const guardGoodbyeCaller = (config, base = null) => response(prompt(config, 'goodbye', base, `${config.ownerName} cannot take your call now. Please try again later. Goodbye.`), el('Hangup'));
 
 export const guardGoodbyeOwner = (config, text) => response(say(config, text), el('Hangup'));
 

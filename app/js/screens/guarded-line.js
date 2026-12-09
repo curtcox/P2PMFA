@@ -9,6 +9,7 @@ import {
   guardEnvText,
   guardNewToken,
   guardNormalizeNumber,
+  guardValidElevenLabsVoice,
   guardValidName,
 } from '../guarded-line-config.js';
 import { back, button, h, mount, note, onLeave } from '../ui.js';
@@ -38,6 +39,8 @@ export function guardedLineScreen() {
   const sync = text('gl-sync', { maxlength: '34', spellcheck: 'false', autocapitalize: 'none', placeholder: 'IS…' });
   const keep = h('select', { testid: 'gl-keep' }, ...KEEP.map(([v, l]) => h('option', { value: String(v) }, l)));
   const voice = h('select', { testid: 'gl-voice' }, ...GUARD_VOICES.map((v) => h('option', { value: v }, v)));
+  const askWordsOn = h('input', { type: 'checkbox', testid: 'gl-ask-words' });
+  const elevenVoice = text('gl-elevenlabs-voice', { maxlength: '40', spellcheck: 'false', autocapitalize: 'none', placeholder: 'Optional voice ID (10-40 letters/digits)' });
   const exportOn = h('input', { type: 'checkbox', testid: 'gl-export' });
   const errors = h('div', { role: 'alert', testid: 'gl-errors' });
   const output = h('div', { testid: 'gl-output' });
@@ -72,6 +75,8 @@ export function guardedLineScreen() {
       else if (!circleNumbers.includes(number)) circleNumbers.push(number);
     });
     if (!/^IS[0-9a-f]{32}$/.test(sync.value.trim())) problems.push('Sync service: copy the SID that starts with IS from the Twilio console.');
+    const elevenVoiceId = elevenVoice.value.trim();
+    if (elevenVoiceId && !guardValidElevenLabsVoice(elevenVoiceId)) problems.push('ElevenLabs voice ID: use 10 to 40 letters and digits, or leave empty.');
     if (problems.length) {
       errors.replaceChildren(h('p', { class: 'error' }, 'Please fix these first:'), h('ul', { class: 'rules' }, ...problems.map((p) => h('li', {}, p))));
       return;
@@ -79,7 +84,10 @@ export function guardedLineScreen() {
     const exportToken = exportOn.checked ? guardNewToken() : '';
     let envText;
     try {
-      envText = guardEnvText({ ownerName: name, ownerNumber: owner, allow, circle: circleNumbers, syncService: sync.value.trim(), ttl: Number(keep.value), exportToken, voice: voice.value });
+      envText = guardEnvText({
+        ownerName: name, ownerNumber: owner, allow, circle: circleNumbers, syncService: sync.value.trim(),
+        ttl: Number(keep.value), exportToken, voice: voice.value, askForWords: askWordsOn.checked, elevenLabsVoiceId: elevenVoiceId,
+      });
     } catch (error) {
       errors.replaceChildren(h('p', { class: 'error' }, String(error.message || error)));
       return;
@@ -118,7 +126,8 @@ export function guardedLineScreen() {
   const clear = () => {
     resetOutput();
     errors.replaceChildren();
-    for (const input of [ownerName, ownerNumber, sync, ...circle, ...allowRows.flatMap((r) => [r.name, r.number])]) input.value = '';
+    for (const input of [ownerName, ownerNumber, sync, elevenVoice, ...circle, ...allowRows.flatMap((r) => [r.name, r.number])]) input.value = '';
+    askWordsOn.checked = false;
     exportOn.checked = false;
   };
 
@@ -145,8 +154,10 @@ export function guardedLineScreen() {
     h('h2', {}, 'Twilio and keeping text'),
     field('Twilio Sync service SID', sync, 'Create a Sync service in the Twilio console and copy its SID.'),
     field('Keep call text for', keep),
-    field('Screener voice', voice),
-    h('label', { class: 'pair-link' }, exportOn, ' Let me download the latest call\'s text afterwards (makes a password)'),
+    field('Screener voice (Twilio)', voice),
+    h('label', { class: 'pair-link' }, askWordsOn, ' Ask every caller (including saved numbers) for code words before ringing me'),
+    field('Optional: ElevenLabs voice ID for fixed screening prompts', elevenVoice, 'Paste your ElevenLabs API key directly into .env afterwards; this app never handles your key. Only fixed screening sentences are sent.'),
+    h('label', { class: 'pair-link' }, exportOn, ' Let me download or review call transcripts afterwards (makes a password)'),
     h('div', { class: 'actions' },
       button('Make my settings file', build, 'primary', 'gl-build'),
       button('Clear this screen', clear, 'quiet', 'gl-clear')),

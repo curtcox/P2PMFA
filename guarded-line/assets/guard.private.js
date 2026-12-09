@@ -16,6 +16,10 @@ const GUARD_MAX_CIRCLE = 3;
 const GUARD_VOICES = Object.freeze(['Polly.Joanna', 'Polly.Matthew', 'Polly.Kendra', 'Polly.Joey']);
 const US_NUMBER = /^\+1[2-9]\d{2}[2-9]\d{6}$/;
 const SPOKEN_NAME = /^[A-Za-z][A-Za-z '.-]{0,29}$/;
+const ELEVENLABS_VOICE = /^[A-Za-z0-9]{10,40}$/;
+const ELEVENLABS_KEY = /^[\x21-\x7e]{16,200}$/;
+
+const guardValidElevenLabsVoice = (id) => ELEVENLABS_VOICE.test(String(id ?? '').trim());
 
 /** "(202) 555-0123", "202.555.0123", "1 202 555 0123" or "+12025550123" to "+12025550123"; else null. */
 function guardNormalizeNumber(input) {
@@ -60,6 +64,15 @@ function guardConfig(env = {}) {
   if (exportToken && exportToken.length < 32) errors.push('EXPORT_TOKEN must be at least 32 characters, or left empty to turn off transcript export.');
   const voice = String(env.SCREEN_VOICE || 'Polly.Joanna');
   if (!/^[A-Za-z]+(?:\.[A-Za-z-]+)?$/.test(voice)) errors.push('SCREEN_VOICE must be a Twilio voice name like Polly.Joanna.');
+  const askRaw = String(env.ASK_FOR_WORDS || '').trim().toLowerCase();
+  if (askRaw && askRaw !== 'true' && askRaw !== 'false') errors.push('ASK_FOR_WORDS must be true or false (or empty).');
+  const askForWords = askRaw === 'true';
+  const elevenLabsVoiceId = String(env.ELEVENLABS_VOICE_ID || '').trim();
+  if (elevenLabsVoiceId && !ELEVENLABS_VOICE.test(elevenLabsVoiceId)) errors.push('ELEVENLABS_VOICE_ID must be 10-40 letters and digits, or empty.');
+  const elevenLabsApiKey = String(env.ELEVENLABS_API_KEY || '').trim();
+  if (elevenLabsApiKey && !ELEVENLABS_KEY.test(elevenLabsApiKey)) errors.push('ELEVENLABS_API_KEY must be 16-200 printable characters without spaces, or empty.');
+  if (elevenLabsApiKey && !elevenLabsVoiceId) errors.push('ELEVENLABS_VOICE_ID is required when ELEVENLABS_API_KEY is set.');
+  const elevenLabsEnabled = Boolean(elevenLabsVoiceId && elevenLabsApiKey && ELEVENLABS_VOICE.test(elevenLabsVoiceId) && ELEVENLABS_KEY.test(elevenLabsApiKey));
   return Object.freeze({
     ok: errors.length === 0,
     errors: Object.freeze(errors),
@@ -71,6 +84,10 @@ function guardConfig(env = {}) {
     ttl: ttlRaw,
     exportToken: exportToken.length >= 32 ? exportToken : '',
     voice,
+    askForWords,
+    elevenLabsVoiceId,
+    elevenLabsApiKey: elevenLabsEnabled ? elevenLabsApiKey : '',
+    elevenLabsEnabled,
   });
 }
 
@@ -86,7 +103,10 @@ function guardNewToken(cryptoObj = globalThis.crypto) {
  * The .env text for the Functions, from already-normalized fields. Throws on anything
  * guardConfig would refuse, so a downloaded file is never one the line rejects.
  */
-function guardEnvText({ ownerName, ownerNumber, allow = [], circle = [], syncService, ttl = GUARD_DEFAULT_TTL, exportToken = '', voice = 'Polly.Joanna' }) {
+function guardEnvText({
+  ownerName, ownerNumber, allow = [], circle = [], syncService, ttl = GUARD_DEFAULT_TTL,
+  exportToken = '', voice = 'Polly.Joanna', askForWords = false, elevenLabsVoiceId = '',
+}) {
   const env = {
     OWNER_NUMBER: ownerNumber,
     OWNER_NAME: String(ownerName ?? '').trim(),
@@ -96,16 +116,20 @@ function guardEnvText({ ownerName, ownerNumber, allow = [], circle = [], syncSer
     TRANSCRIPT_TTL_SECONDS: String(ttl),
     EXPORT_TOKEN: exportToken,
     SCREEN_VOICE: voice,
+    ASK_FOR_WORDS: askForWords ? 'true' : 'false',
+    ELEVENLABS_VOICE_ID: String(elevenLabsVoiceId ?? '').trim(),
   };
   const checked = guardConfig(env);
   if (!checked.ok) throw new Error(checked.errors.join(' '));
   const quote = (v) => (/[\s'#]/.test(v) ? `"${v}"` : v);
-  return [
+  const lines = [
     '# P2PMFA guarded line settings. Made on your device by the app; nothing was sent.',
     '# Keep this file private. Put it in the guarded-line folder as .env, then deploy.',
     ...Object.entries(env).map(([k, v]) => `${k}=${quote(v)}`),
-    '',
-  ].join('\n');
+  ];
+  if (checked.elevenLabsVoiceId) lines.push('# Paste your own ElevenLabs API key below (never enter it in the web app):', 'ELEVENLABS_API_KEY=');
+  lines.push('');
+  return lines.join('\n');
 }
 
 // ---- guarded-line/src/flow.js ----
@@ -125,6 +149,18 @@ const GUARD_MAX_INTRO = 200;
 const GUARD_MAX_LINE = 500;
 const SID = /^CA[0-9a-f]{32}$/;
 
+/** Fixed, non-personal prompts allowed for optional ElevenLabs screening audio. */
+const GUARD_PROMPTS = Object.freeze({
+  announcement: GUARD_ANNOUNCEMENT,
+  'ask-name': 'Please say your name and why you are calling.',
+  'ask-name-words': 'Please say your name, why you are calling, and your code words if you have them.',
+  'ask-words': 'Please say your code words and why you are calling.',
+  hold: 'Please hold.',
+  'not-set-up': 'This line is not set up yet. Goodbye.',
+  'screened-wait': 'Thank you. Please hold while I try to reach the person you called.',
+  goodbye: 'The person you called cannot take your call now. Please try again later. Goodbye.',
+});
+
 /** XML text and attribute escaping for TwiML. */
 function guardEscape(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
@@ -138,6 +174,9 @@ function el(name, attrs = {}, ...children) {
 }
 
 const say = (config, text) => el('Say', { voice: config.voice, language: 'en-US' }, guardEscape(text));
+const prompt = (config, key, base, fallback) => (config.elevenLabsEnabled && base && Object.hasOwn(GUARD_PROMPTS, key)
+  ? el('Play', {}, guardEscape(`${base}/speak?k=${key}`))
+  : say(config, fallback || GUARD_PROMPTS[key]));
 const response = (...children) => `<?xml version="1.0" encoding="UTF-8"?>${el('Response', {}, ...children)}`;
 
 /** Spoken text clean-up: one line, bounded, no control characters. */
@@ -159,16 +198,24 @@ function guardCallerLabel(config, from) {
 
 /** First TwiML for every call: always the announcement first. */
 function guardIncoming(config, event, base) {
-  if (!config.ok) return response(say(config, GUARD_ANNOUNCEMENT), say(config, 'This line is not set up yet. Goodbye.'), el('Hangup'));
+  if (!config.ok) return response(say(config, GUARD_ANNOUNCEMENT), say(config, GUARD_PROMPTS['not-set-up']), el('Hangup'));
   const label = guardCallerLabel(config, event.From);
   const screened = `${base}/screened`;
   if (label.known) {
-    return response(say(config, GUARD_ANNOUNCEMENT), el('Redirect', { method: 'POST' }, guardEscape(`${screened}?known=1`)));
+    if (config.askForWords) {
+      return response(
+        prompt(config, 'announcement', base),
+        el('Gather', { input: 'speech', action: `${screened}?known=1&words=1`, method: 'POST', speechTimeout: 'auto', timeout: '6', actionOnEmptyResult: 'true', language: 'en-US' },
+          prompt(config, 'ask-words', base)),
+      );
+    }
+    return response(prompt(config, 'announcement', base), el('Redirect', { method: 'POST' }, guardEscape(`${screened}?known=1`)));
   }
+  const askKey = config.askForWords ? 'ask-name-words' : 'ask-name';
   return response(
-    say(config, GUARD_ANNOUNCEMENT),
+    prompt(config, 'announcement', base),
     el('Gather', { input: 'speech', action: screened, method: 'POST', speechTimeout: 'auto', timeout: '6', actionOnEmptyResult: 'true', language: 'en-US' },
-      say(config, 'Please say your name and why you are calling.')),
+      prompt(config, askKey, base)),
   );
 }
 
@@ -191,7 +238,7 @@ function guardScreened(config, parentSid, base) {
         partialResults: 'false',
         languageCode: 'en-US',
       })),
-    say(config, `Thank you. Please hold while I try to reach ${config.ownerName}.`),
+    prompt(config, 'screened-wait', base, `Thank you. Please hold while I try to reach ${config.ownerName}.`),
     el('Dial', {},
       el('Conference', {
         startConferenceOnEnter: 'false',
@@ -206,11 +253,13 @@ function guardScreened(config, parentSid, base) {
 /** Played to the owner when they answer: who, what they said, any warning, then a choice. */
 function guardWhisper(config, { callerText, intro, flags }, parentSid, base) {
   const said = intro ? `They said: ${intro}.` : 'They did not say who they are.';
+  const wordsHint = config.askForWords ? 'Check any code words they gave against your app or paper sheet before pressing 1.' : '';
   const warn = flags.length ? `Warning sign: ${flags.join('. ')}. Slow down.` : '';
   return response(
     el('Gather', { input: 'dtmf', numDigits: '1', timeout: '8', action: `${base}/owner-accept?parent=${parentSid}`, method: 'POST' },
       say(config, `Guarded line call. ${callerText}`),
       say(config, said),
+      wordsHint ? say(config, wordsHint) : null,
       warn ? say(config, warn) : null,
       say(config, 'Press 1 to talk to them. Press 2 to send them away.')),
     say(config, 'No choice was made. The caller will be told you are not available. Goodbye.'),
@@ -227,9 +276,9 @@ function guardOwnerJoin(config, parentSid, reminder = true) {
   );
 }
 
-const guardHold = (config) => response(say(config, 'Please hold.'), el('Pause', { length: '15' }));
+const guardHold = (config, base = null) => response(prompt(config, 'hold', base), el('Pause', { length: '15' }));
 
-const guardGoodbyeCaller = (config) => response(say(config, `${config.ownerName} cannot take your call now. Please try again later. Goodbye.`), el('Hangup'));
+const guardGoodbyeCaller = (config, base = null) => response(prompt(config, 'goodbye', base, `${config.ownerName} cannot take your call now. Please try again later. Goodbye.`), el('Hangup'));
 
 const guardGoodbyeOwner = (config, text) => response(say(config, text), el('Hangup'));
 
@@ -367,4 +416,4 @@ function guardReviewTranscripts(calls = []) {
   return { ok: true, callsChecked: calls.length, level, flaggedCalls, nextStep };
 }
 
-module.exports = { GUARD_DEFAULT_TTL, GUARD_MAX_TTL, GUARD_MAX_CIRCLE, GUARD_VOICES, guardNormalizeNumber, guardValidName, guardConfig, guardNewToken, guardEnvText, GUARD_ANNOUNCEMENT, GUARD_MAX_INTRO, GUARD_MAX_LINE, guardEscape, guardClean, guardSid, guardConference, guardCallerLabel, guardIncoming, guardIntroFlags, guardScreened, guardWhisper, guardOwnerJoin, guardHold, guardGoodbyeCaller, guardGoodbyeOwner, guardOwnerWarning, guardCircleCall, guardCircleJoin, guardTranscriptLine, guardDecide, guardAuthorized, guardTokenAuthorized, guardRecentSids, guardReviewTranscripts };
+module.exports = { GUARD_DEFAULT_TTL, GUARD_MAX_TTL, GUARD_MAX_CIRCLE, GUARD_VOICES, guardValidElevenLabsVoice, guardNormalizeNumber, guardValidName, guardConfig, guardNewToken, guardEnvText, GUARD_ANNOUNCEMENT, GUARD_MAX_INTRO, GUARD_MAX_LINE, GUARD_PROMPTS, guardEscape, guardClean, guardSid, guardConference, guardCallerLabel, guardIncoming, guardIntroFlags, guardScreened, guardWhisper, guardOwnerJoin, guardHold, guardGoodbyeCaller, guardGoodbyeOwner, guardOwnerWarning, guardCircleCall, guardCircleJoin, guardTranscriptLine, guardDecide, guardAuthorized, guardTokenAuthorized, guardRecentSids, guardReviewTranscripts };
