@@ -4,6 +4,11 @@
 with it, this file wins.
 
 - **Last updated:** 2026-12-08
+- **Production update:** CI deployed all three P2PMFA Workers from `3b0895e9` on 2026-12-08.
+  All 129 public app/site static files match the committed source byte-for-byte. Live headers,
+  cached assets, procedure/print pages, test exclusions and redirects pass independent verification.
+  This publishes the app/site code described below, including earlier "not deployed" build
+  checkpoints. Sibling-service production changes and real-device acceptance remain pending.
 - **Overall:** Phase 0 and Phase 1 code is built and tested. Domains confirmed (D4). First
   deploy done 2026-12-02 by hand: app.p2pmfa.org, p2pmfa.org, and .com/.net redirects are live.
   Device unlock, local limits checkup and response runbook deployed 2026-12-02; follow-up
@@ -94,7 +99,7 @@ with it, this file wins.
   Dependabot alert #2's development-only `glob` chain is removed by upgrading ESLint to 10.16.
   Flat configuration preserves lint coverage/rules and vendor exclusion; clean install,
   audit, lint and unit checks pass. Development now needs Node 22.13 or newer.
-  CI deploys are off until a token is added (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
+  CI deploys are enabled for pushes to main after verification (`docs/deploy.md`). Phase 1's exit tests with real phones and with people over 65 are owner work.
 
 Design: [`todo/master_plan.md`](todo/master_plan.md). Protocol: [`spec/protocol-v0.md`](spec/protocol-v0.md).
 
@@ -136,7 +141,7 @@ Owner: `code` (this repo), `ops` (accounts, DNS, devices), `owner` (a decision o
 | Device unlock before showing codes (A8, stolen phone) | 🟨 | code/ops | Optional WebAuthn platform gate with required user verification; offline Chromium virtual-authenticator test passes. Real-phone checks in `docs/owner-checks.md` pending. UI lock, not encryption of stored keys. |
 | Exit: two real phones in airplane mode pair and verify both ways | ⬜ | ops | Needs a deployed HTTPS origin and two phones. |
 | Exit: five people over 65 complete a check in < 30 s | ⬜ | owner | Usability session. |
-| Deploy: app.p2pmfa.org, p2pmfa.org, .com/.net redirects | 🟨 | ops | Approved follow-up e54dc24 live 2026-12-02. Deployment prep complete 2026-12-08: HSTS and `X-Frame-Options: DENY` added to `app/_headers`, CORP added to `site/_headers`, `manifest.webmanifest` description aligned, `verify:production` expanded to check every `sw.js`-cached app file, every `site/` page, headers and excluded tests, and `npm run preflight` + CI Wrangler `--dry-run` added (`docs/deploy.md`). Pending owner deploy (`npm run deploy` or CI token + `P2PMFA_DEPLOY_ENABLED`). |
+| Deploy: app.p2pmfa.org, p2pmfa.org, .com/.net redirects | ✅ | ops | CI deployed `3b0895e9` on 2026-12-08 with both Cloudflare secrets and `P2PMFA_DEPLOY_ENABLED=true`. All 129 public static files match the commit; live headers, all 107 cached assets, 17 procedure/print pages, test exclusions and five redirects pass. The verifier now accepts Cloudflare's exact same-origin `/index.html` to `/` redirect, with regression tests rejecting other destinations and repeated redirects. Future main pushes deploy after CI passes (`docs/deploy.md`). |
 | Publish builds by hash on hashbin (§8) | 🟨 | code/ops | Deterministic committed-source archive, per-file SHA-256 manifest and independent byte-for-byte rebuild check built. CI saves verified artifacts; optional pinned DBA Actions publish with signed workload provenance (`docs/releases.md`). Owner must configure a linked-account trust policy via `P2PMFA_HASHBIN_POLICY`; no HashBin build published yet. |
 
 ## Phase 2: slow down, circle, limits

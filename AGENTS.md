@@ -64,4 +64,4 @@ Node 22.13+ and Python 3 with `cryptography`. Run `npm install` first.
   verdicts: a failed check means "slow down and use another way", never "this is a fraud".
 - **No covert features.** Nothing that hides from the person it concerns.
 - Keep files under the size limits; split instead of growing.
-- Commit small and often; `main` does not deploy (there is no deploy yet).
+- Commit small and often; pushes to `main` deploy all three Workers after CI passes (`docs/deploy.md`).

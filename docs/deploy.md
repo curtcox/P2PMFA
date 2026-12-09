@@ -70,7 +70,7 @@ npm run verify:production
 - `app.p2pmfa.org/` serves `app/index.html` byte-for-byte with strict security headers (CSP,
   HSTS, COOP, CORP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`);
 - `/sw.js` matches this checkout byte-for-byte with `Cache-Control: no-cache`, and **every file
-  listed in `app/sw.js`** returns HTTP 200;
+  listed in `app/sw.js`** returns HTTP 200 (allowing one exact same-origin `/index.html` to `/` redirect);
 - private `*.test.js` files return 404;
 - `p2pmfa.org/` and **every procedure and print page** in `site/` load with strict headers
   (accepting at most one exact same-origin `.html`-stripping redirect);

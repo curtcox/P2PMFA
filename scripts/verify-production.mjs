@@ -70,11 +70,11 @@ export async function checks({
   const expect = (cond, msg) => {
     if (!cond) throw new Error(msg);
   };
-  const getSitePage = async (path) => {
-    let { res, text } = await get(`${SITE}${path}`);
+  const getHtmlPage = async (origin, path) => {
+    let { res, text } = await get(`${origin}${path}`);
     if ([301, 302, 307, 308].includes(res.status)) {
-      const canonical = `${SITE}${path.replace(/\.html$/, '')}`;
-      expect(new URL(res.headers.get('location') || '', `${SITE}${path}`).href === canonical, `unexpected redirect for ${path}`);
+      const canonical = `${origin}${path === '/index.html' ? '/' : path.replace(/\.html$/, '')}`;
+      expect(new URL(res.headers.get('location') || '', `${origin}${path}`).href === canonical, `unexpected redirect for ${path}`);
       ({ res, text } = await get(canonical));
     }
     return { res, text };
@@ -109,7 +109,7 @@ export async function checks({
   await check(`${APP} publishes all ${appFiles.length} service-worker cached assets`, async () => {
     const missing = [];
     await runBatched(appFiles, 8, async (path) => {
-      const { res } = await get(`${APP}${path}`);
+      const { res } = path === '/index.html' ? await getHtmlPage(APP, path) : await get(`${APP}${path}`);
       if (res.status !== 200) missing.push(`${path} (${res.status})`);
     });
     expect(missing.length === 0, `missing assets: ${missing.slice(0, 5).join(', ')}`);
@@ -141,7 +141,7 @@ export async function checks({
   await check(`${SITE} publishes all ${sitePages.length} procedure and print pages`, async () => {
     const missing = [];
     await runBatched(sitePages, 6, async (path) => {
-      const { res, text } = await getSitePage(path);
+      const { res, text } = await getHtmlPage(SITE, path);
       if (res.status !== 200) missing.push(`${path} (${res.status})`);
       if (path === '/procedures/safe-word.html' && !text.includes('id="not-safe"')) {
         missing.push(`${path} (missing D6 duress phrase section)`);

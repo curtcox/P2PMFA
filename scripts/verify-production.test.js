@@ -44,6 +44,36 @@ describe('production verifier and static site integrity', () => {
     expect(failedNames).toContain('test files public: /sw.test.js');
   });
 
+  it('accepts Cloudflare canonical HTML redirects for the cached index and site pages', async () => {
+    const realApp = createStaticHandler('app');
+    const realSite = createStaticHandler('site');
+    const appHandler = (url) => url === '/index.html'
+      ? { status: 307, headers: { location: '/' }, body: '' } : realApp(url);
+    const siteHandler = (url) => url.endsWith('.html')
+      ? { status: 308, headers: { location: url.slice(0, -5) }, body: '' } : realSite(url);
+    expect((await checks({ fetchImpl: makeLocalFetch({ appHandler, siteHandler }) }))
+      .filter(([ok]) => !ok)).toEqual([]);
+  });
+
+  it.each(['https://example.com/', '/other', '/?changed=1', '/index.html'])(
+    'rejects an unexpected cached index redirect to %s', async (location) => {
+      const realApp = createStaticHandler('app');
+      const appHandler = (url) => url === '/index.html'
+        ? { status: 307, headers: { location }, body: '' } : realApp(url);
+      const results = await checks({ fetchImpl: makeLocalFetch({ appHandler }) });
+      expect(results.filter(([ok]) => !ok).map(([, name]) => name).join('\n'))
+        .toContain('unexpected redirect for /index.html');
+    });
+
+  it('rejects a second redirect from the canonical app root', async () => {
+    const realApp = createStaticHandler('app');
+    const appHandler = (url) => ['/', '/index.html'].includes(url)
+      ? { status: 307, headers: { location: '/' }, body: '' } : realApp(url);
+    const results = await checks({ fetchImpl: makeLocalFetch({ appHandler }) });
+    expect(results.filter(([ok]) => !ok).map(([, name]) => name).join('\n'))
+      .toContain('missing assets: /index.html (307)');
+  });
+
   it('has no broken internal links or inline scripts across all site HTML pages', () => {
     const htmls = [];
     const walk = (dir) => {
