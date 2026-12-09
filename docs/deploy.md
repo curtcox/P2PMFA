@@ -42,14 +42,69 @@ gh secret set CLOUDFLARE_ACCOUNT_ID
 gh variable set P2PMFA_DEPLOY_ENABLED --body true
 ```
 
-## Before every deploy that changes app files
+## Before every deploy
 
-Bump `VERSION` in `app/sw.js` so installed copies pick up the new files.
+1. If any file in `app/` changed, bump `VERSION` in `app/sw.js` so installed copies pick up the
+   new files (already checked against `FILES` by `app/sw.test.js`).
+2. Run the local pre-deploy gate and browser tests on a clean checkout:
 
-`npm run verify:production` checks that the live service worker exactly matches this checkout,
-that both home pages and the guides load, that private test files are excluded and redirects
-are correct. Run it before the owner tests in [`owner-checks.md`](owner-checks.md).
-Procedure `.html` links may redirect once to the same path without `.html`; the verifier
-requires that exact same-origin destination and checks it loads successfully.
+```bash
+npm run preflight
+npm run test:e2e
+```
+
+`npm run preflight` runs lint, file-size limits, disclosure checks, vendor hashes, printable-guide
+checks, guarded-line asset checks, all seven Python protocol-vector checks, unit tests (including
+the static site link check and local verification of `scripts/verify-production.mjs`), reproducible
+release packaging (`release:build` + `release:verify`), and Wrangler `--dry-run` packaging for all
+three Workers.
+
+3. Deploy and verify live:
+
+```bash
+npm run deploy
+npm run verify:production
+```
+
+`npm run verify:production` checks that:
+- `app.p2pmfa.org/` serves `app/index.html` byte-for-byte with strict security headers (CSP,
+  HSTS, COOP, CORP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`);
+- `/sw.js` matches this checkout byte-for-byte with `Cache-Control: no-cache`, and **every file
+  listed in `app/sw.js`** returns HTTP 200;
+- private `*.test.js` files return 404;
+- `p2pmfa.org/` and **every procedure and print page** in `site/` load with strict headers
+  (accepting at most one exact same-origin `.html`-stripping redirect);
+- all five redirect domains return 301/308 to `https://p2pmfa.org` with HSTS and `no-referrer`.
+
+Run `npm run verify:production` before the owner tests in [`owner-checks.md`](owner-checks.md).
 Keep Workers' default HTML handling: `html_handling = "none"` causes `/` to return 404 even
-when `index.html` is uploaded. The two roots are checked explicitly after every deploy.
+when `index.html` is uploaded.
+
+## Scope of pending deploy vs sibling services
+
+Deploying the three P2PMFA Workers publishes all built **offline/local features** (Phases 1–6
+and Fragment Kit FK1–FK2: encrypted response-note export/opening, local disclosure panel,
+slow-down screen, relationship prompts, red-flag checker, call-log monitor, speakerphone
+listener, guarded-line offline `.env` builder, NFC/FIDO2 tokens, offline circle vouching,
+payment-change check, office device, meeting check, Procedures pack v2 + D6 duress phrase + P12
+at-work guide, and `#/check`, `#/sign-link`, `#/verify-link`).
+
+Optional online features (SubEtha alerts/background push, Cronly reminders, HashBin account-circle
+and encrypted evidence publishing) stay **off by default** and require explicit per-feature consent
+plus the owner's own accounts. Their sibling service enhancements currently live on isolated
+branches (`docs/phase2-integration.md`) and must be merged/deployed in those repos before live
+production acceptance of online flows.
+
+## Rollback
+
+Cloudflare keeps prior Worker versions. To roll back any Worker individually:
+
+```bash
+npx wrangler rollback -c wrangler.app.toml
+npx wrangler rollback -c wrangler.site.toml
+npx wrangler rollback -c wrangler.redirect.toml
+```
+
+Rolling back `p2pmfa-app` never deletes pair keys (IndexedDB stays on `https://app.p2pmfa.org`),
+but never downgrade IndexedDB schema versions without checking migration compatibility in
+`app/js/store.js`.

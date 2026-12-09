@@ -31,25 +31,36 @@ export function parseHeaders(text) {
   return rules;
 }
 
-/** Build a server without choosing a port, so local acceptance can own an ephemeral listener. */
-export function createStaticServer(root) {
+/** Pure static asset resolver matching Wrangler's _headers and *.test.js exclusion. */
+export function createStaticHandler(root) {
   const headersFile = join(root, '_headers');
   const rules = existsSync(headersFile) ? parseHeaders(readFileSync(headersFile, 'utf8')) : [];
-  return createServer((req, res) => {
-    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const rootNorm = normalize(root);
+  return (rawUrl) => {
+    const path = decodeURIComponent(new URL(rawUrl, 'http://x').pathname);
     let file = normalize(join(root, path));
-    if (!file.startsWith(normalize(root))) return res.writeHead(403).end();
-    if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
-    if (!existsSync(file) && !extname(file) && existsSync(`${file}.html`)) file = `${file}.html`;
-    const found = existsSync(file);
+    if (!file.startsWith(rootNorm)) return { status: 403, headers: {}, body: '' };
+    const blocked = file.endsWith('.test.js') || path.endsWith('/_headers') || path === '/_headers' || path.endsWith('/.assetsignore') || path === '/.assetsignore';
+    if (!blocked && existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
+    if (!blocked && !existsSync(file) && !extname(file) && existsSync(`${file}.html`)) file = `${file}.html`;
+    const found = !blocked && existsSync(file) && statSync(file).isFile();
     if (!found) file = join(root, '404.html');
     const headers = { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' };
     for (const rule of rules) {
       const prefix = rule.pattern.replace(/\*$/, '');
       if (rule.pattern.endsWith('*') ? path.startsWith(prefix) : path === rule.pattern) Object.assign(headers, rule.headers);
     }
-    if (!existsSync(file)) return res.writeHead(404, headers).end('Not found');
-    res.writeHead(found ? 200 : 404, headers).end(readFileSync(file));
+    if (!existsSync(file)) return { status: 404, headers, body: 'Not found' };
+    return { status: found ? 200 : 404, headers, body: readFileSync(file) };
+  };
+}
+
+/** Build a server without choosing a port, so local acceptance can own an ephemeral listener. */
+export function createStaticServer(root) {
+  const handle = createStaticHandler(root);
+  return createServer((req, res) => {
+    const reply = handle(req.url);
+    res.writeHead(reply.status, reply.headers).end(reply.body);
   });
 }
 

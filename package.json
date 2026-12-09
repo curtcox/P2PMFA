@@ -31,6 +31,7 @@
     "test:account-circle:browser": "node scripts/test-phase2.mjs --account-circle-browser",
     "test:evidence-publish:browser": "node scripts/test-phase2.mjs --evidence-publish-browser",
     "prepare": "node scripts/install-git-hooks.mjs",
+    "preflight": "node scripts/preflight.mjs",
     "deploy": "wrangler deploy -c wrangler.app.toml && wrangler deploy -c wrangler.site.toml && wrangler deploy -c wrangler.redirect.toml",
     "verify:production": "node scripts/verify-production.mjs"
   },

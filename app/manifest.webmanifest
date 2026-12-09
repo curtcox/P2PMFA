@@ -1,7 +1,7 @@
 {
   "name": "P2PMFA: is it really you?",
   "short_name": "P2PMFA",
-  "description": "Prove it is really you to the people you trust. Works offline. Sends nothing.",
+  "description": "Prove it is really you to the people you trust. Local checks work offline. Online alerts are optional.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

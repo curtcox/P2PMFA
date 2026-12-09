@@ -4,16 +4,56 @@
  *   node scripts/verify-production.mjs
  * Override hosts for staging with APP_ORIGIN, SITE_ORIGIN (no trailing slash).
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const APP = process.env.APP_ORIGIN || 'https://app.p2pmfa.org';
-const SITE = process.env.SITE_ORIGIN || 'https://p2pmfa.org';
-const REDIRECTS = ['https://p2pmfa.com', 'https://www.p2pmfa.com', 'https://p2pmfa.net', 'https://www.p2pmfa.net', 'https://www.p2pmfa.org'];
+const DEFAULT_APP = 'https://app.p2pmfa.org';
+const DEFAULT_SITE = 'https://p2pmfa.org';
+const DEFAULT_REDIRECTS = [
+  'https://p2pmfa.com',
+  'https://www.p2pmfa.com',
+  'https://p2pmfa.net',
+  'https://www.p2pmfa.net',
+  'https://www.p2pmfa.org',
+];
+const EXCLUDED_TESTS = ['/sw.test.js', '/js/core/protocol.test.js', '/js/call-log-monitor.test.js', '/js/guarded-line-config.test.js'];
 
 const summary = (feature) => JSON.parse(readFileSync(`disclosures/${feature}.json`, 'utf8')).summary;
 
-export async function checks() {
+/** Every asset path listed in app/sw.js FILES (excluding './'). */
+export function cachedAppFiles() {
+  const sw = readFileSync('app/sw.js', 'utf8');
+  return [...sw.matchAll(/^\s+'([^']+)',$/gm)].map((m) => m[1]).filter((f) => f !== './').map((f) => `/${f}`);
+}
+
+/** Every HTML guide/printable page in site/procedures/ and site/print/. */
+export function siteHtmlPages() {
+  const pages = [];
+  for (const dir of ['procedures', 'print']) {
+    for (const file of readdirSync(join('site', dir)).sort()) {
+      if (file.endsWith('.html')) pages.push(`/${dir}/${file}`);
+    }
+  }
+  return pages;
+}
+
+async function runBatched(items, concurrency, fn) {
+  const out = [];
+  for (let i = 0; i < items.length; i += concurrency) {
+    out.push(...await Promise.all(items.slice(i, i + concurrency).map(fn)));
+  }
+  return out;
+}
+
+export async function checks({
+  appOrigin = process.env.APP_ORIGIN || DEFAULT_APP,
+  siteOrigin = process.env.SITE_ORIGIN || DEFAULT_SITE,
+  redirects = process.env.SKIP_REDIRECTS === '1' ? [] : DEFAULT_REDIRECTS,
+  fetchImpl = fetch,
+} = {}) {
+  const APP = appOrigin.replace(/\/+$/, '');
+  const SITE = siteOrigin.replace(/\/+$/, '');
   const results = [];
   const check = async (name, fn) => {
     try {
@@ -24,49 +64,104 @@ export async function checks() {
     }
   };
   const get = async (url, opts) => {
-    const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15000), ...opts });
+    const res = await fetchImpl(url, { redirect: 'manual', signal: AbortSignal.timeout(15000), ...opts });
     return { res, text: res.status === 200 ? await res.text() : '' };
   };
   const expect = (cond, msg) => {
     if (!cond) throw new Error(msg);
   };
+  const getSitePage = async (path) => {
+    let { res, text } = await get(`${SITE}${path}`);
+    if ([301, 302, 307, 308].includes(res.status)) {
+      const canonical = `${SITE}${path.replace(/\.html$/, '')}`;
+      expect(new URL(res.headers.get('location') || '', `${SITE}${path}`).href === canonical, `unexpected redirect for ${path}`);
+      ({ res, text } = await get(canonical));
+    }
+    return { res, text };
+  };
 
-  await check(`${APP}/ serves the app with its CSP`, async () => {
+  await check(`${APP}/ serves the app with security headers and exact index.html`, async () => {
     const { res, text } = await get(`${APP}/`);
     expect(res.status === 200, `status ${res.status}`);
-    expect(/script-src 'self'/.test(res.headers.get('content-security-policy') || ''), 'missing CSP');
+    const csp = res.headers.get('content-security-policy') || '';
+    expect(/script-src 'self'/.test(csp), 'missing script-src CSP');
+    expect(/frame-src https:\/\/devicebasedauth\.org/.test(csp), 'missing DBA frame-src CSP');
+    expect(/frame-ancestors 'none'/.test(csp), 'missing frame-ancestors CSP');
+    expect(/object-src 'none'/.test(csp), 'missing object-src CSP');
+    expect(res.headers.get('x-content-type-options') === 'nosniff', 'missing nosniff');
+    expect(res.headers.get('referrer-policy') === 'no-referrer', 'missing Referrer-Policy');
+    expect(res.headers.get('cross-origin-opener-policy') === 'same-origin', 'missing COOP');
+    expect(res.headers.get('cross-origin-resource-policy') === 'same-origin', 'missing CORP');
+    expect(res.headers.get('x-frame-options') === 'DENY', 'missing X-Frame-Options');
+    expect(/max-age=\d+/.test(res.headers.get('strict-transport-security') || ''), 'missing HSTS');
     expect(text.includes(summary('id-app')), 'disclosure summary missing from index.html');
+    expect(text === readFileSync('app/index.html', 'utf8'), 'index.html differs from this checkout');
   });
-  for (const path of ['/sw.js', '/js/core/protocol.js', '/vendor/jsQR.js', '/manifest.webmanifest', '/js/device-unlock.js', '/js/safety-guides.js', '/js/screens/limits.js', '/js/screens/response.js']) {
-    await check(`${APP}${path} is published`, async () => expect((await get(`${APP}${path}`)).res.status === 200, 'not 200'));
-  }
-  await check(`${APP}/sw.js matches this checkout`, async () => {
-    const { text } = await get(`${APP}/sw.js`);
+
+  await check(`${APP}/sw.js matches this checkout with no-cache`, async () => {
+    const { res, text } = await get(`${APP}/sw.js`);
+    expect(res.status === 200, `status ${res.status}`);
+    expect((res.headers.get('cache-control') || '').includes('no-cache'), 'missing no-cache on /sw.js');
     expect(text === readFileSync('app/sw.js', 'utf8'), 'different build: deploy this checkout before running owner checks');
   });
-  await check(`${APP} does not publish tests`, async () => expect((await get(`${APP}/js/core/protocol.test.js`)).res.status === 404, 'test file is public'));
-  await check(`${SITE}/ serves the site`, async () => {
+
+  const appFiles = cachedAppFiles();
+  await check(`${APP} publishes all ${appFiles.length} service-worker cached assets`, async () => {
+    const missing = [];
+    await runBatched(appFiles, 8, async (path) => {
+      const { res } = await get(`${APP}${path}`);
+      if (res.status !== 200) missing.push(`${path} (${res.status})`);
+    });
+    expect(missing.length === 0, `missing assets: ${missing.slice(0, 5).join(', ')}`);
+  });
+
+  await check(`${APP} excludes test files`, async () => {
+    const exposed = [];
+    for (const path of EXCLUDED_TESTS) {
+      const { res } = await get(`${APP}${path}`);
+      if (res.status !== 404) exposed.push(`${path} (${res.status})`);
+    }
+    expect(exposed.length === 0, `test files public: ${exposed.join(', ')}`);
+  });
+
+  await check(`${SITE}/ serves the site with security headers`, async () => {
     const { res, text } = await get(`${SITE}/`);
     expect(res.status === 200, `status ${res.status}`);
-    expect(/connect-src 'none'/.test(res.headers.get('content-security-policy') || ''), 'missing CSP');
+    const csp = res.headers.get('content-security-policy') || '';
+    expect(/connect-src 'none'/.test(csp), 'missing connect-src none CSP');
+    expect(/frame-ancestors 'none'/.test(csp), 'missing frame-ancestors CSP');
+    expect(res.headers.get('x-content-type-options') === 'nosniff', 'missing nosniff');
+    expect(res.headers.get('x-frame-options') === 'DENY', 'missing X-Frame-Options');
+    expect(res.headers.get('cross-origin-resource-policy') === 'same-origin', 'missing CORP');
+    expect(/max-age=\d+/.test(res.headers.get('strict-transport-security') || ''), 'missing HSTS');
     expect(text.replace(/\s+/g, ' ').includes(summary('site')), 'disclosure summary missing');
   });
-  for (const path of ['/procedures/money-rule.html', '/procedures/limits-checkup.html', '/procedures/after-a-scam.html']) {
-    await check(`${SITE}${path} is published`, async () => {
-      let { res } = await get(`${SITE}${path}`);
-      if ([301, 302, 307, 308].includes(res.status)) {
-        const canonical = `${SITE}${path.replace(/\.html$/, '')}`;
-        expect(new URL(res.headers.get('location') || '', `${SITE}${path}`).href === canonical, 'unexpected HTML redirect');
-        ({ res } = await get(canonical));
+
+  const sitePages = siteHtmlPages();
+  await check(`${SITE} publishes all ${sitePages.length} procedure and print pages`, async () => {
+    const missing = [];
+    await runBatched(sitePages, 6, async (path) => {
+      const { res, text } = await getSitePage(path);
+      if (res.status !== 200) missing.push(`${path} (${res.status})`);
+      if (path === '/procedures/safe-word.html' && !text.includes('id="not-safe"')) {
+        missing.push(`${path} (missing D6 duress phrase section)`);
       }
-      expect(res.status === 200, `status ${res.status}`);
     });
-  }
-  for (const origin of REDIRECTS) {
+    expect(missing.length === 0, `broken pages: ${missing.slice(0, 5).join(', ')}`);
+  });
+
+  await check(`${SITE} returns 404 for unknown paths`, async () => {
+    const { res } = await get(`${SITE}/no-such-p2pmfa-page`);
+    expect(res.status === 404, `status ${res.status}`);
+  });
+
+  for (const origin of redirects) {
     await check(`${origin}/x redirects to the site`, async () => {
       const { res } = await get(`${origin}/x`);
       expect([301, 308].includes(res.status), `status ${res.status}`);
       expect(res.headers.get('location') === `${SITE}/x`, `location ${res.headers.get('location')}`);
+      expect(/max-age=\d+/.test(res.headers.get('strict-transport-security') || ''), 'missing HSTS on redirect');
+      expect(res.headers.get('referrer-policy') === 'no-referrer', 'missing Referrer-Policy on redirect');
     });
   }
   return results;
