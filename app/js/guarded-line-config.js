@@ -66,6 +66,13 @@ export function guardConfig(env = {}) {
   if (elevenLabsApiKey && !ELEVENLABS_KEY.test(elevenLabsApiKey)) errors.push('ELEVENLABS_API_KEY must be 16-200 printable characters without spaces, or empty.');
   if (elevenLabsApiKey && !elevenLabsVoiceId) errors.push('ELEVENLABS_VOICE_ID is required when ELEVENLABS_API_KEY is set.');
   const elevenLabsEnabled = Boolean(elevenLabsVoiceId && elevenLabsApiKey && ELEVENLABS_VOICE.test(elevenLabsVoiceId) && ELEVENLABS_KEY.test(elevenLabsApiKey));
+  const guardedNumber = String(env.GUARDED_NUMBER || '').trim();
+  if (guardedNumber && !US_NUMBER.test(guardedNumber)) errors.push('GUARDED_NUMBER must be a US number like +12025550100, or empty.');
+  if (guardedNumber && guardedNumber === ownerNumber) errors.push('GUARDED_NUMBER must be your Twilio number, not OWNER_NUMBER.');
+  const slowdownToken = String(env.SLOWDOWN_TOKEN || '');
+  if (slowdownToken && slowdownToken.length < 32) errors.push('SLOWDOWN_TOKEN must be at least 32 characters, or left empty to turn off the slow-down button webhook.');
+  if (slowdownToken && !guardedNumber) errors.push('GUARDED_NUMBER is required when SLOWDOWN_TOKEN is set.');
+  if (slowdownToken && circle.length === 0) errors.push('At least one CIRCLE_NUMBERS entry is required when SLOWDOWN_TOKEN is set.');
   return Object.freeze({
     ok: errors.length === 0,
     errors: Object.freeze(errors),
@@ -81,6 +88,8 @@ export function guardConfig(env = {}) {
     elevenLabsVoiceId,
     elevenLabsApiKey: elevenLabsEnabled ? elevenLabsApiKey : '',
     elevenLabsEnabled,
+    guardedNumber: US_NUMBER.test(guardedNumber) ? guardedNumber : '',
+    slowdownToken: slowdownToken.length >= 32 ? slowdownToken : '',
   });
 }
 
@@ -99,6 +108,7 @@ export function guardNewToken(cryptoObj = globalThis.crypto) {
 export function guardEnvText({
   ownerName, ownerNumber, allow = [], circle = [], syncService, ttl = GUARD_DEFAULT_TTL,
   exportToken = '', voice = 'Polly.Joanna', askForWords = false, elevenLabsVoiceId = '',
+  guardedNumber = '', slowdownToken = '',
 }) {
   const env = {
     OWNER_NUMBER: ownerNumber,
@@ -111,6 +121,8 @@ export function guardEnvText({
     SCREEN_VOICE: voice,
     ASK_FOR_WORDS: askForWords ? 'true' : 'false',
     ELEVENLABS_VOICE_ID: String(elevenLabsVoiceId ?? '').trim(),
+    GUARDED_NUMBER: String(guardedNumber ?? '').trim(),
+    SLOWDOWN_TOKEN: slowdownToken,
   };
   const checked = guardConfig(env);
   if (!checked.ok) throw new Error(checked.errors.join(' '));

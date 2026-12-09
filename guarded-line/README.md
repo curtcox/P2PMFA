@@ -59,8 +59,13 @@ announcement and "not set up yet"):
 | `CIRCLE_NUMBERS` | Optional. Up to three numbers called once when a warning is heard. Ask them first. |
 | `SYNC_SERVICE_SID` | Your Sync service (`IS…`). |
 | `TRANSCRIPT_TTL_SECONDS` | How long text is kept, 600 to 604800. Default one day. |
-| `EXPORT_TOKEN` | Optional, 32+ random characters. Empty keeps transcript export off. |
+| `EXPORT_TOKEN` | Optional, 32+ random characters. Empty keeps transcript export and `/transcript-review` off. |
 | `SCREEN_VOICE` | Optional Twilio voice, default `Polly.Joanna`. |
+| `ASK_FOR_WORDS` | Optional `true`/`false` (default `false`). When `true`, asks every caller (including saved numbers) for code words before ringing you; you still verify against your app or paper sheet. |
+| `ELEVENLABS_VOICE_ID` | Optional ElevenLabs voice ID (10–40 letters/digits) for fixed, non-personal screening prompts only. |
+| `ELEVENLABS_API_KEY` | Optional ElevenLabs API key. Used only when `ELEVENLABS_VOICE_ID` is also set; never sent caller speech or transcripts. |
+| `GUARDED_NUMBER` | Optional US Twilio number (`+1…`), required only when `SLOWDOWN_TOKEN` is set. |
+| `SLOWDOWN_TOKEN` | Optional, 32+ random characters. Enables `POST /slowdown-webhook` (H6 physical slow-down button, 10-minute cooldown). |
 
 ## Consent and the law
 
@@ -73,8 +78,8 @@ can hang up. Tell the people in your circle before you add them. This is not leg
 - `src/flow.js` is the pure call flow (TwiML text, rule decisions). It imports the app's
   `app/js/red-flags.js` and `app/js/guarded-line-config.js` (settings checks, shared with the
   app's setup screen).
-- `assets/guard.private.js` is generated from those three files by `npm run guarded-line:write`;
-  CI runs `npm run check:guarded-line`. Never edit it by hand.
+- `assets/red-flags.private.js` and `assets/guard.private.js` are generated from those three files by `npm run guarded-line:write`;
+  CI runs `npm run check:guarded-line`. Never edit them by hand.
 - `assets/runtime.private.js` holds the Twilio REST and Sync helpers; `functions/` are thin
   endpoints. `test/` runs them against an in-memory Twilio stand-in (`npm test`).
 - Design notes and limits: [`../docs/guarded-line.md`](../docs/guarded-line.md).

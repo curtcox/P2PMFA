@@ -41,6 +41,8 @@ export function guardedLineScreen() {
   const voice = h('select', { testid: 'gl-voice' }, ...GUARD_VOICES.map((v) => h('option', { value: v }, v)));
   const askWordsOn = h('input', { type: 'checkbox', testid: 'gl-ask-words' });
   const elevenVoice = text('gl-elevenlabs-voice', { maxlength: '40', spellcheck: 'false', autocapitalize: 'none', placeholder: 'Optional voice ID (10-40 letters/digits)' });
+  const guardedNumberInput = text('gl-guarded-number', { inputmode: 'tel', maxlength: '20', placeholder: 'Optional: your Twilio US number' });
+  const slowdownOn = h('input', { type: 'checkbox', testid: 'gl-slowdown-webhook' });
   const exportOn = h('input', { type: 'checkbox', testid: 'gl-export' });
   const errors = h('div', { role: 'alert', testid: 'gl-errors' });
   const output = h('div', { testid: 'gl-output' });
@@ -77,16 +79,26 @@ export function guardedLineScreen() {
     if (!/^IS[0-9a-f]{32}$/.test(sync.value.trim())) problems.push('Sync service: copy the SID that starts with IS from the Twilio console.');
     const elevenVoiceId = elevenVoice.value.trim();
     if (elevenVoiceId && !guardValidElevenLabsVoice(elevenVoiceId)) problems.push('ElevenLabs voice ID: use 10 to 40 letters and digits, or leave empty.');
+    let guardedNumber = '';
+    if (guardedNumberInput.value.trim()) {
+      guardedNumber = guardNormalizeNumber(guardedNumberInput.value) || '';
+      if (!guardedNumber) problems.push('Guarded line Twilio number: use a US number like (202) 555-0100, or leave empty.');
+      else if (guardedNumber === owner) problems.push('Guarded line Twilio number must be your Twilio number, not your own phone number.');
+    }
+    if (slowdownOn.checked && !guardedNumber) problems.push('Physical slow-down button webhook needs your Twilio guarded number above.');
+    if (slowdownOn.checked && circleNumbers.length === 0) problems.push('Physical slow-down button webhook needs at least one circle number above.');
     if (problems.length) {
       errors.replaceChildren(h('p', { class: 'error' }, 'Please fix these first:'), h('ul', { class: 'rules' }, ...problems.map((p) => h('li', {}, p))));
       return;
     }
     const exportToken = exportOn.checked ? guardNewToken() : '';
+    const slowdownToken = slowdownOn.checked ? guardNewToken() : '';
     let envText;
     try {
       envText = guardEnvText({
         ownerName: name, ownerNumber: owner, allow, circle: circleNumbers, syncService: sync.value.trim(),
-        ttl: Number(keep.value), exportToken, voice: voice.value, askForWords: askWordsOn.checked, elevenLabsVoiceId: elevenVoiceId,
+        ttl: Number(keep.value), exportToken, voice: voice.value, askForWords: askWordsOn.checked,
+        elevenLabsVoiceId: elevenVoiceId, guardedNumber, slowdownToken,
       });
     } catch (error) {
       errors.replaceChildren(h('p', { class: 'error' }, String(error.message || error)));
@@ -114,6 +126,7 @@ export function guardedLineScreen() {
         }, '', 'gl-copy')),
       copied,
       exportToken ? h('p', { class: 'note warn', testid: 'gl-token-note' }, 'The file holds your transcript password (EXPORT_TOKEN). Save it in your password manager. Anyone with it and your Functions address can read your latest call transcript.') : null,
+      slowdownToken ? h('p', { class: 'note warn', testid: 'gl-slowdown-note' }, 'The file holds your physical slow-down button password (SLOWDOWN_TOKEN). Point your button or watch (such as PebbleWatchButton) at POST https://<your-functions-address>/slowdown-webhook with header Authorization: Bearer <SLOWDOWN_TOKEN>. Calls to your circle are limited to once every 10 minutes.') : null,
       h('h2', {}, 'Then'),
       h('ol', { class: 'rules' },
         h('li', {}, 'Put the file in the guarded-line folder and rename it to .env.'),
@@ -126,8 +139,9 @@ export function guardedLineScreen() {
   const clear = () => {
     resetOutput();
     errors.replaceChildren();
-    for (const input of [ownerName, ownerNumber, sync, elevenVoice, ...circle, ...allowRows.flatMap((r) => [r.name, r.number])]) input.value = '';
+    for (const input of [ownerName, ownerNumber, sync, elevenVoice, guardedNumberInput, ...circle, ...allowRows.flatMap((r) => [r.name, r.number])]) input.value = '';
     askWordsOn.checked = false;
+    slowdownOn.checked = false;
     exportOn.checked = false;
   };
 
@@ -157,6 +171,8 @@ export function guardedLineScreen() {
     field('Screener voice (Twilio)', voice),
     h('label', { class: 'pair-link' }, askWordsOn, ' Ask every caller (including saved numbers) for code words before ringing me'),
     field('Optional: ElevenLabs voice ID for fixed screening prompts', elevenVoice, 'Paste your ElevenLabs API key directly into .env afterwards; this app never handles your key. Only fixed screening sentences are sent.'),
+    field('Optional: your Twilio guarded phone number', guardedNumberInput, 'Needed only if you turn on the physical slow-down button webhook below.'),
+    h('label', { class: 'pair-link' }, slowdownOn, ' Enable a physical slow-down button webhook (H6 / PebbleWatchButton — makes a password)'),
     h('label', { class: 'pair-link' }, exportOn, ' Let me download or review call transcripts afterwards (makes a password)'),
     h('div', { class: 'actions' },
       button('Make my settings file', build, 'primary', 'gl-build'),

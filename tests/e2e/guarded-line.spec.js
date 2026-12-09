@@ -27,6 +27,8 @@ test('guarded-line setup builds a settings file offline, explains problems plain
   await page.getByTestId('gl-keep').selectOption({ label: '3 days' });
   await page.getByTestId('gl-ask-words').check();
   await page.getByTestId('gl-elevenlabs-voice').fill('VoiceId123456');
+  await page.getByTestId('gl-guarded-number').fill('(202) 555-0100');
+  await page.getByTestId('gl-slowdown-webhook').check();
   await page.getByTestId('gl-export').check();
   await page.getByTestId('gl-build').click();
   const env = await page.getByTestId('gl-env').inputValue();
@@ -38,8 +40,11 @@ test('guarded-line setup builds a settings file offline, explains problems plain
   expect(env).toContain('ASK_FOR_WORDS=true');
   expect(env).toContain('ELEVENLABS_VOICE_ID=VoiceId123456');
   expect(env).toContain('ELEVENLABS_API_KEY=');
+  expect(env).toContain('GUARDED_NUMBER=+12025550100');
+  expect(env).toMatch(/SLOWDOWN_TOKEN=[A-Za-z0-9_-]{43}\n/);
   expect(env).toMatch(/EXPORT_TOKEN=[A-Za-z0-9_-]{43}\n/);
   await expect(page.getByTestId('gl-token-note')).toBeVisible();
+  await expect(page.getByTestId('gl-slowdown-note')).toBeVisible();
 
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('gl-download').click()]);
   expect(download.suggestedFilename()).toBe('guarded-line.env');

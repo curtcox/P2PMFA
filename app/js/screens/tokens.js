@@ -102,8 +102,9 @@ export async function tokensScreen() {
 
     h('h2', {}, '4. Physical slow-down buttons and landline blockers'),
     h('ul', { class: 'rules' },
-      h('li', {}, h('strong', {}, 'Smartwatch or Bluetooth button: '), 'Set a shortcut or button (such as a watch button or PebbleWatchButton) to open your slow-down link or trigger a reminder.'),
+      h('li', {}, h('strong', {}, 'Smartwatch or Bluetooth button (H6): '), 'Set a shortcut or button (such as PebbleWatchButton, Apple Shortcuts, or a Bluetooth button) to open your slow-down link, or to send POST https://<your-guarded-line-address>/slowdown-webhook with Authorization: Bearer <SLOWDOWN_TOKEN> to ask your circle to call you back (limited to once every 10 minutes).'),
       h('li', {}, h('strong', {}, 'Landline call blocker with an allow-list ($30–$100): '), 'Lets saved family, friends, and doctors ring through while blocking unknown callers. No app setup needed.')),
+    link('Set up guarded line and slow-down button webhook', '#/guarded-line', 'quiet', 'tokens-guarded-line'),
     note('These physical tools make stopping easier, but no device can block every scam by itself. Always rely on your family rules and calling back on a number you already had.'),
     link('Back to the start', '#/', 'quiet'));
 }

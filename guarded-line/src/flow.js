@@ -14,6 +14,7 @@ export { guardConfig };
 export const GUARD_ANNOUNCEMENT = 'This is a guarded line. Calls are screened by an automated assistant and transcribed as text to check for scams. No audio is recorded.';
 export const GUARD_MAX_INTRO = 200;
 export const GUARD_MAX_LINE = 500;
+export const GUARD_SLOWDOWN_COOLDOWN_MS = 10 * 60 * 1000;
 const SID = /^CA[0-9a-f]{32}$/;
 
 /** Fixed, non-personal prompts allowed for optional ElevenLabs screening audio. */
@@ -179,6 +180,21 @@ export const guardCircleJoin = (config, parentSid) => response(
   say(config, 'Joining. Speak calmly. You can suggest hanging up and calling back.'),
   el('Dial', {}, el('Conference', { startConferenceOnEnter: 'true', endConferenceOnExit: 'false', beep: 'true' }, guardEscape(guardConference(parentSid)))),
 );
+
+/** Played to a circle member when the owner triggers their physical slow-down button (H6). */
+export const guardSlowdownCircleCall = (config) => response(
+  say(config, `This is a slow-down alert for ${config.ownerName}. They pressed their slow-down button and asked you to call them on a number you already have. Goodbye.`),
+  el('Hangup'),
+);
+
+/** Enforces a 10-minute cooldown between physical slow-down webhook triggers. */
+export function guardSlowdownCooldown(lastAtMs, nowMs) {
+  if (!Number.isFinite(lastAtMs) || lastAtMs <= 0) return { allowed: true, remainingSeconds: 0 };
+  const elapsed = nowMs - lastAtMs;
+  if (elapsed >= GUARD_SLOWDOWN_COOLDOWN_MS) return { allowed: true, remainingSeconds: 0 };
+  const remainingMs = elapsed < 0 ? GUARD_SLOWDOWN_COOLDOWN_MS : GUARD_SLOWDOWN_COOLDOWN_MS - elapsed;
+  return { allowed: false, remainingSeconds: Math.ceil(remainingMs / 1000) };
+}
 
 /** Parses one real-time transcription callback. Returns null for events to ignore. */
 export function guardTranscriptLine(event) {

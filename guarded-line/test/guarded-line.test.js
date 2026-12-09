@@ -286,4 +286,43 @@ describe('guarded-line Functions', () => {
     expect(JSON.parse(calls[0].req.body).text).toBe(GUARD_ANNOUNCEMENT);
     expect(calls[0].req.body).not.toContain('Grandma');
   });
+
+  it('triggers H6 slow-down circle calls once per 10-minute cooldown via /slowdown-webhook', async () => {
+    const fake = fakeClient();
+    const webhookFn = loadFunction('slowdown-webhook');
+    const circleCallFn = loadFunction('slowdown-circle-call.protected');
+    expect((await invoke(webhookFn, contextFor(fake.client), {})).status).toBe(404);
+
+    let now = 1_700_000_000_000;
+    const token = 's'.repeat(40);
+    const ctx = contextFor(fake.client, {
+      GUARDED_NUMBER: '+12025550100',
+      SLOWDOWN_TOKEN: token,
+      _now: () => now,
+    });
+
+    expect((await invoke(webhookFn, ctx, {})).status).toBe(401);
+    const auth = { request: { headers: { authorization: `Bearer ${token}` } } };
+    const first = await invoke(webhookFn, ctx, auth);
+    expect(first.status).toBe(200);
+    expect(JSON.parse(first.body)).toEqual({ ok: true, called: 1, cooldownSeconds: 600 });
+    expect(fake.log.filter((l) => l[0] === 'call.create' && l[2].to === '+12025550177')).toHaveLength(1);
+
+    // Second press within 10 minutes makes zero additional calls.
+    now += 60_000;
+    const cooled = await invoke(webhookFn, ctx, auth);
+    expect(cooled.status).toBe(200);
+    expect(JSON.parse(cooled.body)).toEqual({ ok: true, called: 0, cooldownRemainingSeconds: 540 });
+    expect(fake.log.filter((l) => l[0] === 'call.create')).toHaveLength(1);
+
+    // After 10 minutes, another press is allowed.
+    now += 600_000;
+    const again = await invoke(webhookFn, ctx, auth);
+    expect(JSON.parse(again.body).called).toBe(1);
+    expect(fake.log.filter((l) => l[0] === 'call.create')).toHaveLength(2);
+
+    const twiml = await invoke(circleCallFn, ctx, {});
+    expect(twiml.body).toContain('slow-down alert for Grandma');
+    expect(twiml.body).toContain('number you already have');
+  });
 });

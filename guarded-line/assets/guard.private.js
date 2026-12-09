@@ -73,6 +73,13 @@ function guardConfig(env = {}) {
   if (elevenLabsApiKey && !ELEVENLABS_KEY.test(elevenLabsApiKey)) errors.push('ELEVENLABS_API_KEY must be 16-200 printable characters without spaces, or empty.');
   if (elevenLabsApiKey && !elevenLabsVoiceId) errors.push('ELEVENLABS_VOICE_ID is required when ELEVENLABS_API_KEY is set.');
   const elevenLabsEnabled = Boolean(elevenLabsVoiceId && elevenLabsApiKey && ELEVENLABS_VOICE.test(elevenLabsVoiceId) && ELEVENLABS_KEY.test(elevenLabsApiKey));
+  const guardedNumber = String(env.GUARDED_NUMBER || '').trim();
+  if (guardedNumber && !US_NUMBER.test(guardedNumber)) errors.push('GUARDED_NUMBER must be a US number like +12025550100, or empty.');
+  if (guardedNumber && guardedNumber === ownerNumber) errors.push('GUARDED_NUMBER must be your Twilio number, not OWNER_NUMBER.');
+  const slowdownToken = String(env.SLOWDOWN_TOKEN || '');
+  if (slowdownToken && slowdownToken.length < 32) errors.push('SLOWDOWN_TOKEN must be at least 32 characters, or left empty to turn off the slow-down button webhook.');
+  if (slowdownToken && !guardedNumber) errors.push('GUARDED_NUMBER is required when SLOWDOWN_TOKEN is set.');
+  if (slowdownToken && circle.length === 0) errors.push('At least one CIRCLE_NUMBERS entry is required when SLOWDOWN_TOKEN is set.');
   return Object.freeze({
     ok: errors.length === 0,
     errors: Object.freeze(errors),
@@ -88,6 +95,8 @@ function guardConfig(env = {}) {
     elevenLabsVoiceId,
     elevenLabsApiKey: elevenLabsEnabled ? elevenLabsApiKey : '',
     elevenLabsEnabled,
+    guardedNumber: US_NUMBER.test(guardedNumber) ? guardedNumber : '',
+    slowdownToken: slowdownToken.length >= 32 ? slowdownToken : '',
   });
 }
 
@@ -106,6 +115,7 @@ function guardNewToken(cryptoObj = globalThis.crypto) {
 function guardEnvText({
   ownerName, ownerNumber, allow = [], circle = [], syncService, ttl = GUARD_DEFAULT_TTL,
   exportToken = '', voice = 'Polly.Joanna', askForWords = false, elevenLabsVoiceId = '',
+  guardedNumber = '', slowdownToken = '',
 }) {
   const env = {
     OWNER_NUMBER: ownerNumber,
@@ -118,6 +128,8 @@ function guardEnvText({
     SCREEN_VOICE: voice,
     ASK_FOR_WORDS: askForWords ? 'true' : 'false',
     ELEVENLABS_VOICE_ID: String(elevenLabsVoiceId ?? '').trim(),
+    GUARDED_NUMBER: String(guardedNumber ?? '').trim(),
+    SLOWDOWN_TOKEN: slowdownToken,
   };
   const checked = guardConfig(env);
   if (!checked.ok) throw new Error(checked.errors.join(' '));
@@ -147,6 +159,7 @@ function guardEnvText({
 const GUARD_ANNOUNCEMENT = 'This is a guarded line. Calls are screened by an automated assistant and transcribed as text to check for scams. No audio is recorded.';
 const GUARD_MAX_INTRO = 200;
 const GUARD_MAX_LINE = 500;
+const GUARD_SLOWDOWN_COOLDOWN_MS = 10 * 60 * 1000;
 const SID = /^CA[0-9a-f]{32}$/;
 
 /** Fixed, non-personal prompts allowed for optional ElevenLabs screening audio. */
@@ -313,6 +326,21 @@ const guardCircleJoin = (config, parentSid) => response(
   el('Dial', {}, el('Conference', { startConferenceOnEnter: 'true', endConferenceOnExit: 'false', beep: 'true' }, guardEscape(guardConference(parentSid)))),
 );
 
+/** Played to a circle member when the owner triggers their physical slow-down button (H6). */
+const guardSlowdownCircleCall = (config) => response(
+  say(config, `This is a slow-down alert for ${config.ownerName}. They pressed their slow-down button and asked you to call them on a number you already have. Goodbye.`),
+  el('Hangup'),
+);
+
+/** Enforces a 10-minute cooldown between physical slow-down webhook triggers. */
+function guardSlowdownCooldown(lastAtMs, nowMs) {
+  if (!Number.isFinite(lastAtMs) || lastAtMs <= 0) return { allowed: true, remainingSeconds: 0 };
+  const elapsed = nowMs - lastAtMs;
+  if (elapsed >= GUARD_SLOWDOWN_COOLDOWN_MS) return { allowed: true, remainingSeconds: 0 };
+  const remainingMs = elapsed < 0 ? GUARD_SLOWDOWN_COOLDOWN_MS : GUARD_SLOWDOWN_COOLDOWN_MS - elapsed;
+  return { allowed: false, remainingSeconds: Math.ceil(remainingMs / 1000) };
+}
+
 /** Parses one real-time transcription callback. Returns null for events to ignore. */
 function guardTranscriptLine(event) {
   if (event.TranscriptionEvent !== 'transcription-content' || String(event.Final) !== 'true') return null;
@@ -416,4 +444,4 @@ function guardReviewTranscripts(calls = []) {
   return { ok: true, callsChecked: calls.length, level, flaggedCalls, nextStep };
 }
 
-module.exports = { GUARD_DEFAULT_TTL, GUARD_MAX_TTL, GUARD_MAX_CIRCLE, GUARD_VOICES, guardValidElevenLabsVoice, guardNormalizeNumber, guardValidName, guardConfig, guardNewToken, guardEnvText, GUARD_ANNOUNCEMENT, GUARD_MAX_INTRO, GUARD_MAX_LINE, GUARD_PROMPTS, guardEscape, guardClean, guardSid, guardConference, guardCallerLabel, guardIncoming, guardIntroFlags, guardScreened, guardWhisper, guardOwnerJoin, guardHold, guardGoodbyeCaller, guardGoodbyeOwner, guardOwnerWarning, guardCircleCall, guardCircleJoin, guardTranscriptLine, guardDecide, guardAuthorized, guardTokenAuthorized, guardRecentSids, guardReviewTranscripts };
+module.exports = { GUARD_DEFAULT_TTL, GUARD_MAX_TTL, GUARD_MAX_CIRCLE, GUARD_VOICES, guardValidElevenLabsVoice, guardNormalizeNumber, guardValidName, guardConfig, guardNewToken, guardEnvText, GUARD_ANNOUNCEMENT, GUARD_MAX_INTRO, GUARD_MAX_LINE, GUARD_SLOWDOWN_COOLDOWN_MS, GUARD_PROMPTS, guardEscape, guardClean, guardSid, guardConference, guardCallerLabel, guardIncoming, guardIntroFlags, guardScreened, guardWhisper, guardOwnerJoin, guardHold, guardGoodbyeCaller, guardGoodbyeOwner, guardOwnerWarning, guardCircleCall, guardCircleJoin, guardSlowdownCircleCall, guardSlowdownCooldown, guardTranscriptLine, guardDecide, guardAuthorized, guardTokenAuthorized, guardRecentSids, guardReviewTranscripts };

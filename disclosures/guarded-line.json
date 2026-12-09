@@ -30,6 +30,12 @@
       "to": "ElevenLabs (api.elevenlabs.io), under your own ElevenLabs account and API key.",
       "kept": "Under your own ElevenLabs account terms; Twilio caches the short audio clip privately.",
       "stop": "Leave ELEVENLABS_VOICE_ID and ELEVENLABS_API_KEY empty (off by default; uses Twilio text-to-speech instead)."
+    },
+    {
+      "what": "Optional physical slow-down button webhook (/slowdown-webhook): when triggered with SLOWDOWN_TOKEN, places one automated call per circle number (at most once every 10 minutes) asking them to call you on a number they already have.",
+      "to": "The people in CIRCLE_NUMBERS, through your Twilio account.",
+      "kept": "Last trigger timestamp in your Twilio Sync service (expires after one day) and Twilio call logs under your account.",
+      "stop": "Leave SLOWDOWN_TOKEN empty (webhook off by default)."
     }
   ],
   "network": [
@@ -44,6 +50,12 @@
       "api": "fetch",
       "target": "api.twilio.com",
       "why": "Twilio SDK read of the recent-call index in the owner's Sync service before updating it."
+    },
+    {
+      "file": "guarded-line/functions/slowdown-webhook.js",
+      "api": "fetch",
+      "target": "api.twilio.com",
+      "why": "Twilio SDK read of the slow-down cooldown document in the owner's Sync service."
     },
     {
       "file": "guarded-line/functions/speak.protected.js",

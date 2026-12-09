@@ -60,4 +60,22 @@ describe('guarded-line settings', () => {
     expect(guardConfig({ OWNER_NUMBER: '+12025550123', OWNER_NAME: 'Pat', SYNC_SERVICE_SID: SYNC, ELEVENLABS_API_KEY: 'el_test_key_1234567890' }).ok).toBe(false);
     expect(guardConfig({ OWNER_NUMBER: '+12025550123', OWNER_NAME: 'Pat', SYNC_SERVICE_SID: SYNC, ASK_FOR_WORDS: 'maybe' }).ok).toBe(false);
   });
+
+  it('validates H6 physical slow-down webhook settings and fails closed on missing dependencies', () => {
+    const token = guardNewToken(webcrypto);
+    const text = guardEnvText({
+      ownerName: 'Pat', ownerNumber: '+12025550123', syncService: SYNC,
+      circle: ['+12025550177'], guardedNumber: '+12025550100', slowdownToken: token,
+    });
+    expect(text).toContain('GUARDED_NUMBER=+12025550100');
+    expect(text).toContain(`SLOWDOWN_TOKEN=${token}`);
+    const ok = guardConfig(parseEnv(text));
+    expect(ok.ok).toBe(true);
+    expect(ok.guardedNumber).toBe('+12025550100');
+    expect(ok.slowdownToken).toBe(token);
+
+    expect(guardConfig({ OWNER_NUMBER: '+12025550123', OWNER_NAME: 'Pat', SYNC_SERVICE_SID: SYNC, CIRCLE_NUMBERS: '+12025550177', SLOWDOWN_TOKEN: token }).ok).toBe(false);
+    expect(guardConfig({ OWNER_NUMBER: '+12025550123', OWNER_NAME: 'Pat', SYNC_SERVICE_SID: SYNC, GUARDED_NUMBER: '+12025550100', SLOWDOWN_TOKEN: token }).ok).toBe(false);
+    expect(guardConfig({ OWNER_NUMBER: '+12025550123', OWNER_NAME: 'Pat', SYNC_SERVICE_SID: SYNC, GUARDED_NUMBER: '+12025550123' }).ok).toBe(false);
+  });
 });
