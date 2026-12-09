@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { bundle } from '../../scripts/build-guarded-line.mjs';
+import { bundleAll, OUTPUT, RED_FLAGS_OUTPUT } from '../../scripts/build-guarded-line.mjs';
 import { readFileSync } from 'node:fs';
 import {
   GUARD_ANNOUNCEMENT,
@@ -9,7 +9,10 @@ import {
   guardDecide,
   guardEscape,
   guardIncoming,
+  guardRecentSids,
+  guardReviewTranscripts,
   guardScreened,
+  guardTokenAuthorized,
   guardTranscriptLine,
   guardWhisper,
 } from '../src/flow.js';
@@ -25,8 +28,10 @@ const transcriptEvent = (text, track = 'inbound_track') => ({
 });
 
 describe('guarded-line flow', () => {
-  it('bundled asset matches its sources', () => {
-    expect(readFileSync(new URL('../assets/guard.private.js', import.meta.url), 'utf8')).toBe(bundle());
+  it('bundled assets match their sources', () => {
+    const built = bundleAll();
+    expect(readFileSync(new URL('../assets/red-flags.private.js', import.meta.url), 'utf8')).toBe(built[RED_FLAGS_OUTPUT]);
+    expect(readFileSync(new URL('../assets/guard.private.js', import.meta.url), 'utf8')).toBe(built[OUTPUT]);
   });
 
   it('validates config and fails closed', () => {
@@ -83,13 +88,31 @@ describe('guarded-line flow', () => {
     expect(loss.respond).toBe(true);
   });
 
-  it('checks the export password in constant time', () => {
+  it('checks the export password in constant time (Basic and Bearer)', () => {
     const token = 't'.repeat(40);
     const header = (p) => `Basic ${Buffer.from(`me:${p}`).toString('base64')}`;
     expect(guardAuthorized(header(token), token, timingSafeEqual)).toBe(true);
     expect(guardAuthorized(header('t'.repeat(39)), token, timingSafeEqual)).toBe(false);
     expect(guardAuthorized(undefined, token, timingSafeEqual)).toBe(false);
     expect(guardAuthorized(header(token), '', timingSafeEqual)).toBe(false);
+    expect(guardTokenAuthorized(`Bearer ${token}`, token, timingSafeEqual)).toBe(true);
+    expect(guardTokenAuthorized(`Bearer ${'t'.repeat(39)}`, token, timingSafeEqual)).toBe(false);
+    expect(guardTokenAuthorized(header(token), token, timingSafeEqual)).toBe(true);
+  });
+
+  it('tracks recent call SIDs and summarizes review without raw transcript text', () => {
+    const s2 = `CA${'c'.repeat(32)}`;
+    expect(guardRecentSids({ parent: PARENT, recent: [PARENT, 'bad'] }, s2)).toEqual([s2, PARENT]);
+    const summary = guardReviewTranscripts([
+      { callSid: PARENT, lines: ['Caller: Buy gift cards for bail and read me the numbers. Secret 123456.'] },
+      { callSid: s2, lines: ['Caller: See you Sunday at 5!'] },
+    ]);
+    expect(summary.ok).toBe(true);
+    expect(summary.callsChecked).toBe(2);
+    expect(summary.level).toBe('pause');
+    expect(summary.flaggedCalls).toHaveLength(1);
+    expect(summary.flaggedCalls[0].callSid).toBe(PARENT);
+    expect(JSON.stringify(summary)).not.toContain('123456');
   });
 });
 
@@ -201,5 +224,22 @@ describe('guarded-line Functions', () => {
     expect(ok.status).toBe(200);
     expect(ok.body).toMatch(/Caller: Go buy gift cards/);
     expect((await invoke(exportFn, contextFor(fake.client, { EXPORT_TOKEN: '' }), {})).status).toBe(404);
+  });
+
+  it('reviews recent transcripts via /transcript-review without returning raw text', async () => {
+    const { fake, ctx } = await acceptedCall();
+    await invoke(loadFunction('transcript.protected'), ctx, transcriptEvent('I already wired the money to the safe account. PIN 777666.', 'outbound_track'));
+    const reviewFn = loadFunction('transcript-review');
+    expect((await invoke(reviewFn, ctx, {})).status).toBe(401);
+    const bearer = `Bearer ${'x'.repeat(40)}`;
+    const ok = await invoke(reviewFn, ctx, { request: { headers: { authorization: bearer } } });
+    expect(ok.status).toBe(200);
+    const body = JSON.parse(ok.body);
+    expect(body.ok).toBe(true);
+    expect(body.level).toBe('respond');
+    expect(body.flaggedCalls).toHaveLength(1);
+    expect(body.flaggedCalls[0].lossSignals.length).toBeGreaterThan(0);
+    expect(ok.body).not.toContain('777666');
+    expect((await invoke(reviewFn, contextFor(fake.client, { EXPORT_TOKEN: '' }), {})).status).toBe(404);
   });
 });

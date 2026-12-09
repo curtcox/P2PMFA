@@ -1,0 +1,24 @@
+{
+  "feature": "call-log",
+  "title": "Call log monitor (on this device)",
+  "panel": {
+    "label": "Call log monitor",
+    "route": "#/call-log",
+    "mode": "device"
+  },
+  "files": [
+    "app/js/call-log-monitor.js",
+    "app/js/screens/call-log.js"
+  ],
+  "summary": "Saved call logs, transcripts and Cronly job templates are checked on this device and clear when you leave. Nothing is sent.",
+  "shown_on": "app/js/disclosures-local.js",
+  "sends": [
+    {
+      "what": "Nothing. Chosen transcript files and optional Cronly settings stay in screen memory and clear when you tap Clear or leave. Only if you explicitly choose to start get-help notes are the file names and warning titles saved locally in your private response notes (never raw transcript quotes).",
+      "to": "Nobody.",
+      "kept": "Not saved unless you explicitly start get-help notes on this device.",
+      "stop": "Tap Clear or leave the screen."
+    }
+  ],
+  "network": []
+}

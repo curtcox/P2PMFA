@@ -6,7 +6,13 @@ const require = createRequire(import.meta.url);
 const asset = (name) => fileURLToPath(new URL(`../assets/${name}`, import.meta.url));
 
 export function installRuntime() {
-  globalThis.Runtime = { getAssets: () => ({ '/guard.js': { path: asset('guard.private.js') }, '/runtime.js': { path: asset('runtime.private.js') } }) };
+  globalThis.Runtime = {
+    getAssets: () => ({
+      '/red-flags.js': { path: asset('red-flags.private.js') },
+      '/guard.js': { path: asset('guard.private.js') },
+      '/runtime.js': { path: asset('runtime.private.js') },
+    }),
+  };
   globalThis.Twilio = {
     Response: class {
       constructor() { this.status = 200; this.headers = {}; this.body = ''; }

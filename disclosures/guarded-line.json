@@ -20,10 +20,10 @@
       "stop": "Leave CIRCLE_NUMBERS empty."
     },
     {
-      "what": "Optional: the most recent transcript as a text file, only to someone who enters EXPORT_TOKEN as the password.",
-      "to": "Your own browser, from your Twilio Functions address.",
-      "kept": "Wherever you save the file.",
-      "stop": "Leave EXPORT_TOKEN empty (export off by default)."
+      "what": "Optional: the most recent transcript as a text file (/transcript-export), or a JSON summary of warning counts and titles for recent calls without raw transcript lines (/transcript-review), only to someone who presents EXPORT_TOKEN.",
+      "to": "Your own browser or your own Cronly review job, from your Twilio Functions address.",
+      "kept": "Wherever you save the file, or in your own Cronly run history (titles and counts only, never raw transcript lines).",
+      "stop": "Leave EXPORT_TOKEN empty (export and review off by default)."
     }
   ],
   "network": [
@@ -34,10 +34,22 @@
       "why": "Twilio SDK reads of this call's Sync state document, inside the owner's Twilio account."
     },
     {
+      "file": "guarded-line/functions/screened.protected.js",
+      "api": "fetch",
+      "target": "api.twilio.com",
+      "why": "Twilio SDK read of the recent-call index in the owner's Sync service before updating it."
+    },
+    {
       "file": "guarded-line/functions/transcript-export.js",
       "api": "fetch",
       "target": "api.twilio.com",
       "why": "Twilio SDK read of the latest-call pointer in the owner's Sync service before export."
+    },
+    {
+      "file": "guarded-line/functions/transcript-review.js",
+      "api": "fetch",
+      "target": "api.twilio.com",
+      "why": "Twilio SDK read of recent call pointers in the owner's Sync service before running the local rules summary."
     }
   ]
 }

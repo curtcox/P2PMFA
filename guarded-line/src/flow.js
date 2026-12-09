@@ -201,3 +201,59 @@ export function guardAuthorized(header, token, timingSafeEqual) {
   const expected = Buffer.from(token, 'utf8');
   return password.length === expected.length && timingSafeEqual(password, expected);
 }
+
+/** Constant-time comparison accepting either Basic password or Bearer token. */
+export function guardTokenAuthorized(header, token, timingSafeEqual) {
+  if (!token || typeof header !== 'string') return false;
+  if (header.startsWith('Basic ')) return guardAuthorized(header, token, timingSafeEqual);
+  if (!header.startsWith('Bearer ')) return false;
+  const presented = Buffer.from(header.slice(7).trim(), 'utf8');
+  const expected = Buffer.from(token, 'utf8');
+  return presented.length === expected.length && timingSafeEqual(presented, expected);
+}
+
+/** Deduplicated list of up to 10 valid recent call SIDs from gl-latest (newest first). */
+export function guardRecentSids(docData, nextParent = null) {
+  const out = [];
+  const add = (value) => {
+    const sid = guardSid(value);
+    if (sid && !out.includes(sid) && out.length < 10) out.push(sid);
+  };
+  if (nextParent) add(nextParent);
+  if (Array.isArray(docData?.recent)) for (const sid of docData.recent) add(sid);
+  if (docData?.parent) add(docData.parent);
+  return out;
+}
+
+/**
+ * S9 server-side review summary for recent calls: runs the same rules as the app and returns
+ * counts and signal titles only (never raw transcript lines).
+ */
+export function guardReviewTranscripts(calls = []) {
+  const flaggedCalls = [];
+  let level = 'none';
+  for (const call of calls) {
+    const sid = guardSid(call?.callSid);
+    if (!sid) continue;
+    const lines = Array.isArray(call.lines) ? call.lines : [];
+    const report = evaluateTranscript(lines.join('\n'));
+    if (report.level === 'respond') level = 'respond';
+    else if (report.level === 'pause' && level === 'none') level = 'pause';
+    if (report.level !== 'none') {
+      flaggedCalls.push({
+        callSid: sid,
+        level: report.level,
+        lineCount: report.linesScanned,
+        flaggedCount: report.findings.length,
+        lossSignals: report.lossSignals.map((s) => s.title),
+        signals: report.signals.map((s) => s.title),
+      });
+    }
+  }
+  const nextStep = level === 'respond'
+    ? 'Possible payment or access loss noticed. Open the app get-help steps (#/response) and export the transcript to review on your device.'
+    : level === 'pause'
+      ? 'Warning signs noticed. Slow down and check with a trusted person before taking any action.'
+      : 'No common warning signs matched in recent transcripts.';
+  return { ok: true, callsChecked: calls.length, level, flaggedCalls, nextStep };
+}

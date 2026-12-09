@@ -36,8 +36,10 @@ import { meetingScreen } from './screens/meeting.js';
 import { accountCircleScreen } from './screens/account-circle.js';
 import { linkCheckScreen, answerLinkScreen } from './screens/link-check.js';
 import { signLinkScreen, verifyLinkScreen } from './screens/link-sign.js';
+import { callLogScreen } from './screens/call-log.js';
 
 const routes = [
+  [/^#\/call-log$/, () => callLogScreen()],
   [/^#\/check(?:\?.*)?$/, () => linkCheckScreen()],
   [/^#\/sign-link(?:\?.*)?$/, () => signLinkScreen()],
   [/^#\/verify-link(?:\?.*)?$/, () => verifyLinkScreen()],
@@ -84,7 +86,7 @@ async function route() {
   startRoute();
   try {
     if (requireUnlock()) return;
-    const publicRoute = ['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down', '#/red-flags', '#/tokens', '#/listen', '#/guarded-line', '#/payment-change'].includes(hash) || hash.startsWith('#/slow-down?') || /^#\/check(?:\?|$)/.test(hash);
+    const publicRoute = ['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down', '#/red-flags', '#/call-log', '#/tokens', '#/listen', '#/guarded-line', '#/payment-change'].includes(hash) || hash.startsWith('#/slow-down?') || /^#\/check(?:\?|$)/.test(hash);
     if (!(await getSetting('myName')) && !publicRoute) return setupScreen();
     for (const [re, fn] of routes) {
       const m = re.exec(hash);

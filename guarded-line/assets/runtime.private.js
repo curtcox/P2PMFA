@@ -28,6 +28,16 @@ function text(callback, status, body, headers = {}) {
   return callback(null, res);
 }
 
+function json(callback, status, body, headers = {}) {
+  const res = new Twilio.Response();
+  res.setStatusCode(status);
+  res.appendHeader('Content-Type', 'application/json; charset=utf-8');
+  res.appendHeader('Cache-Control', 'no-store');
+  for (const [k, v] of Object.entries(headers)) res.appendHeader(k, v);
+  res.setBody(JSON.stringify(body));
+  return callback(null, res);
+}
+
 const docName = (parent) => `gl-${parent}`;
 const listName = (parent) => `gl-${parent}-lines`;
 
@@ -79,4 +89,4 @@ async function updateCall(context, sid, params) {
   }
 }
 
-module.exports = { guard, base, reply, text, docName, listName, sync, readState, writeState, updateState, callerParticipant, updateCall };
+module.exports = { guard, base, reply, text, json, docName, listName, sync, readState, writeState, updateState, callerParticipant, updateCall };

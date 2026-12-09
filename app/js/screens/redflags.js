@@ -144,7 +144,8 @@ export function redFlagsScreen() {
     h('h2', {}, 'Review a call transcript, voicemail text, or exported chat'),
     h('p', {}, 'Choose a plain text (.txt, .log, or .csv) transcript or exported chat from this device to scan for warning signs or signs of a payment that needs urgent help.'),
     h('label', {}, 'Saved transcript or chat file (stays on this device)', fileInput),
-    logOutput);
+    logOutput,
+    link('Review multiple call logs or set up Cronly checks', '#/call-log', 'quiet', 'red-flags-call-log'));
 
   if (shown) onLeave(clear);
 }

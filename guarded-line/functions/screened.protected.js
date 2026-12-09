@@ -14,8 +14,10 @@ exports.handler = async (context, event, callback) => {
     const service = rt.sync(context, config);
     await service.documents.create({ uniqueName: rt.docName(parent), data: state, ttl: config.ttl });
     await service.syncLists.create({ uniqueName: rt.listName(parent), ttl: config.ttl });
-    await service.documents('gl-latest').update({ data: { parent }, ttl: config.ttl })
-      .catch(() => service.documents.create({ uniqueName: 'gl-latest', data: { parent }, ttl: config.ttl }));
+    const existingLatest = await service.documents('gl-latest').fetch().then((doc) => doc.data).catch(() => null);
+    const latestData = { parent, recent: g.guardRecentSids(existingLatest, parent) };
+    await service.documents('gl-latest').update({ data: latestData, ttl: config.ttl })
+      .catch(() => service.documents.create({ uniqueName: 'gl-latest', data: latestData, ttl: config.ttl }));
     const owner = await context.getTwilioClient().calls.create({
       to: config.ownerNumber,
       from: event.To,

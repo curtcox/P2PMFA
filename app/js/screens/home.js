@@ -56,6 +56,7 @@ export async function homeScreen() {
     h('h2', {}, 'If a call or message feels wrong'),
     link('Slow down: pause this call or message', '#/slow-down', 'primary', 'slow-down-go'),
     link('Check a suspicious message or call', '#/red-flags', '', 'red-flags-go'),
+    link('Review saved call logs and transcripts', '#/call-log', '', 'call-log-go'),
     link('Listen to a call on speaker for warning signs', '#/listen', '', 'listen-go'),
     link('I may have paid or shared something: get help now', '#/response', '', 'response'),
     h('ol', { class: 'rules' },

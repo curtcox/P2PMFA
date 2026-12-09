@@ -111,7 +111,8 @@ export function guardedLineScreen() {
         h('li', {}, 'Put the file in the guarded-line folder and rename it to .env.'),
         h('li', {}, 'Run: twilio serverless:deploy'),
         h('li', {}, 'In the Twilio console, set your number\'s "A call comes in" to https://<your-functions-address>/incoming (POST).'),
-        h('li', {}, 'Call it from another phone and practise with a scenario script.'))));
+        h('li', {}, 'Call it from another phone and practise with a scenario script.'),
+        h('li', {}, 'Review downloaded transcripts or build automatic Cronly check settings on the ', h('a', { href: '#/call-log' }, 'Call log monitor'), ' screen.'))));
   };
 
   const clear = () => {
