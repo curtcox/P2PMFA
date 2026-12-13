@@ -1,7 +1,7 @@
 # Checks to run with people and phones
 
 These checks need real devices and volunteers. Automated browser tests do not replace them.
-Record results in `docs/security/`, including failures. Keep `STATUS.md` pending until there
+Record results in `docs/security/`, including failures. Keep their tasks in `TASKS.md` open until there
 is evidence for each exit criterion. Do not publish names, pair messages, codes or keys.
 
 ## Two phones, no network

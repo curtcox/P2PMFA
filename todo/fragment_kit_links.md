@@ -1,8 +1,8 @@
-# Requests from the Fragment Kit: checks and signed links (STATUS FK1–FK2)
+# Requests from the Fragment Kit: checks and signed links (tasks FK1–FK2)
 
 Requested 2026-12-06 by the Fragment Kit (`Tools-for-pages-with-state-in-URL-fragments`:
 `todo/p2pmfa_notjustme_plan.md`, asks P-1 and P-2; contract draft in its `docs/contracts.md`,
-"Services, Slice C"). **FK1 and FK2 are built and locally tested** (see STATUS); neither is deployed. FK2 has no opener reply: COOP `same-origin` severs the opener, so the token returns by Copy and paste only.
+"Services, Slice C"). **FK1 and FK2 are built and locally tested** (see TASKS.md); neither is deployed. FK2 has no opener reply: COOP `same-origin` severs the opener, so the token returns by Copy and paste only.
 
 ## Why
 

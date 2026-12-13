@@ -13,7 +13,7 @@ deception is found late.
 - **Open protocol**: [`spec/protocol-v0.md`](spec/protocol-v0.md) with test vectors and an
   independent Python reference.
 
-Status: [`STATUS.md`](STATUS.md). Plan: [`todo/master_plan.md`](todo/master_plan.md).
+Status: [`TASKS.md`](TASKS.md). Plan: [`todo/master_plan.md`](todo/master_plan.md).
 Contributing: [`AGENTS.md`](AGENTS.md). License: MIT.
 
 ```bash
