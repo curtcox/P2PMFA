@@ -1,8 +1,11 @@
 /**
  * QR codes for in-person pairing, on Fragment Kit's encoder and scanner (the browser's own reader
- * where it has one, jsQR otherwise). The scanner loads only when a camera screen opens.
+ * where it has one, jsQR otherwise). The scanner loads with the app, so opening the camera
+ * never waits on another file, even offline.
  */
+import { decodeQr } from '../vendor/fragment-kit/src/qr/decoder.js';
 import { encodeQr } from '../vendor/fragment-kit/src/qr/encode.js';
+import { QrScanner } from '../vendor/fragment-kit/src/qr/scan.js';
 
 /** The module matrix for text: matrix[row][col] is true for dark. */
 export function qrMatrix(text) {
@@ -43,7 +46,6 @@ export function qrSvg(text, label) {
  */
 export async function startScanner(video, onText, { signal } = {}) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser cannot use the camera here.');
-  const [{ QrScanner }, { decodeQr }] = await Promise.all([import('../vendor/fragment-kit/src/qr/scan.js'), import('../vendor/fragment-kit/src/qr/decoder.js')]);
   const aborted = () => new DOMException('The camera was stopped.', 'AbortError');
   if (signal?.aborted) throw aborted();
   // Our codes are always dark on light. Trying the inverse too would halve the speed on older phones.
