@@ -12,11 +12,17 @@ from p2pmfa_ref import direction_key, to_words
 
 
 def cid_for(data):
+    if len(data) <= 64:
+        raise ValueError('256t inlines content of 64 bytes or fewer')
     return base64.urlsafe_b64encode(len(data).to_bytes(6, 'big') + hashlib.sha512(data).digest()).decode('ascii').rstrip('=')
 
 
+def valid_cid(cid):
+    return bool(re.fullmatch(r'[A-Za-z0-9_-]{93}[AQgw]', cid)) and int.from_bytes(base64.urlsafe_b64decode(cid[:8]), 'big') >= 64
+
+
 def response(key, challenge, cid):
-    if not re.fullmatch(r'[A-Za-z0-9_-]{93}[AQgw]', cid) or len(challenge) != 2 or challenge[0] >> 6 != 3:
+    if not valid_cid(cid) or len(challenge) != 2 or challenge[0] >> 6 != 3:
         raise ValueError('Invalid document check')
     mac = hmac.HMAC(key, hashes.SHA256())
     mac.update(b'p2pmfa-link-check-v1 response' + challenge + cid.encode('ascii'))
@@ -26,7 +32,7 @@ def response(key, challenge, cid):
 def build_vectors():
     secret = bytes(range(32))
     rows = []
-    for document in [b'First shared document', b'Changed shared document', b'']:
+    for document in [b'First shared document. ' * 4, b'Changed shared document. ' * 4, b'\0' * 65]:
         for challenge in [bytes.fromhex('c001'), bytes.fromhex('ffff')]:
             for direction in ['a2b', 'b2a']:
                 cid = cid_for(document)

@@ -24,6 +24,23 @@ test('leaving pairing stops a camera stream whose permission resolves late', asy
   await context.close();
 });
 
+test('the camera reads a pairing code without the browser having its own reader', async ({ browser }) => {
+  const a = await offlineDevice(browser, 'Pat'), b = await offlineDevice(browser, 'Sam');
+  await a.page.getByTestId('pair-new').click(); await a.page.getByTestId('pair-start').click();
+  const code = await a.page.locator('svg.qr').evaluate(svg => new XMLSerializer().serializeToString(svg));
+  await b.page.evaluate(async code => {
+    delete globalThis.BarcodeDetector;
+    const image = new Image(); image.src = `data:image/svg+xml,${encodeURIComponent(code.replace('<svg', '<svg width="480" height="480"'))}`; await image.decode();
+    const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 480;
+    const draw = () => { const c = canvas.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 640, 480); c.drawImage(image, 80, 0); };
+    draw(); setInterval(draw, 50);
+    Object.getPrototypeOf(navigator.mediaDevices).getUserMedia = async () => canvas.captureStream(20);
+  }, code);
+  await b.page.getByTestId('pair-new').click(); await b.page.getByTestId('pair-join').click();
+  await expect(b.page.getByRole('heading', { level: 1 })).toHaveText('Let them scan this');
+  await a.context.close(); await b.context.close();
+});
+
 test('displayed words rotate across a time window while the screen stays open', async ({ browser }) => {
   const a = (await offlineDevice(browser, 'Ann')).page;
   const b = (await offlineDevice(browser, 'Ben')).page;

@@ -24,7 +24,8 @@ app/                 The ID app (planned origin app.p2pmfa.org). Static, no buil
   js/core/           Protocol and words. WebCrypto only. Tests beside the code (*.test.js).
   js/                App modules: storage, QR, screens. `services.js` is the only place that names
                      service origins (`docs/self-hosting.md`).
-  vendor/            Third-party code copied from node_modules by `npm run vendor`; never edit.
+  vendor/            Fragment Kit modules (QR, 256t addresses, DBA frame client, dialog) copied
+                     from node_modules by `npm run vendor`; never edit. Change them in the kit.
 guarded-line/        S8 guarded line: Twilio Functions for the user's own account (no P2PMFA server).
 site/                Public site (planned p2pmfa.org): procedures pack, printables, spec pointer.
 spec/                Protocol spec, word list, test vectors, Python reference implementation.
@@ -106,12 +107,9 @@ it here once approved (PRINCIPLES.md §13).
 
 ### Deviations
 
-From the first audit against the default branch on 2026-12-09. Each entry is backed by evidence in
-this repository; rules not yet checked are listed separately. Remove an entry when it is fixed.
-
-- **§12.1.1** The app has its own QR, 256t CID, fragment parsing and DBA-frame code rather than
-  using Fragment Kit. Plan: owner to decide whether to adopt the kit or keep this as a permanent
-  deviation. Task: `^fragment-kit`.
+None open. The first audit against the default branch was on 2026-12-09. Each entry here must be
+backed by evidence in this repository; rules not yet checked are listed below. Remove an entry when
+it is fixed.
 
 §4 does not apply: users pay SubEtha through their own accounts (todo/master_plan.md).
 

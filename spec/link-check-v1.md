@@ -9,7 +9,10 @@ It is separate from FK2 signed-link proofs, which remain unimplemented.
 
 A document identifier is a canonical 256t CID: 94 unpadded base64url characters
 encoding six size bytes followed by a SHA-512 digest. The final character is one of
-`A`, `Q`, `g`, `w` (unused bits are zero). URLs, names, padded and noncanonical forms
+`A`, `Q`, `g`, `w` (unused bits are zero). The size is at least 64: 256t writes
+content of 64 bytes or fewer inside the address with no digest. At exactly 64 bytes that is
+still 94 characters and is accepted; shorter content has a shorter address, which this
+profile does not take. URLs, names, padded and noncanonical forms
 are refused. No document is fetched, decoded or claimed to have been inspected.
 
 The verifier creates a fresh v0 `other` challenge: two bytes with the top two bits

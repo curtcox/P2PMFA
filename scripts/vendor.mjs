@@ -9,26 +9,32 @@
  * Vendored files are committed so the app is a fixed set of files that can be published by hash.
  */
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const MANIFEST = 'app/vendor/VENDOR.json';
-export const FILES = [
-  { pkg: 'qrcode-generator', from: 'node_modules/qrcode-generator/dist/qrcode.mjs', to: 'app/vendor/qrcode.mjs', license: 'MIT' },
-  { pkg: 'jsqr', from: 'node_modules/jsqr/dist/jsQR.js', to: 'app/vendor/jsQR.js', license: 'Apache-2.0' },
-  // License texts travel with the copies. qrcode-generator's npm package has none, so its file
-  // was taken from `source`; only its recorded hash is checked.
-  { pkg: 'qrcode-generator', source: 'https://github.com/kazuhikoarase/qrcode-generator/blob/83b7e8fe3fddd3b0368dbafd6ce56995bd25e3c8/LICENSE', to: 'app/vendor/qrcode.LICENSE.txt', license: 'MIT' },
-  { pkg: 'jsqr', from: 'node_modules/jsqr/LICENSE', to: 'app/vendor/jsQR.LICENSE.txt', license: 'Apache-2.0' },
+// Only the Fragment Kit modules this app uses, at the kit's own paths so their imports resolve.
+// The package is the exact release named in package.json; package-lock.json records its hash.
+const KIT = [
+  'LICENSE',
+  'src/connect/config.js', 'src/connect/dba.js', 'src/connect/errors.js', 'src/connect/strict.js',
+  'src/core/bytes.js', 'src/core/cid.js',
+  'src/qr/decoder.js', 'src/qr/encode.js', 'src/qr/scan.js',
+  'src/ui/dialog.js',
+  'vendor/LICENSE-jsQR', 'vendor/jsqr/jsQR-fk.js', 'vendor/jsqr/package.json',
 ];
+export const FILES = KIT.map(file => ({ pkg: 'fragment-kit', from: `node_modules/fragment-kit/${file}`, to: `app/vendor/fragment-kit/${file}`,
+  license: file.startsWith('vendor/') ? 'Apache-2.0' : 'MIT' }));
 
 const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');
 const version = (pkg) => JSON.parse(readFileSync(`node_modules/${pkg}/package.json`, 'utf8')).version;
 
 function write() {
   const entries = FILES.map((f) => {
-    if (f.from) copyFileSync(f.from, f.to);
-    return { file: f.to.replace('app/vendor/', ''), package: f.pkg, version: version(f.pkg), license: f.license, ...(f.source ? { source: f.source } : {}), sha256: sha256(f.to) };
+    mkdirSync(dirname(f.to), { recursive: true });
+    copyFileSync(f.from, f.to);
+    return { file: f.to.replace('app/vendor/', ''), package: f.pkg, version: version(f.pkg), license: f.license, sha256: sha256(f.to) };
   });
   writeFileSync(MANIFEST, `${JSON.stringify({ comment: 'Written by scripts/vendor.mjs. Do not edit vendored files.', files: entries }, null, 2)}\n`);
   console.log(`Vendored ${entries.length} files.`);
@@ -44,10 +50,10 @@ function check() {
     if (!entry || entry.sha256 !== actual) {
       console.error(`✗ ${f.to} does not match ${MANIFEST}`);
       failed++;
-    } else if (f.from && existsSync(f.from) && sha256(f.from) !== actual) {
+    } else if (existsSync(f.from) && sha256(f.from) !== actual) {
       console.error(`✗ ${f.to} differs from ${f.from}; run npm run vendor`);
       failed++;
-    } else if (f.from && existsSync(f.from) && entry.version !== version(f.pkg)) {
+    } else if (existsSync(f.from) && entry.version !== version(f.pkg)) {
       console.error(`✗ ${MANIFEST} records ${f.pkg}@${entry.version} but ${version(f.pkg)} is installed`);
       failed++;
     }

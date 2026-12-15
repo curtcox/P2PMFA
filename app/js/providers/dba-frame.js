@@ -1,5 +1,7 @@
-/** DBA frame protocol v1, release 1.6. Keys, credentials and DPoP proofs stay on DBA's origin. */
+/** Device sign-in through DBA's frame, release 1.6. Keys, credentials and DPoP proofs stay on DBA's origin. */
 import { SERVICES, FRAME_AUDIENCES, audience as host } from '../services.js';
+import { createDbaFrame, FRAME_VERSION } from '../../vendor/fragment-kit/src/connect/dba.js';
+import { readResponse } from '../../vendor/fragment-kit/src/core/bytes.js';
 
 const ORIGIN = SERVICES.dba;
 const RELEASE = '1.6';
@@ -26,111 +28,61 @@ export function coversSubethaRequest(connection, requested) {
     Number.isFinite(have.limits?.spend_usd_per_month) && have.limits.spend_usd_per_month >= 0));
 }
 
-/** Testable port boundary. No window messages after the exact-origin handshake. */
-export function createDbaPort(port, { embedder, audience = host('subetha'), validateConnection = () => true,
-  circlePolicyGate, requestTimeout = 10000, onShow = () => {}, onHide = () => {}, onClose = () => {} }) {
+/** Names the configured services for the kit, which otherwise assumes the public ones. */
+const SITES = Object.fromEntries(['subetha', 'hashbin', 'cronly'].map(name => [name, { origin: SERVICES[name], audience: host(name) }]));
+
+/**
+ * This app's limits around Fragment Kit's strict DBA frame client, which pins the release, drops the
+ * connection on any message outside the protocol and refuses credential headers. Here: one audience,
+ * the caller's own check of the approval, and only the requests this app makes.
+ * `attach()` returns the kit's frame attachment: `{ port, show, hide, remove }`.
+ */
+export function createDbaClient(attach, { embedder, audience = host('subetha'), validateConnection = () => true, circlePolicyGate, requestTimeout = 10000 }) {
   if (!FRAME_AUDIENCES.includes(audience) || requestTimeout < 10000 || requestTimeout > 310000) throw fail();
   if (circlePolicyGate !== undefined && (audience !== host('hashbin') || !/^gate_[A-Za-z0-9]{8,64}$/.test(circlePolicyGate))) throw fail();
-  const requests = new Map();
-  let closed = false, ready = false, control = null;
-  const post = value => { if (closed) throw fail(); port.postMessage(value); };
-  const rejectAll = error => {
-    for (const entry of requests.values()) entry.finish(error);
-    control?.finish(error); control = null;
-  };
+  let attached = null, closed = false, connecting = false, pending = 0;
+  const frame = createDbaFrame({ frameUrl: `${ORIGIN}/frame/v${RELEASE}/`, sites: SITES, location: { origin: embedder }, release: RELEASE, strict: true, maxResponse: MAX_BODY,
+    attach: async () => (attached = attach()),
+    validateConnection: message => message.audiences.includes(audience) && Boolean(validateConnection(message)) });
   const disconnect = () => {
     if (closed) return;
-    try { post({ type: 'disconnect' }); } catch { /* Already gone. */ }
-    closed = true; rejectAll(new DOMException('DBA disconnected', 'AbortError'));
-    port.close(); onClose();
+    closed = true; frame.disconnect(); frame.destroy();
+    attached?.remove();
   };
-  const pending = (signal, timeout, install) => new Promise((resolve, reject) => {
-    let done = false;
-    const finish = (error, value) => {
-      if (done) return; done = true; clearTimeout(timer); signal?.removeEventListener('abort', abort);
-      cleanup(); error ? reject(error) : resolve(value);
-    };
-    const abort = () => finish(signal.reason || new DOMException('DBA stopped', 'AbortError'));
-    const timer = setTimeout(() => finish(fail()), timeout);
-    let cleanup = () => {};
-    cleanup = install(finish);
-    signal?.addEventListener('abort', abort, { once: true });
-    if (signal?.aborted) abort();
-  });
-  port.onmessage = event => {
-    const m = event.data;
-    try {
-      if (!m || typeof m !== 'object' || Array.isArray(m)) throw fail();
-      if (m.type === 'ready') {
-        if (ready || m.v !== 1 || m.release !== RELEASE || m.embedder !== embedder || !['persistent', 'session'].includes(m.storage)) throw fail();
-        ready = true; control?.finish(null, m); return;
-      }
-      if (!ready) throw fail();
-      if (m.type === 'show') {
-        // A hidden iframe can measure its first panel at zero; reveal it at the minimum height.
-        if (!['consent', 'enroll', 'approve', 'gate', 'confirm_forget'].includes(m.reason) || !Number.isFinite(m.height) || m.height < 0 || m.height > 1600) throw fail();
-        onShow(Math.max(200, Math.ceil(m.height))); return;
-      }
-      if (m.type === 'hide') { onHide(); return; }
-      if (m.type === 'status') return;
-      if (m.type === 'connected') {
-        if (!Array.isArray(m.audiences) || !m.audiences.includes(audience) || !Array.isArray(m.grants) || !Number.isSafeInteger(m.expires_at) || m.expires_at * 1000 <= Date.now() || !validateConnection(m)) throw fail();
-        control?.finish(null, { storage: 'DBA', expiresAt: m.expires_at }); return;
-      }
-      const entry = requests.get(m.id);
-      if (m.type === 'error') { (entry || control)?.finish(fail()); return; }
-      if (!entry) return; // Ignore a late reply to an aborted request.
-      if (m.type === 'head') {
-        if (entry.head || !Number.isInteger(m.status) || m.status < 200 || m.status > 599 || !m.headers || Object.keys(m.headers).length > 32) throw fail();
-        const headers = new Headers(m.headers);
-        if (['authorization', 'dpop', 'dba-confirmation', 'set-cookie'].some(key => headers.has(key))) throw fail();
-        if (Number(headers.get('content-length')) > MAX_BODY) throw fail();
-        entry.head = { status: m.status, headers }; return;
-      }
-      if (m.type === 'chunk') {
-        if (!entry.head || !(m.bytes instanceof Uint8Array) || m.bytes.length > MAX_BODY || entry.size + m.bytes.length > MAX_BODY) throw fail();
-        entry.size += m.bytes.length; entry.parts.push(m.bytes.slice()); return;
-      }
-      if (m.type === 'end') {
-        if (!entry.head) throw fail();
-        const bytes = new Uint8Array(entry.size); let offset = 0;
-        for (const part of entry.parts) { bytes.set(part, offset); offset += part.length; }
-        entry.finish(null, new Response([204, 205, 304].includes(entry.head.status) ? null : bytes, entry.head)); return;
-      }
-      throw fail();
-    } catch { rejectAll(fail()); disconnect(); }
+  /** The kit's errors name its own causes; this app shows one plain message, and a stop stays a stop. */
+  const settle = async (work, signal, timeout) => {
+    const limit = AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(timeout)]);
+    let stop;
+    const stopped = new Promise((_, reject) => { stop = () => reject(limit.reason); limit.addEventListener('abort', stop, { once: true }); });
+    try { limit.throwIfAborted(); return await Promise.race([work(limit), stopped]); }
+    catch {
+      if (signal?.aborted) throw signal.reason;
+      throw closed ? new DOMException('DBA disconnected', 'AbortError') : fail();
+    } finally { limit.removeEventListener('abort', stop); }
   };
-  port.onmessageerror = disconnect;
-  port.start?.();
   return Object.freeze({
     disconnect,
-    ready({ signal } = {}) {
-      if (ready) return Promise.resolve();
-      if (control || closed) return Promise.reject(fail());
-      return pending(signal, 15000, finish => {
-        control = { finish }; post({ type: 'hello' }); return () => { control = null; };
-      });
+    async connect(grants, { signal } = {}) {
+      if (connecting || closed) throw fail();
+      connecting = true;
+      try { await settle(() => frame.connect(grants), signal, 300000); } finally { connecting = false; }
     },
-    connect(grants, { signal } = {}) {
-      if (!ready || control || closed) return Promise.reject(fail());
-      return pending(signal, 300000, finish => {
-        control = { finish }; post({ type: 'connect', grants }); return () => { control = null; };
-      });
-    },
-    request(url, options) {
+    async request(url, options) {
       const u = new URL(url), headers = new Headers(options.headers);
       const policy = circlePolicyGate && url === `${ORIGIN}/api/v1/circles/${circlePolicyGate}/policy` && options.method === 'GET' &&
         options.body === undefined && [...headers].every(([k, v]) => k === 'accept' && v === 'application/json');
-      if (!ready || closed || !(u.origin === `https://${audience}` || policy) || u.username || u.password || u.hash ||
-          !['GET', 'POST', 'DELETE'].includes(options.method) || requests.size >= 8 ||
+      if (closed || !(u.origin === `https://${audience}` || policy) || u.username || u.password || u.hash ||
+          !['GET', 'POST', 'DELETE'].includes(options.method) || pending >= 8 ||
           [...headers.keys()].some(key => !['accept', 'content-type', 'idempotency-key', 'x-dry-run'].includes(key)) ||
-          options.body !== undefined && (typeof options.body !== 'string' || new TextEncoder().encode(options.body).length > 16384)) return Promise.reject(fail());
-      const id = crypto.randomUUID();
-      return pending(options.signal, requestTimeout, finish => {
-        requests.set(id, { finish, parts: [], size: 0, head: null });
-        post({ type: 'request', id, method: options.method, url: u.href, headers: Object.fromEntries(headers), ...(options.body === undefined ? {} : { body: options.body }) });
-        return () => { requests.delete(id); if (!closed) post({ type: 'abort', id }); };
-      });
+          options.body !== undefined && (typeof options.body !== 'string' || new TextEncoder().encode(options.body).length > 16384)) throw fail();
+      pending++;
+      try {
+        return await settle(async signal => {
+          const reply = await frame.request({ method: options.method, url: u.href, headers: Object.fromEntries(headers), body: options.body, signal });
+          const bytes = await readResponse(reply, MAX_BODY);
+          return new Response([204, 205, 304].includes(reply.status) ? null : bytes, { status: reply.status, headers: reply.headers });
+        }, options.signal, requestTimeout);
+      } finally { pending--; }
     },
   });
 }
@@ -138,21 +90,21 @@ export function createDbaPort(port, { embedder, audience = host('subetha'), vali
 /** Only call after the online disclosure and an explicit sign-in gesture. */
 export async function openDbaFrame(container, grants, { signal, ...profile }) {
   signal.throwIfAborted();
-  const iframe = document.getElementById('dba-frame-template').content.firstElementChild.cloneNode(true);
-  iframe.hidden = true;
-  const channel = new MessageChannel();
-  const client = createDbaPort(channel.port1, { ...profile, embedder: location.origin,
-    onShow: height => { iframe.hidden = false; iframe.height = String(height); iframe.scrollIntoView({ block: 'nearest' }); }, onHide: () => { iframe.hidden = true; },
-    onClose: () => { iframe.remove(); signal.removeEventListener('abort', abort); },
-  });
-  iframe.src = `${ORIGIN}/frame/v${RELEASE}/`;
-  const abort = () => client.disconnect();
-  signal.addEventListener('abort', abort, { once: true });
-  iframe.addEventListener('load', () => {
-    if (!iframe.isConnected) return;
-    iframe.contentWindow.postMessage({ dba: 'frame', v: 1 }, ORIGIN, [channel.port2]);
-  }, { once: true });
-  container.append(iframe);
-  try { await client.ready({ signal }); await client.connect(grants, { signal }); return client; }
+  const client = createDbaClient(() => {
+    const iframe = document.getElementById('dba-frame-template').content.firstElementChild.cloneNode(true);
+    const channel = new MessageChannel();
+    iframe.hidden = true;
+    iframe.src = `${ORIGIN}/frame/v${RELEASE}/`;
+    iframe.addEventListener('load', () => {
+      if (!iframe.isConnected) return;
+      iframe.contentWindow.postMessage({ dba: 'frame', v: FRAME_VERSION }, ORIGIN, [channel.port2]);
+    }, { once: true });
+    container.append(iframe);
+    return { port: channel.port1, hide() { iframe.hidden = true; }, remove() { iframe.remove(); },
+      // A hidden iframe can measure its first panel at zero; reveal it at the minimum height.
+      show(height) { iframe.hidden = false; iframe.height = String(Math.max(200, Math.ceil(height))); iframe.scrollIntoView({ block: 'nearest' }); } };
+  }, { ...profile, embedder: location.origin });
+  signal.addEventListener('abort', client.disconnect, { once: true });
+  try { await client.connect(grants, { signal }); return client; }
   catch (error) { client.disconnect(); throw error; }
 }

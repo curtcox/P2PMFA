@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCronlySetup, cronlyReminderGrants, reminderDefinitions, verifyReminderDefinitions } from '../../app/js/providers/cronly-setup.js';
 import { createCronlyAdapter } from '../../app/js/providers/cronly.js';
-import { createDbaPort } from '../../app/js/providers/dba-frame.js';
+import { createDbaClient } from '../../app/js/providers/dba-frame.js';
 import { providerFixture, signal } from './provider-helpers.js';
 
 const job = 'p2pmfa-reminder', template = reminderDefinitions(job);
@@ -15,7 +15,7 @@ describe('Cronly reminder setup', () => {
     expect(grants[1].resources).toEqual([`job:${job}`, `action:${job}`]);
     expect(grants[2].resources).toEqual([`job:${job}`]);
     for (const name of ['../escape', 'job_name', 'JOB', '*', '']) expect(() => cronlyReminderGrants(name)).toThrow();
-    expect(() => createDbaPort({ close() {}, start() {} }, { embedder: 'https://app.p2pmfa.org', audience: 'cronly.org' })).not.toThrow();
+    expect(() => createDbaClient(() => ({}), { embedder: 'https://app.p2pmfa.org', audience: 'cronly.org' })).not.toThrow();
   });
 
   it('rejects recurring, retrying, redirected, executable or changed destinations and hidden headers', () => {

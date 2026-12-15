@@ -1,12 +1,13 @@
 /** Invented, public practice bytes only. No notes, credentials or approval shortcuts. */
-import { toBase64Url, utf8 } from '../core/bytes.js';
+import { utf8 } from '../core/bytes.js';
+import { validLinkCid } from '../core/link-check.js';
+import { computeCID } from '../../vendor/fragment-kit/src/core/cid.js';
 import { boundedBytes, boundedText } from './http.js';
 import { SERVICES, audience as host, audiences } from '../services.js';
 import { sharing } from '../sharing.js';
 
-const validCid = cid => typeof cid === 'string' && /^[A-Za-z0-9_-]{94}$/.test(cid);
 export function practiceUpload(cid) {
-  if (!validCid(cid)) throw new Error('Prepare the exact practice bytes first.');
+  if (!validLinkCid(cid)) throw new Error('Prepare the exact practice bytes first.');
   return `${SERVICES.hashbin}/api/content/${cid}/upload?retention_months=1&max_cost_cents=1`;
 }
 export function practiceGrants(cid) {
@@ -21,7 +22,7 @@ export function practiceApproval(gate, cid) {
   return [{ ...grant, require: { gates: [{ any: [gate], timeout_s: 240, min_wait_s: 15, on_timeout: 'deny' }], gates_reuse_s: 0 } }];
 }
 export function verifiesPracticeApproval(connection, gate, cid) {
-  if (!validGate(gate) || !validCid(cid) || JSON.stringify(connection.audiences) !== audiences('hashbin') || connection.grants?.length !== 1) return false;
+  if (!validGate(gate) || !validLinkCid(cid) || JSON.stringify(connection.audiences) !== audiences('hashbin') || connection.grants?.length !== 1) return false;
   const g = connection.grants[0], cap = g.limits?.spend_usd_per_month, entries = g.require?.gates;
   return JSON.stringify(g.actions) === '["hashbin:content:write"]' && JSON.stringify(g.resources) === JSON.stringify([cid]) &&
     Number.isFinite(cap) && cap >= 0 && cap <= 0.01 && g.limits?.uses?.count === 1 && g.limits.uses.per === 'total' &&
@@ -32,10 +33,9 @@ export function verifiesPracticeApproval(connection, gate, cid) {
 }
 
 export async function practiceCid(body) {
-  const bytes = utf8(body), size = new Uint8Array(6);
+  const bytes = utf8(body);
   if (bytes.length < 65 || bytes.length > 1024) throw new Error('Invalid practice bytes');
-  new DataView(size.buffer).setUint32(2, bytes.length, false);
-  return toBase64Url(size) + toBase64Url(new Uint8Array(await crypto.subtle.digest('SHA-512', bytes)));
+  return computeCID(bytes);
 }
 export async function newPracticeIntent(gate, revision) {
   if (!validGate(gate)) throw new Error('Enter the circle gate ID from your DBA dashboard.');

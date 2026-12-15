@@ -398,9 +398,10 @@ its deviation from AGENTS.md in the same commit.
 - [x] Show a visible "link not recognized" screen for unknown routes ^unknown-route who:claude done:2026-12-15
   §5.3. Unknown `#/…` routes fall through to the home screen (`app/js/app.js`).
   app/js/screens/not-found.js; unknown routes, sub-routes and missing pairs or sheets say so. tests/e2e/not-found.spec.js.
-- [/] Adopt Fragment Kit, or keep this as a permanent deviation ^fragment-kit who:claude
+- [x] Adopt Fragment Kit, or keep this as a permanent deviation ^fragment-kit who:claude done:2026-12-15
   §12.1.1. The app has its own QR, 256t CID, fragment parsing and DBA-frame code.
   Curt decided 2026-12-15: adopt everything. Starts in the kit's repository with DBA frame 1.6 and this app's stricter checks.
+  Kit v0.9.0 supplies QR, 256t addresses, the DBA frame client and the dialog; vendored copy checked by npm run check:vendor. Our strict #/ link routes stay here (the kit has no hash-route parser) but use its address check. Unit 252, Chromium 177 and test:phase2:browser pass.
 - [x] Vendor qrcode-generator's MIT license text ^qrcode-license done:2026-12-15
   §2.2. The npm package ships no license file, so app/vendor/qrcode.LICENSE.txt comes from upstream at a pinned commit; hash in VENDOR.json.
 - [x] Let a person reconnect after revoking this app's device in DBA ^dba-reconnect who:claude done:2026-12-15

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHashbinPractice, newPracticeIntent, practiceApproval, practiceGrants, verifiesPracticeApproval, practiceUpload } from './hashbin-practice.js';
 
-const gate = 'gate_0123456789ABCDEF', cid = 'A'.repeat(94);
+const gate = 'gate_0123456789ABCDEF', cid = 'AAAAAAPo' + 'A'.repeat(86);
 const controls = { run: (_feature, work) => work({ signal: new AbortController().signal }) };
 const signal = new AbortController().signal;
 const connected = () => ({ audiences: ['hashbin.org'], grants: practiceApproval(gate, cid) });

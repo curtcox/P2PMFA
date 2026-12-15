@@ -21,7 +21,7 @@ it('rejects noncanonical CIDs, malformed challenges and inbound identity/answer 
   const cid = vectors.vectors[0].cid, key = await directionKey(await importSecret(fromHex(vectors.secret)), 'a2b');
   expect(parseLinkCheck('#/check')).toBe('');
   expect(parseLinkCheck(`#/check?cid=${cid}`)).toBe(cid);
-  for (const bad of ['', cid + '=', cid + '\n', cid.slice(1), cid.slice(0, -1) + 'B', 'https://256t.us/' + cid, 'x'.repeat(10000), '<img src=x>']) {
+  for (const bad of ['', cid + '=', cid + '\n', cid.slice(1), cid.slice(0, -1) + 'B', 'https://256t.us/' + cid, 'A'.repeat(94), 'AAAAAAA_' + cid.slice(8), 'x'.repeat(10000), '<img src=x>']) {
     expect(validLinkCid(bad)).toBe(false);
     await expect(linkResponseWords(key, fromHex('c001'), bad)).rejects.toThrow();
   }

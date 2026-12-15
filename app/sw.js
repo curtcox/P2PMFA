@@ -3,7 +3,7 @@ import { handleAlertPush, stopWorkerPush } from './js/push-inbox.js';
  * Offline cache for the app's own files. Same-origin only; no data is sent anywhere
  * (disclosures/id-app.json). Bump VERSION whenever a file in FILES changes.
  */
-const VERSION = 'p2pmfa-app-0.1.0-75';
+const VERSION = 'p2pmfa-app-0.1.0-76';
 const FILES = [
   './',
   'index.html',
@@ -114,10 +114,20 @@ const FILES = [
   'js/screens/unlock.js',
   'js/screens/tokens.js',
   'js/screens/vouch.js',
-  'vendor/jsQR.LICENSE.txt',
-  'vendor/jsQR.js',
-  'vendor/qrcode.LICENSE.txt',
-  'vendor/qrcode.mjs',
+  'vendor/fragment-kit/LICENSE',
+  'vendor/fragment-kit/src/connect/config.js',
+  'vendor/fragment-kit/src/connect/dba.js',
+  'vendor/fragment-kit/src/connect/errors.js',
+  'vendor/fragment-kit/src/connect/strict.js',
+  'vendor/fragment-kit/src/core/bytes.js',
+  'vendor/fragment-kit/src/core/cid.js',
+  'vendor/fragment-kit/src/qr/decoder.js',
+  'vendor/fragment-kit/src/qr/encode.js',
+  'vendor/fragment-kit/src/qr/scan.js',
+  'vendor/fragment-kit/src/ui/dialog.js',
+  'vendor/fragment-kit/vendor/LICENSE-jsQR',
+  'vendor/fragment-kit/vendor/jsqr/jsQR-fk.js',
+  'vendor/fragment-kit/vendor/jsqr/package.json',
 ];
 
 self.addEventListener('install', (event) => {

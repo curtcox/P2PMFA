@@ -1,12 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { encode } from './messages.js';
 import { qrMatrix, startScanner } from './qr.js';
-
-// The vendored file is a UMD script (loaded by a <script> tag in the app), so run it as one.
-const umd = { exports: {} };
-new Function('module', 'exports', readFileSync(new URL('../vendor/jsQR.js', import.meta.url), 'utf8'))(umd, umd.exports);
-const jsQR = umd.exports.default || umd.exports;
+import { decodeQr } from '../vendor/fragment-kit/src/qr/decoder.js';
 
 function render(matrix, scale = 4) {
   const n = matrix.length + 8;
@@ -35,7 +30,7 @@ describe('QR', () => {
     ];
     for (const text of msgs) {
       const { data, size } = render(qrMatrix(text));
-      expect(jsQR(data, size, size).data).toBe(text);
+      expect(decodeQr(data, size, size).data).toBe(text);
     }
   });
 });
@@ -60,6 +55,7 @@ describe('camera cleanup', () => {
     const controller = new AbortController();
     const video = { setAttribute: vi.fn(), play: vi.fn() };
     const pending = startScanner(video, () => {}, { signal: controller.signal });
+    await vi.waitFor(() => expect(grant).toBeTypeOf('function'));
     controller.abort();
     grant({ getTracks: () => [{ stop }] });
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });

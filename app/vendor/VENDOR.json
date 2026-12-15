@@ -2,33 +2,102 @@
   "comment": "Written by scripts/vendor.mjs. Do not edit vendored files.",
   "files": [
     {
-      "file": "qrcode.mjs",
-      "package": "qrcode-generator",
-      "version": "2.0.4",
+      "file": "fragment-kit/LICENSE",
+      "package": "fragment-kit",
+      "version": "0.9.0",
       "license": "MIT",
-      "sha256": "ea91d7118a5395289170da848b7c6758b996163bfbccf312591ab65a4911b7c0"
+      "sha256": "4b98ca359e198179443e1cd7c604f6cc579e7879122583352fbaa1bddb11ae53"
     },
     {
-      "file": "jsQR.js",
-      "package": "jsqr",
-      "version": "1.4.0",
-      "license": "Apache-2.0",
-      "sha256": "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859"
-    },
-    {
-      "file": "qrcode.LICENSE.txt",
-      "package": "qrcode-generator",
-      "version": "2.0.4",
+      "file": "fragment-kit/src/connect/config.js",
+      "package": "fragment-kit",
+      "version": "0.9.0",
       "license": "MIT",
-      "source": "https://github.com/kazuhikoarase/qrcode-generator/blob/83b7e8fe3fddd3b0368dbafd6ce56995bd25e3c8/LICENSE",
-      "sha256": "3a850fa5f08101db6f40676c2786e10bd2cd5fff7b12ffdf1e0c434d4e49d90c"
+      "sha256": "161e0282923577c8037143394d8c408ea2de5451dc90d6954d2a37ea189de965"
     },
     {
-      "file": "jsQR.LICENSE.txt",
-      "package": "jsqr",
-      "version": "1.4.0",
+      "file": "fragment-kit/src/connect/dba.js",
+      "package": "fragment-kit",
+      "version": "0.9.0",
+      "license": "MIT",
+      "sha256": "f352cf91c1515c0ec2eaa16fc1de39b360e864b527bb2542b113cd5104d62b26"
+    },
+    {
+      "file": "fragment-kit/src/connect/errors.js",
+      "package": "fragment-kit",
+      "version": "0.9.0",
+      "license": "MIT",
+      "sha256": "b3e73744cc0170fc8eacc6aeb8c63d85e01a07906bddf76148e1a40249af20f1"
+    },
+    {
+      "file": "fragment-kit/src/connect/strict.js",
+      "package": "fragment-kit",
+      "version": "0.9.0",
+      "license": "MIT",
+      "sha256": "d9e10124760c656a9b291a59c9abd8211addfe9e801ee59c16d7d6f867ef11ee"
+    },
+    {
+      "file": "fragment-kit/src/core/bytes.js",
+      "package": "fragment-kit",
+      "version": "0.9.0",
+      "license": "MIT",
+      "sha256": "9199997bd3d140ce63246fd78ba9eabc0955aa782197fdf2b6334c2d2cf8119d"
+    },
+    {
+      "file": "fragment-kit/src/core/cid.js",
+      "package": "fragment-kit",
+      "version": "0.9.0",
+      "license": "MIT",
+      "sha256": "7256f90cd074d4419a9188b1809a0b3893dc9e59caabf583e6e295bb9b0d20ae"
+    },
+    {
+      "file": "fragment-kit/src/qr/decoder.js",
+      "package": "fragment-kit",
+      "version": "0.9.0",
+      "license": "MIT",
+      "sha256": "73901adcd9438a1bf4ae58143474c6f1aa344de18ec91cc918300be63538cfcf"
+    },
+    {
+      "file": "fragment-kit/src/qr/encode.js",
+      "package": "fragment-kit",
+      "version": "0.9.0",
+      "license": "MIT",
+      "sha256": "b2e2001f5c7b0b9d0e9b17bcebb154843edd06688d9ad59aab652d4f29aca505"
+    },
+    {
+      "file": "fragment-kit/src/qr/scan.js",
+      "package": "fragment-kit",
+      "version": "0.9.0",
+      "license": "MIT",
+      "sha256": "26cf5703767ed6a6484bc33428d8f3f4d4f5791f44347ea0af2912160ce1c17d"
+    },
+    {
+      "file": "fragment-kit/src/ui/dialog.js",
+      "package": "fragment-kit",
+      "version": "0.9.0",
+      "license": "MIT",
+      "sha256": "1cca147363d68f324318cb6b2affcf934fdfc192fcb6da9cf050b5c0e7db51ee"
+    },
+    {
+      "file": "fragment-kit/vendor/LICENSE-jsQR",
+      "package": "fragment-kit",
+      "version": "0.9.0",
       "license": "Apache-2.0",
       "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    {
+      "file": "fragment-kit/vendor/jsqr/jsQR-fk.js",
+      "package": "fragment-kit",
+      "version": "0.9.0",
+      "license": "Apache-2.0",
+      "sha256": "551bae92930708f031a8531e80e30f22c56e9dea27c33f4c2c146cde8e4cc40b"
+    },
+    {
+      "file": "fragment-kit/vendor/jsqr/package.json",
+      "package": "fragment-kit",
+      "version": "0.9.0",
+      "license": "Apache-2.0",
+      "sha256": "5f4b2aaf2cea32c3fcca55067df5b5d8f9a5b58a05a84f4e2fdc87b275b3d9f3"
     }
   ]
 }

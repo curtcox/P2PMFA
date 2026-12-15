@@ -1,5 +1,6 @@
 /** Bound practice or authenticated encrypted-file operations; never arbitrary plaintext. */
 import { practiceApproval, verifiesPracticeApproval, requirePracticeIntent, createHashbinPractice } from './hashbin-practice.js';
+import { validLinkCid } from '../core/link-check.js';
 import { boundedText } from './http.js';
 import { SERVICES, audience as host } from '../services.js';
 import { sharing } from '../sharing.js';
@@ -8,7 +9,7 @@ import { readEvidencePublication } from './evidence-readback.js';
 
 const accountId = value => typeof value === 'string' && /^[A-Za-z0-9:_-]{1,128}$/.test(value);
 export function operationDescriptor(intent) {
-  if (intent?.operationVersion !== 1 || !/^[A-Za-z0-9_-]{94}$/.test(intent.cid) ||
+  if (intent?.operationVersion !== 1 || !validLinkCid(intent.cid) ||
       !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(intent.id)) throw new Error('Prepare this practice again before connecting.');
   return { version: 1, id: intent.id, cid: intent.cid, retention_months: 1, max_cost_cents: 1, content_type: 'text/plain' };
 }
