@@ -250,6 +250,8 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
   Both screens show saved proof offline.
   This proves service storage, not a human read.
   Not deployed; production and real-device acceptance remain.
+- [/] Test Phase 2 against the services as deployed now, including tally ^phase2-tally who:claude
+  The pins in scripts/phase2-revisions.json are from 2026-12-03. The services now keep money in a separate Worker, ../tally, so the local stack needs a fifth Worker before the pins can move.
 
 ## Later phases
 
