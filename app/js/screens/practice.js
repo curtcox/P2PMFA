@@ -1,3 +1,4 @@
+import { SERVICES, audience } from '../services.js';
 import { sharing } from '../sharing.js';
 import { DISCLOSURES } from '../disclosures.js';
 import { openDbaFrame } from '../providers/dba-frame.js';
@@ -85,7 +86,7 @@ export async function practiceScreen() {
     try {
       approving = true;
       const client = await sharing.run('practice-publish', ({ signal: consentSignal }) => openDbaFrame(frameBox, recovery ? operationGrants(prepared) : circlePracticeGrants(prepared), {
-        signal: AbortSignal.any([approvalController.signal, consentSignal, attempt.signal]), audience: 'hashbin.org', circlePolicyGate: chosen, requestTimeout: 310000,
+        signal: AbortSignal.any([approvalController.signal, consentSignal, attempt.signal]), audience: audience('hashbin'), circlePolicyGate: chosen, requestTimeout: 310000,
         validateConnection: value => verifiesCirclePracticeApproval(value, prepared) || recovery && verifiesOperationApproval(value, prepared),
       }));
       approving = false;
@@ -130,8 +131,8 @@ export async function practiceScreen() {
     note('This publishes a small, invented public text through your own HashBin account. It is a real upload with a maximum publishing charge of one cent for one month. No money transfer or private notes are sent.'),
     note('DBA has its own enrollment and approval fees, shown on its approval page. The one-cent cap is for HashBin publishing.'),
     note('First link your DBA account in HashBin. In DBA, create an active circle with at least two other approvers and a minimum fifteen-second wait. Each helper must accept. Use the gate ID of that circle.'),
-    h('a', { class: 'btn', href: 'https://devicebasedauth.org/app.html', target: '_blank', rel: 'noopener noreferrer' }, 'Open DBA: set up the circle, answer approvals or revoke this app’s device'),
-    h('a', { class: 'btn', href: 'https://hashbin.org', target: '_blank', rel: 'noopener noreferrer' }, 'Open my HashBin account'),
+    h('a', { class: 'btn', href: `${SERVICES.dba}/app.html`, target: '_blank', rel: 'noopener noreferrer' }, 'Open DBA: set up the circle, answer approvals or revoke this app’s device'),
+    h('a', { class: 'btn', href: SERVICES.hashbin, target: '_blank', rel: 'noopener noreferrer' }, 'Open my HashBin account'),
     note('This practice checks one limited credential. Other account sign-ins, API keys and recovery can still bypass it. It does not protect money, response notes or every HashBin action.'),
     note('DBA sign-in for this practice can replace this app’s earlier device permission. It turns off local background alerts. Afterwards, reconnect those routes and remove old endpoints in SubEtha to stop their rent.'),
     h('label', {}, 'Your DBA circle gate ID', gate), circle, prepare, bytes,

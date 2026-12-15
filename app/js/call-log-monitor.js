@@ -4,6 +4,7 @@
  * periodic guarded-line review and family check-in reminders. No network calls.
  */
 import { evaluateTranscript, MAX_TRANSCRIPT_BYTES } from './red-flags.js';
+import { SERVICES, audience } from './services.js';
 
 export const MAX_BATCH_FILES = 10;
 export const MAX_FILE_BYTES = MAX_TRANSCRIPT_BYTES * 2;
@@ -182,9 +183,9 @@ export function buildCronlyCheckInTemplate({ jobName = 'p2pmfa-checkin', interva
     action: {
       type: 'http',
       method: 'POST',
-      url: 'https://subetha.us/',
+      url: `${SERVICES.subetha}/`,
       headers: {
-        Authorization: '{{dba.subetha.us}}',
+        Authorization: `{{dba.${audience('subetha')}}}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({

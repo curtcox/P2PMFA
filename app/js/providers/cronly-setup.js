@@ -2,6 +2,7 @@
 import { createProviderHttp } from './http.js';
 import { cronlyBinding, verifyQuote } from './cronly.js';
 import { toBase64Url, utf8 } from '../core/bytes.js';
+import { SERVICES, audience as host } from '../services.js';
 
 export const REMINDER_CAP = 10000; // One cent, per quoted Cronly scheduling/execution operation.
 const NAME = /^[a-z0-9-]{1,64}$/;
@@ -14,8 +15,8 @@ export async function reminderDefinitionHash(job, action) {
 export function reminderDefinitions(job) {
   if (typeof job !== 'string' || !NAME.test(job)) throw new Error('Use a Cronly job name with lowercase letters, numbers and hyphens.');
   return {
-    action: { type: 'http', method: 'POST', url: 'https://subetha.us/',
-      headers: { Authorization: '{{dba.subetha.us}}', 'Content-Type': 'application/json' },
+    action: { type: 'http', method: 'POST', url: `${SERVICES.subetha}/`,
+      headers: { Authorization: `{{dba.${host('subetha')}}}`, 'Content-Type': 'application/json' },
       body: '{{input.subetha_message}}', timeout_seconds: 10, follow_redirects: false, success_status: [[200, 200]] },
     job: { action: job, cron: null, timezone: 'UTC', overlap: 'skip', missed: 'skip', retries: 0, enabled: true, budget: { month: 10000 } },
   };
@@ -24,9 +25,9 @@ export function reminderDefinitions(job) {
 export function cronlyReminderGrants(job) {
   reminderDefinitions(job);
   return [
-    { audience: 'cronly.org', actions: ['cronly:account:read'], limits: { spend_usd_per_month: 0.10 } },
-    { audience: 'cronly.org', actions: ['cronly:read'], resources: [`job:${job}`, `action:${job}`], limits: { spend_usd_per_month: 0.10 } },
-    { audience: 'cronly.org', actions: ['cronly:run'], resources: [`job:${job}`], limits: { spend_usd_per_month: 0.10 } },
+    { audience: host('cronly'), actions: ['cronly:account:read'], limits: { spend_usd_per_month: 0.10 } },
+    { audience: host('cronly'), actions: ['cronly:read'], resources: [`job:${job}`, `action:${job}`], limits: { spend_usd_per_month: 0.10 } },
+    { audience: host('cronly'), actions: ['cronly:run'], resources: [`job:${job}`], limits: { spend_usd_per_month: 0.10 } },
   ];
 }
 
@@ -59,7 +60,7 @@ export function createCronlySetup(job, options) {
   return Object.freeze({
     async identity(account, { signal }) {
       const value = await request('/api/dba/summary', { signal });
-      if (value?.site !== 'cronly.org' || typeof value.account !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(value.account) ||
+      if (value?.site !== host('cronly') || typeof value.account !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(value.account) ||
           value.status !== 'active' || account && value.account !== account) throw new Error('The Cronly account was not confirmed or changed.');
       return value.account;
     },

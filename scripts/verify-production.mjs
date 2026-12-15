@@ -7,9 +7,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { SERVICES } from '../app/js/services.js';
 
-const DEFAULT_APP = 'https://app.p2pmfa.org';
-const DEFAULT_SITE = 'https://p2pmfa.org';
+const DEFAULT_APP = SERVICES.app;
+const DEFAULT_SITE = SERVICES.site;
 const DEFAULT_REDIRECTS = [
   'https://p2pmfa.com',
   'https://www.p2pmfa.com',
@@ -85,7 +86,7 @@ export async function checks({
     expect(res.status === 200, `status ${res.status}`);
     const csp = res.headers.get('content-security-policy') || '';
     expect(/script-src 'self'/.test(csp), 'missing script-src CSP');
-    expect(/frame-src https:\/\/devicebasedauth\.org/.test(csp), 'missing DBA frame-src CSP');
+    expect(csp.includes(`frame-src ${SERVICES.dba}`), 'missing DBA frame-src CSP');
     expect(/frame-ancestors 'none'/.test(csp), 'missing frame-ancestors CSP');
     expect(/object-src 'none'/.test(csp), 'missing object-src CSP');
     expect(res.headers.get('x-content-type-options') === 'nosniff', 'missing nosniff');

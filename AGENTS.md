@@ -22,7 +22,8 @@ deception is found late. The design is [`todo/master_plan.md`](todo/master_plan.
 ```
 app/                 The ID app (planned origin app.p2pmfa.org). Static, no build step, offline.
   js/core/           Protocol and words. WebCrypto only. Tests beside the code (*.test.js).
-  js/                App modules: storage, QR, screens.
+  js/                App modules: storage, QR, screens. `services.js` is the only place that names
+                     service origins (`docs/self-hosting.md`).
   vendor/            Third-party code copied from node_modules by `npm run vendor`; never edit.
 guarded-line/        S8 guarded line: Twilio Functions for the user's own account (no P2PMFA server).
 site/                Public site (planned p2pmfa.org): procedures pack, printables, spec pointer.
@@ -46,6 +47,7 @@ Node 22.13+ and Python 3 with `cryptography`. Run `npm install` first.
 | `npm run check:file-sizes` | Size limits with a ratchet; also the pre-push hook. |
 | `npm run check:disclosures` | Every network call in `app/`, `site/` and `guarded-line/` is declared in `disclosures/`. |
 | `npm run check:guarded-line` | The bundled guarded-line rules asset matches `app/js/red-flags.js` (`npm run guarded-line:write`). |
+| `npm run check:services` | `app/_headers`, `app/index.html`, site pages, Worker routes and disclosures match the origins in `app/js/services.js` (`npm run services:write`). |
 | `npm run check:vendor` | Vendored files match their recorded hashes and node_modules. |
 | `npm run serve` | App on http://localhost:8710, site on http://localhost:8711. |
 | `npm run test:e2e` | Playwright (Chromium and WebKit). Starts `serve` itself. |
@@ -111,10 +113,6 @@ this repository; rules not yet checked are listed separately. Remove an entry wh
   keeps them in page memory (docs/online-alert-setup.md, `app/js/screens/callback.js`). Apps should
   reach services through the DBA frame. Plan: remove the token path and use the DBA frame that is
   already built (`app/js/providers/dba-frame.js`). Task: `^frame-only-tokens`.
-- **§3.3.4, §3.2.1** Service origins are hard-coded: SubEtha and cronly in
-  `app/js/providers/http.js`, HashBin in `hashbin-operation.js` and `hashbin-practice.js`, 256t.us
-  in `evidence-readback.js`, and DBA in `dba-frame.js`. Plan: move them into one configuration
-  module that a fork or self-hoster can override. Task: `^service-origins`.
 - **§12.1.1** The app has its own QR, 256t CID, fragment parsing and DBA-frame code rather than
   using Fragment Kit. Plan: owner to decide whether to adopt the kit or keep this as a permanent
   deviation. Task: `^fragment-kit`.

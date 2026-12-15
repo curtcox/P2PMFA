@@ -1,8 +1,9 @@
 /** Bounded, consent-guarded provider HTTP. No credentials or responses are persisted here. */
+import { SERVICES } from '../services.js';
 import { sharing } from '../sharing.js';
 
 export const PROVIDER_FEATURE = 'circle-alerts';
-const ORIGINS = Object.freeze({ subetha: 'https://subetha.us', cronly: 'https://cronly.org' });
+const ORIGINS = Object.freeze({ subetha: SERVICES.subetha, cronly: SERVICES.cronly });
 
 export async function boundedBytes(response, signal, limit = 16384) {
   if (response.headers.get('content-length') && Number(response.headers.get('content-length')) > limit) {

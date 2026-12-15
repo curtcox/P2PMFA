@@ -1,4 +1,5 @@
 /** Own-session draft import, explicit attachment consent and separate release review. */
+import { SERVICES, audience } from '../services.js';
 import { sharing } from '../sharing.js';
 import { DISCLOSURES } from '../disclosures.js';
 import { FEATURE, bindingGrants, verifiesBindingConnection, createAccountCircle } from '../providers/account-circle.js';
@@ -87,7 +88,7 @@ export function accountCircleScreen() {
     document.body.append(frameBox); approving = true; let client;
     try {
       client = await sharing.run(FEATURE, ({ signal: consentSignal }) => openDbaFrame(frameBox, requested, { signal: AbortSignal.any([signal, consentSignal]),
-        audience: 'hashbin.org', requestTimeout: 310000, ...(chosenMode === 'setup' ? { circlePolicyGate: setup.gate } : {}),
+        audience: audience('hashbin'), requestTimeout: 310000, ...(chosenMode === 'setup' ? { circlePolicyGate: setup.gate } : {}),
         validateConnection: value => verifiesBindingConnection(value, setup, chosenMode) }));
       approving = false; if (!current()) { client.disconnect(); return; }
       const result = await api(client).call(setup, 'saved', { signal, previous: row.view?.binding });
@@ -148,11 +149,11 @@ export function accountCircleScreen() {
   const statement = DISCLOSURES.find(s => s.feature === FEATURE);
   active = mount('Account circle', back(), h('h1', {}, 'Protect a HashBin account with your circle'),
     note('Local test checkpoint only. Prepare a public draft using your account’s own sign-in in HashBin. Then import it here. No protection is turned on by importing or connecting.'),
-    h('a', { class: 'btn', href: 'https://hashbin.org/circle.html', target: '_blank', rel: 'noopener noreferrer' }, 'Prepare or find my HashBin draft'),
+    h('a', { class: 'btn', href: `${SERVICES.hashbin}/circle.html`, target: '_blank', rel: 'noopener noreferrer' }, 'Prepare or find my HashBin draft'),
     h('label', {}, 'Choose the public setup file', file), h('label', {}, 'Or paste the public setup draft', input), load, selected,
     note('This protects publishing and retention extension across account sign-ins and API keys. It does not protect other spending or other accounts. Review the original accounts carefully.'),
     note('Removal requires an announced full day in the original DBA circle. Stop sharing does not remove protection. This app cannot request, cancel or approve release, or shorten the wait.'),
-    h('a', { class: 'btn', href: 'https://devicebasedauth.org/app.html#circle', target: '_blank', rel: 'noopener noreferrer' }, 'Open my original DBA circle dashboard'),
+    h('a', { class: 'btn', href: `${SERVICES.dba}/app.html#circle`, target: '_blank', rel: 'noopener noreferrer' }, 'Open my original DBA circle dashboard'),
     note('Connecting replaces this app’s DBA permission and stops local background alerts. Reconnect alert routes afterwards; remove old SubEtha endpoints to stop their rent.'),
     note(statement.summary), h('details', {}, h('summary', {}, 'What leaves this device and how to stop'),
       ...statement.sends.map(s => h('dl', {}, ...Object.entries(s).flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])))),

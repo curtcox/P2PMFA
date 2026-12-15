@@ -1,3 +1,4 @@
+import { SERVICES } from '../services.js';
 import { LIMIT_CHOICES, LIMIT_STEPS, GUIDE_SOURCES } from '../safety-guides.js';
 import { getSetting, setSetting } from '../store.js';
 import { back, button, formatDate, go, h, link, mount, note } from '../ui.js';
@@ -43,5 +44,5 @@ function overview(saved) {
     note('Review these choices again when your phone, bank or needs change. No reminder or sharing is turned on.'),
     h('h2', {}, 'Read more (opens a website)'),
     ...GUIDE_SOURCES.slice(2).map(([label, href]) => h('p', {}, h('a', { href, rel: 'noreferrer noopener', target: '_blank' }, label))),
-    link('Print the checklist', 'https://p2pmfa.org/procedures/limits-checkup.html'));
+    link('Print the checklist', `${SERVICES.site}/procedures/limits-checkup.html`));
 }

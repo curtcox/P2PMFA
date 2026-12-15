@@ -1,3 +1,4 @@
+import { SERVICES } from '../services.js';
 import { allProviderAlertChannels } from '../alert-storage.js';
 import { listPairs } from '../store.js';
 import { sharing } from '../sharing.js';
@@ -106,7 +107,7 @@ export async function remindersScreen() {
       ...Object.entries(s).flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)])))),
     h('h2', {}, 'Set up your own Cronly job'),
     note('In Cronly, create the action and job below with the same name. Link your DBA account and approve the job’s SubEtha publish permission for only this private topic. The app checks the saved definitions and never changes them.'),
-    h('a', { class: 'btn', href: 'https://cronly.org/app.html', target: '_blank', rel: 'noopener noreferrer' }, 'Open my Cronly account'),
+    h('a', { class: 'btn', href: `${SERVICES.cronly}/app.html`, target: '_blank', rel: 'noopener noreferrer' }, 'Open my Cronly account'),
     h('label', {}, 'Dedicated Cronly job name', job), h('details', {}, h('summary', {}, 'Settings to enter in Cronly'), definitions),
     note('DBA sign-in here replaces this app’s earlier device permission. Local background alerts are turned off for review. Reconnect those receiving routes afterwards and remove old endpoints in SubEtha to stop their rent.'),
     note('DBA permission limits are ten cents per month for each of the three permission groups. Setup and status reads cost credit. Each reviewed scheduling, execution or cancellation operation is limited to one cent here. DBA and SubEtha have their own fees.'),

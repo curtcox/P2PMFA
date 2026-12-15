@@ -1,10 +1,12 @@
 /** Exact public setup metadata and bounded binding permissions; no secrets or roster. */
 import { boundedText } from './http.js';
+import { SERVICES, audience as host } from '../services.js';
 import { sharing } from '../sharing.js';
 import { circlePolicyGrant } from './circle-policy.js';
 
 export const FEATURE = 'account-circle';
-export const ORIGIN = 'https://hashbin.org';
+export const ORIGIN = SERVICES.hashbin;
+const AUDIENCE = host('hashbin');
 const fail = () => new Error('This exact account circle was not confirmed. Keep protection in place and review the original accounts.');
 export const keys = (value, fields) => value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).sort().join(',') === fields.split(',').sort().join(',');
 const id = value => typeof value === 'string' && /^[A-Za-z0-9:_-]{1,128}$/.test(value);
@@ -12,13 +14,13 @@ const integer = (n, min = 0) => Number.isSafeInteger(n) && n >= min;
 const scopes = value => JSON.stringify(value) === '["content:write","content:extend"]';
 const loopback = value => ['localhost', '127.0.0.1', '[::1]'].includes(value);
 export function verifySetup(value, { allowLocal = false } = {}) {
-  if (!keys(value, 'version,service,binding,gate,account_id,dba_account,issuer,price_microdollars,scopes') || value.version !== 1 || value.service !== 'hashbin.org' ||
+  if (!keys(value, 'version,service,binding,gate,account_id,dba_account,issuer,price_microdollars,scopes') || value.version !== 1 || value.service !== AUDIENCE ||
       typeof value.binding !== 'string' || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(value.binding) ||
       !/^gate_[A-Za-z0-9]{8,64}$/.test(value.gate) || !id(value.account_id) || !id(value.dba_account) ||
       !integer(value.price_microdollars) || value.price_microdollars > 10000 || !scopes(value.scopes)) throw fail();
   let issuer; try { issuer = new URL(value.issuer); } catch { throw fail(); }
   if (issuer.origin !== value.issuer || issuer.username || issuer.password ||
-      !(value.issuer === 'https://devicebasedauth.org' || allowLocal && issuer.protocol === 'http:' && loopback(issuer.hostname))) throw fail();
+      !(value.issuer === SERVICES.dba || allowLocal && issuer.protocol === 'http:' && loopback(issuer.hostname))) throw fail();
   return Object.freeze({ version: 1, service: value.service, binding: value.binding, gate: value.gate, account_id: value.account_id, dba_account: value.dba_account, issuer: value.issuer, price_microdollars: value.price_microdollars, scopes: Object.freeze([...value.scopes]) });
 }
 export const bindingResource = row => `service-circle:${row.binding}:${row.gate}:${row.account_id}`;
@@ -27,7 +29,7 @@ export function bindingGrants(row, mode) {
   // The immutable frame reuses covering credentials. Distinct bounded read allowances
   // require fresh exact approval when changing flows, including setup -> read-only.
   const reads = { setup: 6, review: 20, check: 2 }[mode];
-  const grant = action => ({ audience: 'hashbin.org', actions: [`hashbin:circle:${action}`], resources: [bindingResource(row)],
+  const grant = action => ({ audience: AUDIENCE, actions: [`hashbin:circle:${action}`], resources: [bindingResource(row)],
     limits: { uses: { count: action === 'read' ? reads : 1, per: 'total' }, spend_usd_per_month: 0.01 } });
   return [grant('read'), ...(mode === 'setup' ? [grant('manage'), circlePolicyGrant(row.gate)] : mode === 'check' ? [grant('check')] : [])];
 }
@@ -69,7 +71,7 @@ export function verifyRelease(value, row, saved, started, now = Date.now()) {
   verifySaved(view, row, saved, now);
   if (!keys(p, 'account,binding,checked_at,release') || p.account !== row.dba_account || !integer(p.checked_at, 1) ||
       now < started || now - started > 10000 || p.checked_at < started - 30000 || p.checked_at > now + 30000 || p.checked_at < (saved?.checked_at || 0) ||
-      !keys(b, 'id,gate,audience,service_account,state,created_at,released_at') || b.id !== row.binding || b.gate !== row.gate || b.audience !== 'hashbin.org' || b.service_account !== row.account_id ||
+      !keys(b, 'id,gate,audience,service_account,state,created_at,released_at') || b.id !== row.binding || b.gate !== row.gate || b.audience !== AUDIENCE || b.service_account !== row.account_id ||
       !integer(b.created_at, 1) || b.created_at > p.checked_at || saved?.provider_created_at != null && b.created_at !== saved.provider_created_at ||
       !['active', 'released'].includes(b.state) || (b.state === 'active' ? b.released_at !== null : !integer(b.released_at, b.created_at) || b.released_at > p.checked_at) ||
       saved?.state === 'released' && (b.state !== 'released' || b.released_at !== saved.released_at)) throw fail();

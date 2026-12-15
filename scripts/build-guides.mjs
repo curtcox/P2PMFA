@@ -2,6 +2,7 @@
 /** Keep the public, printable procedures and offline app advice on one reviewed source. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { GUIDE_SOURCES, LIMIT_STEPS, RESPONSE_STEPS, PAYMENT_HELP } from '../app/js/safety-guides.js';
+import { SERVICES } from '../app/js/services.js';
 
 const escape = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const paragraphs = (steps) => steps.map((s) => `<section><h2>${escape(s.title)}</h2>\n<p>${escape(s.text)}</p>\n<p class="note">□ Done &nbsp; □ To ask about &nbsp; □ Not offered / not for me</p></section>`).join('\n');
@@ -20,7 +21,7 @@ function page(title, body, sources) {
 <header class="site"><div class="wrap"><a class="brand" href="../index.html">P2PMFA · Is it really you?</a></div></header>
 <main id="main" class="wrap">
 <h1>${escape(title)}</h1>
-<p class="no-print">Use your browser’s Print menu for a paper copy. You can also use these steps in the <a href="https://app.p2pmfa.org/">offline app</a>.</p>
+<p class="no-print">Use your browser’s Print menu for a paper copy. You can also use these steps in the <a href="${SERVICES.app}/">offline app</a>.</p>
 ${body}
 <h2>Official guidance</h2>
 <p class="note">US sources checked December 2, 2026. Outside the US, use your local providers and authorities.</p>

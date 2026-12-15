@@ -1,4 +1,5 @@
 /** Explicit Cronly reminder session. DBA holds all credentials; this module holds none. */
+import { audience, audiences } from './services.js';
 import { sharing } from './sharing.js';
 import { openDbaFrame } from './providers/dba-frame.js';
 import { createCronlyAdapter } from './providers/cronly.js';
@@ -21,8 +22,8 @@ export async function connectReminders(job, container, { revision, signal }) {
   signal.throwIfAborted();
   const controller = new AbortController();
   const frame = await sharing.run('reminders', ({ signal: consent }) => openDbaFrame(container, grants,
-    { audience: 'cronly.org', signal: AbortSignal.any([signal, controller.signal, consent]), validateConnection: connection => {
-      if (JSON.stringify(connection.audiences) !== '["cronly.org"]' || connection.grants?.length !== grants.length) return false;
+    { audience: audience('cronly'), signal: AbortSignal.any([signal, controller.signal, consent]), validateConnection: connection => {
+      if (JSON.stringify(connection.audiences) !== audiences('cronly') || connection.grants?.length !== grants.length) return false;
       return grants.every((g, i) => {
         const received = connection.grants[i];
         return JSON.stringify(received.actions) === JSON.stringify(g.actions) && JSON.stringify(received.resources) === JSON.stringify(g.resources) &&

@@ -1,4 +1,5 @@
 /** Explicit encrypted-note publishing; opening keys are used locally and never persisted here. */
+import { SERVICES, audience } from '../services.js';
 import { MAX_KEY_BYTES } from '../evidence.js';
 import { MAX_PUBLISH_BYTES } from '../evidence-publication.js';
 import { sharing } from '../sharing.js';
@@ -73,7 +74,7 @@ export function evidencePublishScreen() {
         if (usable()) status.textContent = result.outcome === 'stored' ? 'Encrypted bytes and original charge confirmed. Nothing was uploaded again.' : 'Still unconfirmed. Do not upload again. Keep the encrypted file and use another way to share it.';
       }),
       row.state === 'stored' && [note(`Original publishing charge: ${row.costCents === 0 ? 'no charge' : 'one cent'}. This proof is saved on this device.`),
-        h('a', { class: 'btn', href: `https://256t.us/${row.cid}`, target: '_blank', rel: 'noopener noreferrer', testid: 'publish-notes-address' }, 'Open the encrypted file address'),
+        h('a', { class: 'btn', href: `${SERVICES.content}/${row.cid}`, target: '_blank', rel: 'noopener noreferrer', testid: 'publish-notes-address' }, 'Open the encrypted file address'),
         note('Give this address to the person you choose. Give the opening key another way. The address alone does not open the notes.')])));
     update();
   }
@@ -88,7 +89,7 @@ export function evidencePublishScreen() {
     try {
       client = await sharing.run('evidence-publish', ({ signal: consentSignal }) => openDbaFrame(frameBox,
         recovery ? evidenceRecoveryGrants(prepared) : circlePracticeGrants(prepared), {
-          signal: AbortSignal.any([combined, consentSignal]), audience: 'hashbin.org', requestTimeout: 310000,
+          signal: AbortSignal.any([combined, consentSignal]), audience: audience('hashbin'), requestTimeout: 310000,
           ...(recovery ? {} : { circlePolicyGate: prepared.gate }),
           validateConnection: value => recovery ? verifiesEvidenceRecovery(value, prepared) : verifiesCirclePracticeApproval(value, prepared),
         }));

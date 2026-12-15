@@ -1,5 +1,7 @@
 /** DBA frame protocol v1.2. Keys, credentials and DPoP proofs stay on DBA's origin. */
-const ORIGIN = 'https://devicebasedauth.org';
+import { SERVICES, FRAME_AUDIENCES, audience as host, audiences } from '../services.js';
+
+const ORIGIN = SERVICES.dba;
 const RELEASE = '1.2';
 const MAX_BODY = 262144;
 const fail = () => new Error('The DBA connection was not confirmed. Try again or use another way.');
@@ -8,13 +10,13 @@ export function subethaDeviceGrants(topics, { receive = false, readOnly = false,
   if (!Array.isArray(topics) || !topics.length || topics.length > 32 ||
       topics.some(topic => typeof topic !== 'string' || !/^@[a-z0-9-]{1,39}\/[A-Za-z0-9_-]{1,64}$/.test(topic)) ||
       !Number.isFinite(monthlyDollars) || monthlyDollars < 0 || monthlyDollars > 10) throw new Error('Invalid device permissions or spending limit');
-  return [{ audience: 'subetha.us', actions: receive ? ['subetha:subscribe', 'subetha:notify'] : readOnly ? ['subetha:subscribe'] : ['subetha:publish', 'subetha:subscribe'],
+  return [{ audience: host('subetha'), actions: receive ? ['subetha:subscribe', 'subetha:notify'] : readOnly ? ['subetha:subscribe'] : ['subetha:publish', 'subetha:subscribe'],
     resources: [...new Set(topics)], limits: { spend_usd_per_month: monthlyDollars } }];
 }
 
 /** Foreground reconnects must not accept wider audiences, actions, routes or budgets. */
 export function verifiesSubethaConnection(connection, requested) {
-  if (JSON.stringify(connection?.audiences) !== '["subetha.us"]' || !Array.isArray(connection.grants) || connection.grants.length !== requested.length) return false;
+  if (JSON.stringify(connection?.audiences) !== audiences('subetha') || !Array.isArray(connection.grants) || connection.grants.length !== requested.length) return false;
   return requested.every((grant, index) => {
     const received = connection.grants[index], limit = received?.limits?.spend_usd_per_month;
     return JSON.stringify(received?.actions) === JSON.stringify(grant.actions) &&
@@ -24,10 +26,10 @@ export function verifiesSubethaConnection(connection, requested) {
 }
 
 /** Testable port boundary. No window messages after the exact-origin handshake. */
-export function createDbaPort(port, { embedder, audience = 'subetha.us', validateConnection = () => true,
+export function createDbaPort(port, { embedder, audience = host('subetha'), validateConnection = () => true,
   circlePolicyGate, requestTimeout = 10000, onShow = () => {}, onHide = () => {}, onClose = () => {} }) {
-  if (!['subetha.us', 'hashbin.org', 'cronly.org'].includes(audience) || requestTimeout < 10000 || requestTimeout > 310000) throw fail();
-  if (circlePolicyGate !== undefined && (audience !== 'hashbin.org' || !/^gate_[A-Za-z0-9]{8,64}$/.test(circlePolicyGate))) throw fail();
+  if (!FRAME_AUDIENCES.includes(audience) || requestTimeout < 10000 || requestTimeout > 310000) throw fail();
+  if (circlePolicyGate !== undefined && (audience !== host('hashbin') || !/^gate_[A-Za-z0-9]{8,64}$/.test(circlePolicyGate))) throw fail();
   const release = circlePolicyGate ? '1.3' : RELEASE;
   const requests = new Map();
   let closed = false, ready = false, control = null;
@@ -143,7 +145,7 @@ export async function openDbaFrame(container, grants, { signal, ...profile }) {
     onShow: height => { iframe.hidden = false; iframe.height = String(height); iframe.scrollIntoView({ block: 'nearest' }); }, onHide: () => { iframe.hidden = true; },
     onClose: () => { iframe.remove(); signal.removeEventListener('abort', abort); },
   });
-  if (profile.circlePolicyGate) iframe.src = `${ORIGIN}/frame/v1.3/`;
+  iframe.src = `${ORIGIN}/frame/v${profile.circlePolicyGate ? '1.3' : RELEASE}/`;
   const abort = () => client.disconnect();
   signal.addEventListener('abort', abort, { once: true });
   iframe.addEventListener('load', () => {

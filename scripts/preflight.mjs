@@ -22,6 +22,7 @@ for (const script of [
   'lint',
   'check:file-sizes',
   'check:disclosures',
+  'check:services',
   'check:vendor',
   'check:guides',
   'check:guarded-line',

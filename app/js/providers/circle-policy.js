@@ -1,23 +1,24 @@
 /** Aggregate DBA policy only. Every dispatch needs a fresh read, never a saved permission. */
 import { boundedText } from './http.js';
+import { SERVICES, audience as host, audiences } from '../services.js';
 import { sharing } from '../sharing.js';
 import { operationGrants, operationApproval, verifiesOperationApproval } from './hashbin-operation.js';
 
-const ORIGIN = 'https://devicebasedauth.org';
+const ORIGIN = SERVICES.dba;
 const fail = () => new Error('The circle check was not confirmed. Review your circle in DBA, then connect again.');
 const validGate = gate => typeof gate === 'string' && /^gate_[A-Za-z0-9]{8,64}$/.test(gate);
 const keys = (value, expected) => value && !Array.isArray(value) && typeof value === 'object' && Object.keys(value).sort().join(',') === expected.split(',').sort().join(',');
 const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 export function circlePolicyGrant(gate) {
   if (!validGate(gate)) throw fail();
-  return { audience: 'devicebasedauth.org', actions: ['dba:circles:read'], resources: [gate], limits: { spend_usd_per_month: 0.01 } };
+  return { audience: host('dba'), actions: ['dba:circles:read'], resources: [gate], limits: { spend_usd_per_month: 0.01 } };
 }
 export const circlePracticeGrants = intent => [...operationGrants(intent), circlePolicyGrant(intent.gate)];
 export const circlePracticeApproval = intent => [...operationApproval(intent), (({ audience: _a, ...g }) => g)(circlePolicyGrant(intent.gate))];
 export function verifiesCirclePracticeApproval(connection, intent) {
   const read = connection?.grants?.[2];
-  return JSON.stringify(connection?.audiences) === '["hashbin.org","devicebasedauth.org"]' && connection.grants.length === 3 &&
-    verifiesOperationApproval({ audiences: ['hashbin.org'], grants: connection.grants.slice(0, 2) }, intent) &&
+  return JSON.stringify(connection?.audiences) === audiences('hashbin', 'dba') && connection.grants.length === 3 &&
+    verifiesOperationApproval({ audiences: [host('hashbin')], grants: connection.grants.slice(0, 2) }, intent) &&
     keys(read, 'actions,resources,limits') && JSON.stringify(read.actions) === '["dba:circles:read"]' &&
     JSON.stringify(read.resources) === JSON.stringify([intent.gate]) && keys(read.limits, 'spend_usd_per_month') &&
     Number.isFinite(read.limits.spend_usd_per_month) && read.limits.spend_usd_per_month >= 0 && read.limits.spend_usd_per_month <= 0.01;

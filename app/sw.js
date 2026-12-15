@@ -3,7 +3,7 @@ import { handleAlertPush, stopWorkerPush } from './js/push-inbox.js';
  * Offline cache for the app's own files. Same-origin only; no data is sent anywhere
  * (disclosures/id-app.json). Bump VERSION whenever a file in FILES changes.
  */
-const VERSION = 'p2pmfa-app-0.1.0-70';
+const VERSION = 'p2pmfa-app-0.1.0-71';
 const FILES = [
   './',
   'index.html',
@@ -83,6 +83,7 @@ const FILES = [
   'js/guarded-line-config.js',
   'js/screens/guarded-line.js',
   'js/safety-guides.js',
+  'js/services.js',
   'js/sharing.js',
   'js/store.js',
   'js/ui.js',

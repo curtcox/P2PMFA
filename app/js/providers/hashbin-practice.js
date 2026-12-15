@@ -1,16 +1,17 @@
 /** Invented, public practice bytes only. No notes, credentials or approval shortcuts. */
 import { toBase64Url, utf8 } from '../core/bytes.js';
 import { boundedBytes, boundedText } from './http.js';
+import { SERVICES, audience as host, audiences } from '../services.js';
 import { sharing } from '../sharing.js';
 
 const validCid = cid => typeof cid === 'string' && /^[A-Za-z0-9_-]{94}$/.test(cid);
 export function practiceUpload(cid) {
   if (!validCid(cid)) throw new Error('Prepare the exact practice bytes first.');
-  return `https://hashbin.org/api/content/${cid}/upload?retention_months=1&max_cost_cents=1`;
+  return `${SERVICES.hashbin}/api/content/${cid}/upload?retention_months=1&max_cost_cents=1`;
 }
 export function practiceGrants(cid) {
   practiceUpload(cid);
-  return [{ audience: 'hashbin.org', actions: ['hashbin:content:write'], resources: [cid],
+  return [{ audience: host('hashbin'), actions: ['hashbin:content:write'], resources: [cid],
     limits: { spend_usd_per_month: 0.01, uses: { count: 1, per: 'total' } } }];
 }
 const validGate = gate => typeof gate === 'string' && /^gate_[A-Za-z0-9]{8,64}$/.test(gate);
@@ -20,7 +21,7 @@ export function practiceApproval(gate, cid) {
   return [{ ...grant, require: { gates: [{ any: [gate], timeout_s: 240, min_wait_s: 15, on_timeout: 'deny' }], gates_reuse_s: 0 } }];
 }
 export function verifiesPracticeApproval(connection, gate, cid) {
-  if (!validGate(gate) || !validCid(cid) || JSON.stringify(connection.audiences) !== '["hashbin.org"]' || connection.grants?.length !== 1) return false;
+  if (!validGate(gate) || !validCid(cid) || JSON.stringify(connection.audiences) !== audiences('hashbin') || connection.grants?.length !== 1) return false;
   const g = connection.grants[0], cap = g.limits?.spend_usd_per_month, entries = g.require?.gates;
   return JSON.stringify(g.actions) === '["hashbin:content:write"]' && JSON.stringify(g.resources) === JSON.stringify([cid]) &&
     Number.isFinite(cap) && cap >= 0 && cap <= 0.01 && g.limits?.uses?.count === 1 && g.limits.uses.per === 'total' &&
@@ -81,13 +82,13 @@ export function createHashbinPractice({ request, publicTransport = (url, options
     return byteLimit === undefined ? jsonReply(response, signal) : boundedBytes(response, signal, byteLimit);
   };
   const verify = async (intent, signal) => {
-    const meta = await read(`https://hashbin.org/api/content/${intent.cid}`, signal);
+    const meta = await read(`${SERVICES.hashbin}/api/content/${intent.cid}`, signal);
     if (meta === null) return { outcome: 'unknown', cid: intent.cid };
     const expected = utf8(intent.body);
     if (meta.hash_256t !== intent.cid || meta.size_bytes !== expected.length) throw new Error('Practice metadata did not match');
-    const bytes = await read(`https://256t.us/${intent.cid}`, signal, expected.length);
+    const bytes = await read(`${SERVICES.content}/${intent.cid}`, signal, expected.length);
     if (!bytes || bytes.length !== expected.length || bytes.some((byte, i) => byte !== expected[i])) throw new Error('Practice bytes were not independently confirmed');
-    return { outcome: 'stored', cid: intent.cid, url: `https://256t.us/${intent.cid}` };
+    return { outcome: 'stored', cid: intent.cid, url: `${SERVICES.content}/${intent.cid}` };
   };
   return Object.freeze({
     async publish(intent, { signal }) {

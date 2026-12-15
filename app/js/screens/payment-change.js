@@ -2,6 +2,7 @@
  * S12 / P12 payment-change check for a small office. Answers stay in this screen's memory,
  * clear on leave, and are never saved or sent. A copy is made only when the person asks.
  */
+import { SERVICES } from '../services.js';
 import {
   CALLBACK_RESULTS,
   CALLBACK_SOURCES,
@@ -112,5 +113,5 @@ export function paymentChangeScreen() {
       button('Clear', clearAll, 'quiet', 'pc-clear')),
     output,
     note('This is a checklist for your own procedure. It cannot stop, approve or check a payment. Your bank’s dual approval and payment delays are stronger.'),
-    link('Read the full office rules (opens the website)', 'https://p2pmfa.org/procedures/at-work.html', 'quiet'));
+    link('Read the full office rules (opens the website)', `${SERVICES.site}/procedures/at-work.html`, 'quiet'));
 }

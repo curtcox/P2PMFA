@@ -1,6 +1,7 @@
 /** Bound practice or authenticated encrypted-file operations; never arbitrary plaintext. */
 import { practiceApproval, verifiesPracticeApproval, requirePracticeIntent, createHashbinPractice } from './hashbin-practice.js';
 import { boundedText } from './http.js';
+import { SERVICES, audience as host } from '../services.js';
 import { sharing } from '../sharing.js';
 import { requireEvidenceIntent } from '../evidence-publication.js';
 import { readEvidencePublication } from './evidence-readback.js';
@@ -18,12 +19,12 @@ export function operationResource(intent) {
 export function operationUrl(intent) {
   const resource = operationResource(intent);
   if (intent.accountId !== undefined && !accountId(intent.accountId)) throw new Error('The original HashBin account is unavailable.');
-  return `https://hashbin.org${resource}${intent.accountId ? `&expected_account=${encodeURIComponent(intent.accountId)}` : ''}`;
+  return `${SERVICES.hashbin}${resource}${intent.accountId ? `&expected_account=${encodeURIComponent(intent.accountId)}` : ''}`;
 }
 export function operationGrants(intent) {
   const resources = [operationResource(intent)], limits = { spend_usd_per_month: 0.01 };
-  return [{ audience: 'hashbin.org', actions: ['hashbin:content:write'], resources, limits: { ...limits, uses: { count: 1, per: 'total' } } },
-    { audience: 'hashbin.org', actions: ['hashbin:uploads:read'], resources: [...resources], limits: { ...limits,
+  return [{ audience: host('hashbin'), actions: ['hashbin:content:write'], resources, limits: { ...limits, uses: { count: 1, per: 'total' } } },
+    { audience: host('hashbin'), actions: ['hashbin:uploads:read'], resources: [...resources], limits: { ...limits,
       ...(intent.purpose === 'evidence' ? { uses: { count: 6, per: 'total' } } : {}) } }];
 }
 export function operationApproval(intent) {

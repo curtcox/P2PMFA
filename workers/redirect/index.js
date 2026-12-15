@@ -1,5 +1,7 @@
-/** Permanent redirect to the same path on https://p2pmfa.org. Sends and stores nothing. */
-export const TARGET = 'https://p2pmfa.org';
+/** Permanent redirect to the same path on the public site. Sends and stores nothing. */
+import { SERVICES } from '../../app/js/services.js';
+
+export const TARGET = SERVICES.site;
 
 export function redirectFor(requestUrl) {
   const url = new URL(requestUrl);

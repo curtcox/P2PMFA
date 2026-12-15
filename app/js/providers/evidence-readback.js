@@ -1,5 +1,6 @@
 /** Explicit, bounded readback of encrypted bytes only. Never requests or accepts an opening key. */
 import { boundedBytes, boundedText } from './http.js';
+import { SERVICES } from '../services.js';
 import { utf8 } from '../core/bytes.js';
 
 export async function readEvidencePublication(intent, signal, transport = (url, options) => fetch(url, options)) {
@@ -15,10 +16,10 @@ export async function readEvidencePublication(intent, signal, transport = (url, 
     if (response.headers.get('content-type')?.split(';')[0].trim() !== 'application/json') { await response.body?.cancel(); throw new Error('Invalid encrypted-file metadata'); }
     return JSON.parse(await boundedText(response, signal));
   };
-  const expected = utf8(intent.body), meta = await read(`https://hashbin.org/api/content/${intent.cid}`);
+  const expected = utf8(intent.body), meta = await read(`${SERVICES.hashbin}/api/content/${intent.cid}`);
   if (meta === null) return { outcome: 'unknown', cid: intent.cid };
   if (!meta || Array.isArray(meta) || meta.hash_256t !== intent.cid || meta.size_bytes !== expected.length) throw new Error('The encrypted-file metadata did not match.');
-  const url = `https://256t.us/${intent.cid}`, bytes = await read(url, expected.length);
+  const url = `${SERVICES.content}/${intent.cid}`, bytes = await read(url, expected.length);
   if (!bytes || bytes.length !== expected.length || bytes.some((value, index) => value !== expected[index])) throw new Error('The encrypted bytes were not independently confirmed.');
   signal.throwIfAborted();
   return { outcome: 'stored', cid: intent.cid, url };

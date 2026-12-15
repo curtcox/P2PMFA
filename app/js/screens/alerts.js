@@ -1,3 +1,4 @@
+import { SERVICES } from '../services.js';
 import { getPair } from '../store.js';
 import { listProviderAlertChannels, readAlertChannel, closeAlertChannel } from '../alert-storage.js';
 import { connectAlertProvider, disconnectAlertProvider, sendProviderAlert, checkPreviousProviderAlert,
@@ -148,14 +149,14 @@ export async function alertsScreen(pairId) {
   active = mount('Online alerts', back(`#/p/${pairId}`), h('h1', {}, `Online alerts with ${pair.name}`),
     note('Optional. Both people need their own SubEtha account. Manual checks work when you tap. Optional background browser alerts need a receiver-owned inbox and separate permission. There are no texts or calls. Keep another way to reach each other.'),
     note('For DBA sign-in, link your DBA account in SubEtha first. DBA keeps the device credential for this app’s origin. Leaving disconnects this page; it does not revoke that saved device.'),
-    h('a', { href: 'https://devicebasedauth.org/app.html', target: '_blank', rel: 'noopener noreferrer' }, 'Open DBA to manage or revoke this app’s device'),
+    h('a', { href: `${SERVICES.dba}/app.html`, target: '_blank', rel: 'noopener noreferrer' }, 'Open DBA to manage or revoke this app’s device'),
     h('h2', {}, 'Set up together on a quiet day'),
     note('Call the number you already have, or meet in person. Check each other’s rotating words. Read the exact sender topic and receiver account ID to each other.'),
     link('Check this person’s words first', `#/p/${pairId}/check`),
     h('details', {}, h('summary', {}, 'Prepare a private topic and limited tokens'),
       note('In SubEtha, the sender prepares a separate private topic for this person. Allow only the receiver’s account and only browser polling. Keep messages for ten minutes. Set the message price limit to at most one cent.'),
       note('The sender’s token needs account-wide topic settings permission, plus publishing and reading for this topic. The receiver’s token needs reading for this topic. Set short expiry and spending limits. Do not use an account admin token. Revoke the token in SubEtha when finished.'),
-      h('a', { href: 'https://subetha.us', target: '_blank', rel: 'noopener noreferrer' }, 'Open SubEtha')),
+      h('a', { href: SERVICES.subetha, target: '_blank', rel: 'noopener noreferrer' }, 'Open SubEtha')),
     h('h2', {}, 'What will leave this device'), h('p', {}, statement.summary),
     ...statement.sends.map(item => h('dl', {}, ...[['What', item.what], ['Who', item.to], ['How long', item.kept], ['Stop', item.stop]].flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)]))),
     h('label', {}, consent, ' I agree to these SubEtha requests using my own account.'),
