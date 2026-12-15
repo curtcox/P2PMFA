@@ -368,7 +368,7 @@ its deviation from AGENTS.md in the same commit.
 
 - [ ] Remove the SubEtha bearer-token path; reach services through the DBA frame ^frame-only-tokens
   §8.3.3, §10.5. Tokens are typed into the app origin today (docs/online-alert-setup.md, `app/js/screens/callback.js`); the frame is built (`app/js/providers/dba-frame.js`).
-- [ ] Move service origins into one configuration module a fork can override ^service-origins
+- [/] Move service origins into one configuration module a fork can override ^service-origins who:claude
   §3.3.4, §3.2.1. Hard-coded in `app/js/providers/http.js`, `hashbin-operation.js`, `hashbin-practice.js`, `evidence-readback.js` and `dba-frame.js`.
 - [x] Vendor jsQR's LICENSE and record its hash ^jsqr-license who:claude done:2026-12-15
   §2.2. `app/vendor/jsQR.js`; `VENDOR.json` records only the license name.
