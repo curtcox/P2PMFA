@@ -88,6 +88,7 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
   - [ ] Owner's steps (see notes) needs:ops who:curt #external
 - [x] Stop late screens drawing over newer ones; retry failed pairing keys ^late-screens who:claude done:2026-12-15
   Found in CI's WebKit traces. The router waits for the previous screen before opening the next (tests/e2e/navigation.spec.js). Pairing says "update this browser" only for NotSupportedError and retries other key errors (tests/unit/pairing-keys.test.js).
+  Measured in CI: Playwright's Linux WebKit 26.0 fails about 1 X25519 key generation in 210 with OperationError (38 of 8,000). Derivation and export never failed. Safari on a phone was not measured.
 
 ## Phase 2: slow down, circle, limits
 
