@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Copies third-party browser code from node_modules into app/vendor/ and records hashes.
+ * Copies third-party browser code and its license text from node_modules into app/vendor/ and
+ * records hashes.
  *
  *   node scripts/vendor.mjs           copy and rewrite app/vendor/VENDOR.json
  *   node scripts/vendor.mjs --check   fail if a vendored file differs from VENDOR.json or node_modules
@@ -15,6 +16,8 @@ export const MANIFEST = 'app/vendor/VENDOR.json';
 export const FILES = [
   { pkg: 'qrcode-generator', from: 'node_modules/qrcode-generator/dist/qrcode.mjs', to: 'app/vendor/qrcode.mjs', license: 'MIT' },
   { pkg: 'jsqr', from: 'node_modules/jsqr/dist/jsQR.js', to: 'app/vendor/jsQR.js', license: 'Apache-2.0' },
+  // Apache-2.0 §4(a): the license text travels with the copy.
+  { pkg: 'jsqr', from: 'node_modules/jsqr/LICENSE', to: 'app/vendor/jsQR.LICENSE.txt', license: 'Apache-2.0' },
 ];
 
 const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');

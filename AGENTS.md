@@ -115,8 +115,6 @@ this repository; rules not yet checked are listed separately. Remove an entry wh
   `app/js/providers/http.js`, HashBin in `hashbin-operation.js` and `hashbin-practice.js`, 256t.us
   in `evidence-readback.js`, and DBA in `dba-frame.js`. Plan: move them into one configuration
   module that a fork or self-hoster can override. Task: `^service-origins`.
-- **§2.2** jsQR (Apache-2.0) is vendored without its license text (`app/vendor/jsQR.js`;
-  `VENDOR.json` records only the license name). Plan: vendor jsQR's LICENSE and record its hash. Task: `^jsqr-license`.
 - **§5.3** Unknown or invalid `#/…` routes fall through to the home screen silently
   (`app/js/app.js`). Plan: show a visible "link not recognized" screen. Task: `^unknown-route`.
 - **§12.1.1** The app has its own QR, 256t CID, fragment parsing and DBA-frame code rather than
