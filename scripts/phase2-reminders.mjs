@@ -7,7 +7,7 @@ import { createSubethaAdapter, publicationFor } from '../app/js/providers/subeth
 import { reminderEnvelopeFor } from '../app/js/providers/reminder-receipt.js';
 import { localProviderOptions } from './phase2-adapters.mjs';
 import { prepareEncryptedReminder } from './phase2-alert.mjs';
-import { until } from './phase2-api.mjs';
+import { CRONLY_POLL_MS, until } from './phase2-api.mjs';
 
 export async function verifyReminderSetup(api, sites, dbaDir, pubAuth, readAuth, readerAccount) {
   const job = 'p2pmfa-reminder', topic = '@phase2owner/app_reminder', template = reminderDefinitions(job);
@@ -56,7 +56,7 @@ export async function verifyReminderSetup(api, sites, dbaDir, pubAuth, readAuth,
   const found = await adapter.reconcile(intent, { signal }); assert.equal(found.state, 'scheduled'); assert.equal(creates, 1);
   assert.equal(await setup.quoteCancellation(found.onceId, { signal }), 100);
   // Let this reminder execute; cancellation itself is exercised on the original job.
-  await until(() => adapter.status(found.onceId, { signal }), value => value.state === 'dispatched', 'scoped app reminder dispatch', 60000);
+  await until(() => adapter.status(found.onceId, { signal }), value => value.state === 'dispatched', 'scoped app reminder dispatch', 60000, CRONLY_POLL_MS);
   const inbox = await until(async () => {
     const response = await fetch(`${sites.subetha}/${topic}/json?poll=1`, { headers: { Authorization: readAuth }, signal, redirect: 'error' });
     assert.equal(response.status, 200);

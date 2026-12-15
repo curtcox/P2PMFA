@@ -51,4 +51,4 @@ The phone layout has no horizontal overflow. Notification-click routing is exerc
 the actual worker handler with a stubbed browser window opener; this does not prove OS or
 push-vendor delivery.
 
-This is not deployed. Real phones and Phase 2's two-minute human-reach exercise remain pending.
+Real phones and Phase 2's two-minute human-reach exercise remain pending.

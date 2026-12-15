@@ -1,6 +1,7 @@
 # P2PMFA: long status rows
 
-Moved verbatim from the status file on 2026-12-12, when status moved to TASKS.md.
+Moved verbatim from the status file on 2026-12-12, when status moved to TASKS.md. They describe
+that day: the app and the service changes they call undeployed were live by 2026-12-15.
 
 ## S4 HashBin account-circle app setup and release review (task s4-hashbin-account)
 

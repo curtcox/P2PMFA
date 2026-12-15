@@ -10,8 +10,9 @@ export async function prepareAccountCircle(sites, dbaDir) {
   const api = localApi(sites), owner = 'phase2-account-circle', helpers = ['phase2-bound-pat', 'phase2-bound-sam'];
   const auth = `LocalDev ${owner}`, own = (site, path, options = {}) => api(site, path, { auth, ...options });
   for (const account of [owner, ...helpers]) await api('dba', '/api/v1/dev/deposit', { method: 'POST', auth: `LocalDev ${account}`, body: { amount_microdollars: 3000000 } });
-  await own('hashbin', '/api/balance/dev-deposit', { method: 'POST', body: { amount_cents: 1000 } });
   await linkLocal(api, sites, 'hashbin', '/api/auth/dba/link', auth, auth);
+  // HashBin charges the linked DBA account through tally, so fund it after linking.
+  await own('hashbin', '/api/balance/dev-deposit', { method: 'POST', body: { amount_cents: 1000 } });
   const gate = (await own('dba', '/api/v1/gates', { method: 'POST', body: { kind: 'circle', label: 'Account-wide publishing checkpoint', n: 2, min_wait_s: 15 } })).id;
   for (const account of helpers) {
     const invite = await own('dba', `/api/v1/circles/${gate}/invitations`, { method: 'POST', id: account, body: { account, label: account } });

@@ -10,8 +10,9 @@ export async function verifyProtectedService(sites, dbaDir) {
   const auth = `LocalDev ${owner}`;
   const asOwner = (site, path, options = {}) => api(site, path, { auth, ...options });
   for (const account of [owner, ...helpers]) await api('dba', '/api/v1/dev/deposit', { method: 'POST', auth: `LocalDev ${account}`, body: { amount_microdollars: 5000000 } });
-  await asOwner('hashbin', '/api/balance/dev-deposit', { method: 'POST', body: { amount_cents: 1000 } });
   await linkLocal(api, sites, 'hashbin', '/api/auth/dba/link', auth, auth);
+  // HashBin charges the linked DBA account through tally, so fund it after linking.
+  await asOwner('hashbin', '/api/balance/dev-deposit', { method: 'POST', body: { amount_cents: 1000 } });
   const gate = (await asOwner('dba', '/api/v1/gates', { method: 'POST', body: { kind: 'circle', label: 'Publishing approval', n: 2, min_wait_s: 15 } })).id;
   for (const account of helpers) {
     const invitation = await asOwner('dba', `/api/v1/circles/${gate}/invitations`, { method: 'POST', id: account, body: { account, label: account } });

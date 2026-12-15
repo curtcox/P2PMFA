@@ -111,11 +111,10 @@ Unit checks cover dedicated definitions, scope, both quotes, charge bounds and r
 substitution. Chromium covers consent, encrypted content, schedule/readback, lost replies
 across reload, cancellation review, changed jobs/accounts/pairs, concurrent claims, failed
 writes, late-result fencing, cross-tab stops and clock rollback. It also checks persistent
-dispatch/run identity across inconclusive results and reloads. The four pinned local
+dispatch/run identity across inconclusive results and reloads. The pinned local
 Workers additionally verify the actual normalized definitions/fingerprint, scoped DBA
 permissions, encrypted JSON template, keyed recovery, real alarm/queue and paired inbox
 receipt. There is no production account or real-device acceptance in these tests.
 
-Cronly one-shots and the other service prerequisites still need their production merges and
-deployments. This app change is not deployed. Phone/background delivery, real family practice
+Cronly one-shots and the other service prerequisites are deployed. Phone/background delivery, real family practice
 and Phase 2's two-minute human-reach exercise remain owner acceptance work.

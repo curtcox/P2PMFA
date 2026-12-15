@@ -118,10 +118,30 @@ Ask for reproducible findings with severity and suggested remedies. Log date, sc
 findings and fix commits in `docs/security/README.md`; verify each fix and document accepted
 limitations. Never send a reviewer's private report to a public service without their agreement.
 
+## Online features on production
+
+Automated checks run these against local copies of the deployed services. This is the first use
+with real accounts, so use invented text and small limits. Two people need a pairing made in
+person, and each needs a funded devicebasedauth.org account linked to subetha.us.
+
+1. Set up online alerts both ways (`docs/online-alert-setup.md`). Record each approval shown, its
+   price and its monthly limit. Both practice messages must arrive.
+2. Ask for a callback, check for it on the other phone, and open it with the network off.
+3. Ask a signed question. Answer Yes, then change it to "that's not me". Both phones must warn.
+4. Linked to cronly.org: schedule a practice reminder, check that it was stored, then schedule
+   another and cancel it. Only the first may arrive.
+5. Linked to hashbin.org: publish the invented practice file through a circle of two helpers.
+   It must wait for both helpers and for the full waiting time.
+6. Remove this app's device in DBA and time how long until the app is refused. Connecting again
+   is expected to fail for now (`^dba-reconnect`).
+
+An account circle also needs HashBin's `CIRCLE_ACTIVATION` switched on first; until then its setup
+is expected to say it is unavailable.
+
 ## DBA and background browser alerts
 
 Use two consenting people and private practice topics. Follow `docs/background-alerts.md`.
-Production testing needs the approved SubEtha policy-read support deployed first. Confirm the
+Confirm the
 DBA popup shows this exact app origin, topic permissions and chosen monthly cap; the app must
 not receive a credential or request an admin/session grant. Reconnect with a wider approved
 device and confirm old unmatched background registrations are marked for review.
@@ -135,7 +155,7 @@ unsubscribe separately from confirmed SubEtha endpoint removal and ongoing endpo
 Record timing and failure outcomes; native notification display and push-vendor delivery are
 not proved by the headless tests. No staged two-minute human-reach result is claimed yet.
 
-After the callback build and its provider prerequisites are deployed, agree on a staged call
+Agree on a staged call
 with both people beforehand. Use the already verified route, never a surprise emergency.
 Start timing at **Slow down**, then choose **Ask [name] to call back**, consent, connect and
 separately send. The receiving person opens the alert and calls the number they already had.

@@ -47,6 +47,12 @@ jobs:
           ref: ${{ fromJSON(steps.revisions.outputs.json).subetha.commit }}
           path: .phase2-services/subetha
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ fromJSON(steps.revisions.outputs.json).tally.repository }}
+          ref: ${{ fromJSON(steps.revisions.outputs.json).tally.commit }}
+          path: .phase2-services/tally
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
           version: 10.28.0
@@ -58,6 +64,8 @@ jobs:
         working-directory: .phase2-services/hashbin
       - run: npm ci
         working-directory: .phase2-services/cronly
+      - run: npm ci
+        working-directory: .phase2-services/tally
       - run: pnpm install --frozen-lockfile
         working-directory: .phase2-services/subetha
       - run: pnpm build
@@ -68,4 +76,5 @@ jobs:
           HASHBIN_DIR: ${{ github.workspace }}/.phase2-services/hashbin
           CRONLY_DIR: ${{ github.workspace }}/.phase2-services/cronly
           SUBETHA_DIR: ${{ github.workspace }}/.phase2-services/subetha
+          TALLY_DIR: ${{ github.workspace }}/.phase2-services/tally
         run: npm run test:phase2:browser

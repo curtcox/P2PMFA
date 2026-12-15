@@ -1,7 +1,7 @@
 /** Real local API integration; this is not the app's consent flow or a live alert claim. */
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
-import { localApi, linkLocal, until } from './phase2-api.mjs';
+import { CRONLY_POLL_MS, localApi, linkLocal, until } from './phase2-api.mjs';
 import { prepareEncryptedReminder } from './phase2-alert.mjs';
 import { verifyDeviceAlerts } from './phase2-device.mjs';
 import { verifyCronlyAdapter, verifySubethaAdapter } from './phase2-adapters.mjs';
@@ -12,13 +12,16 @@ export async function verifyPhase2(sites, dbaDir, { browserCheck = null } = {}) 
   const api = localApi(sites);
   const owner = 'phase2-owner', helpers = ['phase2-bob', 'phase2-carol'];
   for (const account of [owner, ...helpers, 'operator']) await api('dba', '/api/v1/dev/deposit', { method: 'POST', auth: `LocalDev ${account}`, body: { amount_microdollars: 5000000 } });
-  await api('cronly', '/api/dev/deposit', { method: 'POST', body: { amount_microdollars: 5000000 } });
-  await api('hashbin', '/api/balance/dev-deposit', { method: 'POST', body: { amount_cents: 1000 } });
   const bootstrap = handle => api('subetha', '/v1/dev/bootstrap', { method: 'POST', auth: '', body: { secret: 'phase2-local-only', handle, credit_usd: 5 }, expected: 201 });
   const publisher = await bootstrap('phase2owner'), reader = await bootstrap('phase2bob');
   const pubAuth = `Bearer ${publisher.token}`, readAuth = `Bearer ${reader.token}`;
+  // Cronly charges for linking itself, so its unlinked account needs credit first.
+  await api('cronly', '/api/dev/deposit', { method: 'POST', body: { amount_microdollars: 5000000 } });
   await linkLocal(api, sites, 'cronly', '/api/dba/link');
   await linkLocal(api, sites, 'hashbin', '/api/auth/dba/link');
+  // Both charge the linked DBA account through tally, so fund it after linking.
+  await api('cronly', '/api/dev/deposit', { method: 'POST', body: { amount_microdollars: 5000000 } });
+  await api('hashbin', '/api/balance/dev-deposit', { method: 'POST', body: { amount_cents: 1000 } });
   await linkLocal(api, sites, 'subetha', '/v1/dba/link', pubAuth);
   await linkLocal(api, sites, 'subetha', '/v1/dba/link', readAuth, 'LocalDev phase2-bob');
 
@@ -100,8 +103,8 @@ export async function verifyPhase2(sites, dbaDir, { browserCheck = null } = {}) 
   await answer(helpers[1], carol.id, 'allow');
   assert.equal((await ask()).code, 'gate_pending', 'Full approval cannot skip the minimum wait');
   const live = await schedule('live-reminder', at);
-  const dispatched = await until(() => api('cronly', `${oncePath}/${live.id}`), value => value.once.state === 'dispatched', 'real one-shot alarm');
-  const run = await until(() => api('cronly', `/api/runs/${encodeURIComponent(dispatched.once.run_id)}`), value => !['queued', 'running'].includes(value.result.status), 'queued SubEtha delivery');
+  const dispatched = await until(() => api('cronly', `${oncePath}/${live.id}`), value => value.once.state === 'dispatched', 'real one-shot alarm', 30000, CRONLY_POLL_MS);
+  const run = await until(() => api('cronly', `/api/runs/${encodeURIComponent(dispatched.once.run_id)}`), value => !['queued', 'running'].includes(value.result.status), 'queued SubEtha delivery', 30000, CRONLY_POLL_MS);
   assert.equal(run.result.status, 'success', `Reminder run failed (${run.result.error || run.result.http_status})`);
   assert(run.result.created_at >= Date.parse(at), 'The reminder executed early');
   assert.equal((await ask()).code, 'gate_pending', 'A successful reminder cannot approve the still-waiting action');

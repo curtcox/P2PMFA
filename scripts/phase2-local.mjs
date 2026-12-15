@@ -32,7 +32,7 @@ export async function startPhase2Stack({ repos, base, browserOrigins = false }) 
   signals.forEach(signal => process.on(signal, interrupted));
   const dispose = async () => { await close(); signals.forEach(signal => process.off(signal, interrupted)); };
   try {
-    for (let offset = 0; offset < 8; offset++) {
+    for (let offset = 0; offset < 10; offset++) {
       for (const host of ['127.0.0.1', '::1']) {
         const server = createServer();
         try {
@@ -71,11 +71,11 @@ export async function startPhase2Stack({ repos, base, browserOrigins = false }) 
       } };
     };
     const origin = offset => `http://localhost:${base + offset}`;
-    const sites = { dba: origin(0), hashbin: origin(1), cronly: origin(2), subetha: origin(3) };
+    const sites = { dba: origin(0), hashbin: origin(1), cronly: origin(2), subetha: origin(3), tally: origin(8) };
     const mapping = JSON.stringify({ 'hashbin.org': sites.hashbin, 'cronly.org': sites.cronly, 'subetha.us': sites.subetha });
     const workers = {};
     const start = async (name, cwd, config, offset, vars, environmentFile, entry) => {
-      const task = await command(cwd, ['dev', ...(entry ? [entry] : []), '--config', config, '--local', '--port', String(base + offset), '--inspector-port', String(base + offset + 4), '--persist-to', join(state, name),
+      const task = await command(cwd, ['dev', ...(entry ? [entry] : []), '--config', config, '--local', '--port', String(base + offset), '--inspector-port', String(offset === 8 ? base + 9 : base + offset + 4), '--persist-to', join(state, name),
         ...Object.entries(vars).flatMap(([key, value]) => ['--var', `${key}:${value}`])], environmentFile);
       workers[name] = task;
       const health = name === 'subetha' ? '/v1/status' : '/health';
@@ -91,20 +91,36 @@ export async function startPhase2Stack({ repos, base, browserOrigins = false }) 
       }
       throw new Error(`${name} did not start. Check its local dependencies and config.\n${task.log().replace(/(?:se_|dbak_)[A-Za-z0-9_-]+/g, '[redacted]')}`);
     };
+    // Values reach a Worker through a mode-0600 file, never process arguments or output.
+    const secretFile = async (name, values) => {
+      Object.values(values).forEach(value => secrets.add(value));
+      const path = join(state, `${name}.env`);
+      await writeFile(path, Object.entries(values).map(([key, value]) => `${key}=${JSON.stringify(value)}\n`).join(''), { mode: 0o600 });
+      return path;
+    };
+    // tally holds the play money. Each service meters against it with a key issued for this launch.
+    const operatorKey = crypto.randomUUID();
+    await start('tally', repos.tally, 'wrangler.local.toml', 8, { APP_ORIGIN: sites.tally, DBA_ISSUER: sites.dba }, await secretFile('tally', { OPERATOR_KEY: operatorKey }));
+    const tallyKeys = {};
+    for (const id of ['dba', 'hashbin', 'cronly', 'subetha']) {
+      const response = await fetch(`${sites.tally}/v1/admin/services`, {
+        method: 'POST', headers: { Authorization: 'LocalDev local-operator', 'X-Operator-Key': operatorKey, 'Content-Type': 'application/json', 'Idempotency-Key': `register-${id}` },
+        body: JSON.stringify({ id, name: id }), signal: AbortSignal.timeout(15000),
+      });
+      const { service_key: key } = await response.json();
+      if (!response.ok || !key) throw new Error(`Local tally did not register ${id} (${response.status})`);
+      tallyKeys[id] = { TALLY_KEY: key };
+    }
+    const tallyOrigin = { TALLY_ORIGIN: sites.tally };
     const dbaEntry = browserOrigins ? await browserWorkerEntry(state, 'dba', join(repos.dba, 'src/index.js'), 'https://devicebasedauth.org') : null;
-    await start('dba', repos.dba, 'wrangler.local.toml', 0, { APP_ORIGIN: sites.dba, ISSUER: sites.dba, STATUS_ORIGIN: `${sites.dba}/status`, JOINED_STUBS: 'false', LOCAL_JOINED_ORIGINS: mapping }, undefined, dbaEntry);
+    await start('dba', repos.dba, 'wrangler.local.toml', 0, { APP_ORIGIN: sites.dba, ISSUER: sites.dba, STATUS_ORIGIN: `${sites.dba}/status`, JOINED_STUBS: 'false', LOCAL_JOINED_ORIGINS: mapping, ...tallyOrigin }, await secretFile('dba', tallyKeys.dba), dbaEntry);
     const api = localApi(sites);
     await api('dba', '/api/v1/dev/deposit', { method: 'POST', auth: 'LocalDev operator', body: { amount_microdollars: 5000000 } });
     const verifierKey = await api('dba', '/api/v1/keys', { method: 'POST', auth: 'LocalDev operator', body: { name: 'Disposable HashBin online verifier', scopes: ['authorize'] } });
-    secrets.add(verifierKey.secret);
-    // Only this launch's key enters this mode-0600 file, never process arguments or output.
-    const hashbinEnv = join(state, 'hashbin.env');
-    const localKeys = { DBA_API_KEY: verifierKey.secret, DOWNLOAD_TOKEN_SECRET: crypto.randomUUID(), OAUTH_SIGNING_KEY: crypto.randomUUID() };
-    Object.values(localKeys).forEach(value => secrets.add(value));
-    await writeFile(hashbinEnv, Object.entries(localKeys).map(([key, value]) => `${key}=${JSON.stringify(value)}\n`).join(''), { mode: 0o600 });
+    const hashbinEnv = await secretFile('hashbin', { DBA_API_KEY: verifierKey.secret, DOWNLOAD_TOKEN_SECRET: crypto.randomUUID(), OAUTH_SIGNING_KEY: crypto.randomUUID(), ...tallyKeys.hashbin });
     const hashbinEntry = browserOrigins ? await browserWorkerEntry(state, 'hashbin', join(repos.hashbin, 'src/index.js'), 'https://hashbin.org') : null;
-    await start('hashbin', repos.hashbin, 'wrangler.local.toml', 1, { DBA_ISSUER: sites.dba, CONTENT_DOMAIN: sites.hashbin, LOG_LEVEL: 'warn' }, hashbinEnv, hashbinEntry);
-    await start('cronly', repos.cronly, 'wrangler.local.toml', 2, { DBA_ISSUER: sites.dba, APP_ORIGIN: sites.cronly, LOCAL_JOINED_ORIGINS: mapping });
+    await start('hashbin', repos.hashbin, 'wrangler.local.toml', 1, { DBA_ISSUER: sites.dba, CONTENT_DOMAIN: sites.hashbin, LOG_LEVEL: 'warn', ...tallyOrigin }, hashbinEnv, hashbinEntry);
+    await start('cronly', repos.cronly, 'wrangler.local.toml', 2, { DBA_ISSUER: sites.dba, APP_ORIGIN: sites.cronly, LOCAL_JOINED_ORIGINS: mapping, ...tallyOrigin }, await secretFile('cronly', tallyKeys.cronly));
     const sub = join(repos.subetha, 'workers/api');
     const migration = await command(sub, ['d1', 'migrations', 'apply', 'DB', '--config', 'wrangler.jsonc', '--local', '--persist-to', join(state, 'subetha')]);
     const migrationCode = await new Promise((resolve, reject) => {
@@ -114,8 +130,8 @@ export async function startPhase2Stack({ repos, base, browserOrigins = false }) 
     });
     if (migrationCode !== 0) throw new Error('SubEtha migrations failed. Check its local dependencies.');
     const subethaEntry = browserOrigins ? await browserWorkerEntry(state, 'subetha', join(sub, 'src/index.ts'), 'https://subetha.us') : null;
-    await start('subetha', sub, 'wrangler.jsonc', 3, { DBA_ISSUER: sites.dba, ...(browserOrigins ? { DBA_STATUS_TTL: '0' } : {}), BASE_URL: sites.subetha, DEV_BOOTSTRAP_SECRET: 'phase2-local-only' }, undefined, subethaEntry);
-    console.log('Started four real local Workers with isolated state and no production environment files.');
+    await start('subetha', sub, 'wrangler.jsonc', 3, { DBA_ISSUER: sites.dba, ...(browserOrigins ? { DBA_STATUS_TTL: '0' } : {}), BASE_URL: sites.subetha, DEV_BOOTSTRAP_SECRET: 'phase2-local-only', ...tallyOrigin }, await secretFile('subetha', tallyKeys.subetha), subethaEntry);
+    console.log('Started five real local Workers with isolated state and no production environment files.');
     return { sites, close: dispose, ownCleanup: cleanup => cleanups.add(cleanup) };
   } catch (error) { await dispose(); throw error; }
 }

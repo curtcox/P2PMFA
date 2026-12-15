@@ -15,11 +15,11 @@ const modes = ['--browser', '--account-circle-browser', '--evidence-publish-brow
 const args = input.filter(arg => !modes.includes(arg));
 if (modes.filter(flag => input.includes(flag)).length > 1) throw new Error('Choose one browser check mode');
 if (args.includes('--help')) {
-  console.log('Usage: npm run test:phase2 -- [--browser | --account-circle-browser | --evidence-publish-browser] [--port-base N]\nSibling checkouts: DBA_DIR, HASHBIN_DIR, CRONLY_DIR, SUBETHA_DIR (default: sibling directories).\n--browser adds real Chromium app stores; --account-circle-browser checks account setup; --evidence-publish-browser also checks encrypted-file publishing on that bound account. Install Chromium first.\nInstall sibling dependencies first; see docs/phase2-integration.md. No production services or accounts.');
+  console.log('Usage: npm run test:phase2 -- [--browser | --account-circle-browser | --evidence-publish-browser] [--port-base N]\nSibling checkouts: DBA_DIR, HASHBIN_DIR, CRONLY_DIR, SUBETHA_DIR, TALLY_DIR (default: sibling directories).\n--browser adds real Chromium app stores; --account-circle-browser checks account setup; --evidence-publish-browser also checks encrypted-file publishing on that bound account. Install Chromium first.\nInstall sibling dependencies first; see docs/phase2-integration.md. No production services or accounts.');
 } else {
   const base = args.length ? Number(args[1]) : 18870;
-  if (args.length && (args.length !== 2 || args[0] !== '--port-base') || !Number.isInteger(base) || base < 1024 || base > 65528) throw new Error('Use --help; port base must be 1024–65528');
-  const repos = Object.fromEntries(Object.entries({ dba: 'device-based-auth', hashbin: 'hashbin.org', cronly: 'cronly', subetha: 'subetha' }).map(([name, directory]) => [name, resolve(process.env[`${name.toUpperCase()}_DIR`] || resolve(root, '..', directory))]));
+  if (args.length && (args.length !== 2 || args[0] !== '--port-base') || !Number.isInteger(base) || base < 1024 || base > 65526) throw new Error('Use --help; port base must be 1024–65526');
+  const repos = Object.fromEntries(Object.entries({ dba: 'device-based-auth', hashbin: 'hashbin.org', cronly: 'cronly', subetha: 'subetha', tally: 'tally' }).map(([name, directory]) => [name, resolve(process.env[`${name.toUpperCase()}_DIR`] || resolve(root, '..', directory))]));
   const pins = JSON.parse(await readFile(new URL('./phase2-revisions.json', import.meta.url), 'utf8'));
   for (const [name, repo] of Object.entries(repos)) {
     const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim();

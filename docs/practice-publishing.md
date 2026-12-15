@@ -116,14 +116,12 @@ can be offered. Real protected notes or payments still require that
 binding, production acceptance and review. No Phase 2 exit or human-reach claim follows from
 these automated checks. No private notes or production publishing are enabled here.
 
-The HashBin prerequisite is `c3d8fc79d5af7991952734199f87148155ca58de` on
-[`codex/p2pmfa-upload-operations`](https://github.com/curtcox/hashbin.org/tree/codex/p2pmfa-upload-operations),
-including the earlier CID endpoint and wait verifier. All 1,275 HashBin unit tests pass; lint has
-zero errors. Its [operation contract](https://github.com/curtcox/hashbin.org/blob/codex/p2pmfa-upload-operations/docs/upload-operations.md)
-covers permanent claims, account checks, capacity and partial-failure behavior. It is not deployed.
+The HashBin prerequisite is deployed. Its
+[operation contract](https://github.com/curtcox/hashbin.org/blob/main/docs/upload-operations.md)
+covers permanent claims, account checks, capacity and partial-failure behavior.
 
 P2PMFA tests cover exact grants and operation metadata, failed account pinning, wrong-account
-recovery, lost replies, stop races, concurrent tabs and offline charge proofs. The four pinned
+recovery, lost replies, stop races, concurrent tabs and offline charge proofs. The pinned
 Workers exercise real quorum and wait, exact operation helper invitations, lost-success recovery,
 one-use refusal and a session replay that cannot repeat the paid effect. Signed-check browser
 acceptance runs alongside it. Real browser DBA approval and real-device acceptance remain.

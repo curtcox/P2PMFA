@@ -96,6 +96,6 @@ ciphertext opens offline with the original key. Requests and ledger are checked 
 plaintext exclusion. The full `test:phase2:browser` command includes this scenario. See
 [local service reproduction](phase2-integration.md).
 
-Not deployed. Production service prerequisites, actual device/file behavior and production
-account-binding acceptance remain. No production note or
+Actual device/file behavior and production account-binding acceptance remain. HashBin keeps
+account-circle setup off in production until its owner turns on `CIRCLE_ACTIVATION`. No production note or
 provider account is used by these tests.

@@ -1,9 +1,8 @@
 # DBA device sign-in and background browser alerts
 
-This is an opt-in implementation, not a production rollout or a human-reach guarantee. The
-SubEtha prerequisite is branch `codex/p2pmfa-device-topic-read`, commit `8e0a942`: a DBA
-subscriber can read its own granted topic's policy, without listing or changing topics.
-It is pinned by the local service checkpoint. Its production merge/deployment is pending.
+This is opt-in, and not a human-reach guarantee. It relies on SubEtha letting a DBA subscriber
+read its own granted topic's policy, without listing or changing topics. That is deployed and
+covered by the local service checkpoint.
 
 ## Device sign-in
 

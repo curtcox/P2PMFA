@@ -1,6 +1,7 @@
 # Phase 2 service integration checks
 
-`npm run test:phase2` starts real local DBA, HashBin, Cronly and SubEtha Workers. It uses
+`npm run test:phase2` starts real local tally, DBA, HashBin, Cronly and SubEtha Workers.
+tally is the shared ledger that holds the other four services' money. It uses
 disposable prepaid test credit, actual authorization-code/PKCE account links, Durable Objects,
 alarms and queues. It does not contact production services, send SMS, call anyone, or enable
 network features in the identity app. No production account or provider key is required.
@@ -15,7 +16,7 @@ production request, native notification, text or call is sent.
 The browser variant also drives `#/account-circle` through actual immutable DBA frames 1.3
 and 1.2, owner approval pages and HashBin, starting from the real setup-draft handoff page.
 To run just that handoff and screen acceptance with the same
-pins and isolated four-Worker stack, use `npm run test:account-circle:browser`. It shares the
+pins and isolated five-Worker stack, use `npm run test:account-circle:browser`. It shares the
 same checkout environment variables and `-- --port-base N` option described below.
 
 It then follows the response-note screen's real two-file export into encrypted publishing on
@@ -31,32 +32,33 @@ it at the minimum height; malformed or excessive measurements still disconnect.
 ## Reproduce
 
 Use clean checkouts at the full commits in `scripts/phase2-revisions.json`. The runner checks
-each HEAD and rejects tracked changes before starting. The DBA and Cronly features currently
-live on `codex/p2pmfa-binding-review` (including circle/wait, frame policy reads, persistent service attachments and exact release timing) and
-`codex/p2pmfa-one-shots`; HashBin uses `codex/p2pmfa-binding-setup`. They are not deployed.
-Do not move your main checkouts just to run this test; separate worktrees are suitable.
+each HEAD and rejects tracked changes before starting. The pins are
+commits on each repository's `main` that its own deploy workflow reported as deployed on
+2026-12-15. Do not move your main checkouts just to run this test; separate worktrees are suitable.
 
 Install dependencies in the siblings first:
 
-- DBA, HashBin and Cronly: `npm ci` in each checkout.
+- tally, DBA, HashBin and Cronly: `npm ci` in each checkout.
 - SubEtha: `pnpm install --frozen-lockfile` and `pnpm build` (pnpm 10.28.0).
 
-By default the checkouts are siblings named `device-based-auth`, `hashbin.org`, `cronly` and
-`subetha`. Select different paths with `DBA_DIR`, `HASHBIN_DIR`, `CRONLY_DIR` and `SUBETHA_DIR`:
+By default the checkouts are siblings named `device-based-auth`, `hashbin.org`, `cronly`,
+`subetha` and `tally`. Select different paths with `DBA_DIR`, `HASHBIN_DIR`, `CRONLY_DIR`,
+`SUBETHA_DIR` and `TALLY_DIR`:
 
 ```sh
 DBA_DIR=/path/to/dba-worktree CRONLY_DIR=/path/to/cronly-worktree npm run test:phase2
 ```
 
-Node 22.13+ and permission to listen on loopback ports are required. The default eight-port block
-is 18870–18877; select another with `-- --port-base 19870`. An occupied port aborts startup and
+Node 22.13+ and permission to listen on loopback ports are required. The default ten-port block
+is 18870–18879; select another with `-- --port-base 19870`. An occupied port aborts startup and
 leaves existing servers alone. Worker processes, registries and storage belong to this launch;
 success, failure and handled interrupts terminate its process groups and remove its temporary
 directory. The runner supplies explicit environment files and a minimal environment, preventing
 the siblings' `.dev.vars`, `.env` and ambient production credentials from being loaded.
-HashBin alone receives a newly created local DBA verifier key and disposable native-key/OAuth signing secrets through a generated mode-0600
-environment file. It never enters process arguments, printed output or the repository. Every
-other Worker receives an empty file. Denied online decisions spend only disposable operator
+The runner registers DBA, HashBin, Cronly and SubEtha with the local tally and gives each its
+own disposable key in a generated mode-0600 environment file. HashBin's file also holds a new
+local DBA verifier key and disposable native-key/OAuth signing secrets; tally's holds a random
+operator key. None of these enter process arguments, printed output or the repository. Denied online decisions spend only disposable operator
 credit; the tests separately check that they do not charge the publishing account.
 
 For the browser variant, also run `npm ci` in P2PMFA and `npx playwright install chromium`
@@ -119,8 +121,8 @@ continue to run independently and need no sibling checkouts.
 5. Actual scoped DBA devices read owned policy without admin, exchange an encrypted alert
    through a receiver-owned inbox, quote/register/reuse an owned Web Push endpoint, reject
    another device’s deletion, and confirm removal by readback. The endpoint is deleted before
-   publishing, so the test never sends an external push. SubEtha is pinned to the read-only
-   policy support on `codex/p2pmfa-device-topic-read` (`8e0a942`); production deployment remains.
+   publishing, so the test never sends an external push. SubEtha's read-only
+   policy support is on its `main`.
 6. Cancelling a reminder and successfully delivering another both leave the DBA action pending.
    Only the authoritative DBA decision becomes eligible at the stored server deadline. A fresh
    request can be vetoed; the earlier quorum and reminder cannot authorize it.
@@ -223,8 +225,7 @@ not automatically retried. The account-bound checkpoint is separate; production 
 The companion reminder scenario still queries DBA authorization directly.
 Likewise, an inbox read is not an approval, a human acknowledgement,
 push delivery, SMS delivery or the plan's staged-call exit test. Do not mark Phase 2 complete
-from this checkpoint. Production service merges/deployments, production app acceptance and the
-owner-run two-minute call exercise remain pending.
+from this checkpoint. Production app acceptance and the owner-run two-minute call exercise remain pending.
 
 
 The joined app practice adapter now has a separate real-service checkpoint; see
@@ -259,13 +260,13 @@ disclosure loss, replacement attempts and permanent-history limits. Its Chromium
 cover the owner’s exact-account price review, the recipient’s notice and cancellation.
 
 This DBA prerequisite uses a synthetic service account. The separate account-bound
-checkpoint below activates a real HashBin account binding. Both services stay undeployed. The contract is in DBA’s
-[service-circle specification](https://github.com/curtcox/device-based-auth/blob/ce3d7ec523c1c651fc92f53372adfb691cff5cda/spec/service-circles.md).
+checkpoint below activates a real HashBin account binding. The contract is in DBA’s
+[service-circle specification](https://github.com/curtcox/device-based-auth/blob/main/spec/service-circles.md).
 
 
 ## HashBin account-bound publishing checkpoint
 
-The pinned HashBin branch `codex/p2pmfa-binding-setup` (`d66e7a8`) retains the original
+HashBin retains the original
 DBA issuer, account, circle and attachment on its own stable account. The runner prepares
 older ungated writing and session credentials **before** the separate audience policy is
 changed, along with real native API keys and a real PKCE OAuth grant. This setup publishes
@@ -291,13 +292,13 @@ boundary/restart tests and HashBin's authenticated released-status tests cover c
 HashBin's unit tests include stale admissions, failed reservation writes, original
 identity/time checks, cold state, lost activation replies, relinking and serialized
 move/restore refusal. Its
-[account-circle contract](https://github.com/curtcox/hashbin.org/blob/35db229853187e887ffc4ad35302dabf0ad06489/docs/account-circle-binding.md)
+[account-circle contract](https://github.com/curtcox/hashbin.org/blob/main/docs/account-circle-binding.md)
 defines the protected publishing/retention scopes, admitted-operation boundary and recovery
 limits. Other HashBin actions, other services and new accounts are outside this checkpoint.
-Production activation is disabled. Local joined screen acceptance is built below;
-production merge/deploy and real-device acceptance remain.
+HashBin deploys this with activation off until its owner sets `CIRCLE_ACTIVATION`. Local joined
+screen acceptance is built below; production and real-device acceptance remain.
 
-The current DBA pin `4d1bd6f` adds exact attachment release timing; HashBin `d66e7a8` adds the
+DBA supplies exact attachment release timing; HashBin supplies the
 own-account public draft handoff and narrow review/check routes. The account-bound scenario
 now runs the app's account-circle adapter with its actual requested scopes: saved draft and
 live policy reads, one deliberately lost successful activation, read-only original-account

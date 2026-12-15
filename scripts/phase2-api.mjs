@@ -19,13 +19,16 @@ export function localApi(sites) {
   };
 }
 
+/** Cronly allows one account 120 requests a minute, so its state is read more slowly. */
+export const CRONLY_POLL_MS = 2000;
+
 /** Poll actual service state; a timeout cannot be reported as successful delivery. */
-export async function until(read, accept, label, timeout = 30000) {
+export async function until(read, accept, label, timeout = 30000, every = 500) {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
     const value = await read();
     if (accept(value)) return value;
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await new Promise(resolve => setTimeout(resolve, every));
   }
   throw new Error(`Timed out waiting for ${label}`);
 }
