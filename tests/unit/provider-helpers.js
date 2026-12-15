@@ -12,8 +12,13 @@ export function providerFixture(transport) {
     record: async entry => journal.push(structuredClone(entry)),
   });
   controls.allow('circle-alerts', 'own-account', controls.state().revision);
-  const authorize = vi.fn(async () => 'Bearer invented-test-token');
-  return { controls, journal, authorize, transport: vi.fn(transport) };
+  // `beforeSigning` stands for the frame's own pause before a request leaves; `transport` is the wire.
+  const beforeSigning = vi.fn(async () => {}), wire = vi.fn(transport);
+  const signedTransport = async (url, options) => {
+    await beforeSigning(); options.signal.throwIfAborted();
+    return wire(url, options);
+  };
+  return { controls, journal, beforeSigning, signedTransport, transport: wire };
 }
 
 export const signal = () => new AbortController().signal;

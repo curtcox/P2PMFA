@@ -109,10 +109,6 @@ it here once approved (PRINCIPLES.md §13).
 From the first audit against the default branch on 2026-12-09. Each entry is backed by evidence in
 this repository; rules not yet checked are listed separately. Remove an entry when it is fixed.
 
-- **§8.3.3, §10.5** The online-alert setup takes SubEtha bearer tokens typed into the app origin and
-  keeps them in page memory (docs/online-alert-setup.md, `app/js/screens/callback.js`). Apps should
-  reach services through the DBA frame. Plan: remove the token path and use the DBA frame that is
-  already built (`app/js/providers/dba-frame.js`). Task: `^frame-only-tokens`.
 - **§12.1.1** The app has its own QR, 256t CID, fragment parsing and DBA-frame code rather than
   using Fragment Kit. Plan: owner to decide whether to adopt the kit or keep this as a permanent
   deviation. Task: `^fragment-kit`.

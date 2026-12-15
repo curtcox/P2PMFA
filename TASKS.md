@@ -125,7 +125,7 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
   Clearly states no one is alerted automatically and no bank payment is paused.
 - [/] S2 short callback request flow ^s2-short-callback
   Slow-down and pair pages link to a short callback screen for verified sending routes only.
-  Separate consent/connect/send steps, DBA ten-cent permission caps or tab-only tokens, one ten-minute durable intent per route, callback-only readback recovery and offline saved receipt display.
+  Separate consent/connect/send steps, DBA sign-in that asks for at most ten cents per group, one ten-minute durable intent per route, callback-only readback recovery and offline saved receipt display.
   Two-tab publication, stop, policy/key changes, immediate navigation disconnect and hidden-page cleanup covered (`docs/callbacks.md`).
   No automatic texts/calls or wait changes.
   Not deployed; phone delivery and human-reach acceptance remain.
@@ -136,12 +136,12 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
   Not deployed; real-device and human-reach acceptance remain.
 - [/] S2 short incoming-alert checks ^s2-short-incoming
   Saved inbox/pair links offer a short reconnect/check page for verified receiving routes.
-  Separate consent/connect/read actions, tab-only tokens or DBA subscribe-only exact-topic grants with a ten-cent cap; approved scope widening is rejected.
+  Separate consent/connect/read actions, DBA sign-in that asks for subscribe-only on the exact topic with a ten-cent cap; a saved approval that covers the route is reused (accepted 2026-12-15) and one that does not is refused.
   Reads authenticate and save messages without displaying contents, publishing, acknowledging or enabling push.
   Partial batches and navigation/hide/stop cancellation covered (`docs/receiving.md`).
   Not deployed; provider and real-device acceptance remain.
 - [/] A4 short signed-check page ^a4-short-signed
-  Pair and opened-inbox links offer saved questions, answers and receipts offline, plus separately consented DBA/token connection to verified sending routes.
+  Pair and opened-inbox links offer saved questions, answers and receipts offline, plus separately consented DBA connection to verified sending routes.
   Explicit practice/real questions, pending-intent sharing, uncertain Yes correction to not-me and exact-message read-only recovery; expiry, concurrent tabs, navigation/hide/stop, policy/key changes and narrow ten-cent DBA grants covered (`docs/side-channel-checks.md`).
   Incoming checks remain a separate explicit receiving action.
   Signed answers do not approve protected actions or skip waits.
@@ -179,7 +179,7 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
 - [/] S2 verified subscription setup ^s2-verified-subscription
   Read-only private-topic checks and immutable local provider binding built.
   Enforces one reader, poll-only delivery, short retention, bounded cost and direction from the saved pair role.
-  Explicit consent, tab-only tokens, trusted topic comparison, encrypted receiver practice, sender human confirmation and immutable pair/topic binding are joined (`docs/online-alert-setup.md`).
+  Explicit consent, DBA sign-in, trusted topic comparison, encrypted receiver practice, sender human confirmation and immutable pair/topic binding are joined (`docs/online-alert-setup.md`).
   Restart, lost-reply, stop/late-result, policy/account change, wrong-key/reflection, hidden-page and proof-expiry regressions pass.
   Receiver-owned inboxes support separate background permission and DBA sign-in; no production account is configured.
 - [/] A4 signed presence format ^a4-signed-presence
@@ -366,8 +366,9 @@ Instructions for the owner-run device, usability, relay and external-review work
 One task per declared deviation's plan (AGENTS.md, "Deviations"). When a task is done, remove
 its deviation from AGENTS.md in the same commit.
 
-- [/] Remove the SubEtha bearer-token path; reach services through the DBA frame ^frame-only-tokens who:claude
+- [x] Remove the SubEtha bearer-token path; reach services through the DBA frame ^frame-only-tokens who:claude done:2026-12-15
   §8.3.3, §10.5. Tokens are typed into the app origin today (docs/online-alert-setup.md, `app/js/screens/callback.js`); the frame is built (`app/js/providers/dba-frame.js`).
+  The app has no token field and its CSP no longer allows subetha.us. Short pages reuse a saved DBA approval that covers the route (Curt, 2026-12-15). Unit, e2e and test:phase2:browser pass with real frame approvals.
 - [x] Move service origins into one configuration module a fork can override ^service-origins who:claude done:2026-12-15
   §3.3.4, §3.2.1. Hard-coded in `app/js/providers/http.js`, `hashbin-operation.js`, `hashbin-practice.js`, `evidence-readback.js` and `dba-frame.js`.
   app/js/services.js; npm run services:write and check:services; docs/self-hosting.md. Also covers this copy's own addresses.
@@ -381,3 +382,7 @@ its deviation from AGENTS.md in the same commit.
   §12.1.1. The app has its own QR, 256t CID, fragment parsing and DBA-frame code.
 - [x] Vendor qrcode-generator's MIT license text ^qrcode-license done:2026-12-15
   §2.2. The npm package ships no license file, so app/vendor/qrcode.LICENSE.txt comes from upstream at a pinned commit; hash in VENDOR.json.
+- [ ] Let a person reconnect after revoking this app's device in DBA ^dba-reconnect needs:decide who:curt
+  The frame keeps offering the revoked credential until it expires, so sign-in says "not confirmed". Its "forget" popup would fix that, but our Cross-Origin-Opener-Policy: same-origin cuts the popup off from the frame. Choose same-origin-allow-popups here, or have a DBA frame release drop a credential once it is refused as revoked.
+- [ ] Ask for one DBA approval that covers all of a person's saved routes ^dba-one-approval needs:decide who:curt
+  DBA keeps one approval per app. Switching between a sending topic and a receiving topic replaces it, so the person approves and pays again each time. One approval for every saved route avoids that, at the cost of a wider grant.

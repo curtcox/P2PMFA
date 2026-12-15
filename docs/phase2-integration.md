@@ -6,10 +6,10 @@ alarms and queues. It does not contact production services, send SMS, call anyon
 network features in the identity app. No production account or provider key is required.
 
 `npm run test:phase2:browser` adds two real Chromium app stores to the same checkpoint. It
-uses visible offline pairing, signing-key comparison, separately consented token setup,
+uses visible offline pairing, signing-key comparison, separately consented DBA sign-in,
 two-way practice verification and the short signed-check, callback, receiving and saved-inbox
 pages. The accounts are linked to local DBA; browser requests use short-lived, topic-limited
-SubEtha tokens or devices approved through the actual pinned DBA frame and local approval page. No
+devices approved through the actual pinned DBA frame and local approval page. No
 production request, native notification, text or call is sent.
 
 The browser variant also drives `#/account-circle` through actual immutable DBA frames 1.3
@@ -104,8 +104,8 @@ continue to run independently and need no sibling checkouts.
    unrelated pair key, reflected direction and repeated event are rejected. Scheduling retries
    reuse one identity; cancelling another reminder produces no second message or run.
 4. The disabled app adapters run against these real Workers with invented local consent.
-   SubEtha verifies private-topic policy with a limited sender token and reads with a
-   separate subscribe-only token. It checks the app origin’s CORS preflight headers and
+   SubEtha verifies private-topic policy with a limited sender credential and reads with a
+   separate subscribe-only one, added by the harness where the frame would sign. It checks the app origin’s CORS preflight headers and
    recovers a lost publish reply by exact ciphertext readback and polls as a separate
    reader. Cronly recovers a lost schedule reply with a keyed dry run and independent GET,
    rejects changed input, leaves an unknown intent uncreated, preserves one identity on

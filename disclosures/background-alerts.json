@@ -2,7 +2,7 @@
   "feature": "background-alerts",
   "title": "Optional background browser alerts",
   "panel": { "label": "Background alerts", "route": "#/disclosures", "mode": "off", "modes": ["own-account"] },
-  "files": ["app/js/background-alerts.js", "app/js/push-inbox.js", "app/js/providers/http.js"],
+  "files": ["app/js/background-alerts.js", "app/js/push-inbox.js", "app/js/providers/http.js", "app/index.html"],
   "summary": "Background alerts need separate permission. Notifications say only Open P2PMFA. Your pair keys stay on this device.",
   "shown_on": "app/js/screens/alerts.js",
   "sends": [
@@ -10,6 +10,6 @@
   ],
   "network": [
     { "file": "app/js/background-alerts.js", "api": "PushManager.subscribe", "target": "browser-push-service", "why": "Explicit browser notification permission and push subscription for authenticated, generic background alerts." },
-    { "file": "app/js/providers/http.js", "api": "fetch", "target": "subetha.us", "why": "Guarded endpoint quotes, registration, bounded subscription readback and confirmed removal; DBA mode uses the signing frame instead of a token." }
+    { "file": "app/index.html", "api": "<iframe src>", "target": "devicebasedauth.org", "why": "The pinned DBA frame signs and sends endpoint quotes, registration, bounded subscription readback and confirmed removal to subetha.us; its device credentials stay on DBA's origin." }
   ]
 }

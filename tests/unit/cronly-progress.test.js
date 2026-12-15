@@ -53,9 +53,9 @@ describe('Cronly receipt progress', () => {
     }
   });
 
-  it('keeps saved progress fixed while status authorization is pending', async () => {
+  it('keeps saved progress fixed while status signing is pending', async () => {
     const expected = { state: 'dispatched', runId }, f = providerFixture(() => Response.json({ once: row('scheduled') }));
-    f.authorize.mockImplementation(async () => { expected.state = 'scheduled'; expected.runId = null; return 'Bearer test'; });
+    f.beforeSigning.mockImplementation(async () => { expected.state = 'scheduled'; expected.runId = null; });
     await expect(createCronlyAdapter(binding, f).status(once.id, { signal: signal(), expected })).rejects.toThrow('does not match');
   });
 });

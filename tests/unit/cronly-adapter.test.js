@@ -50,7 +50,7 @@ describe('Cronly provider adapter', () => {
     expect(await adapter.cancel(scheduledOnce.id, { signal: signal() })).toEqual({
       outcome: 'cancelled', onceId: scheduledOnce.id, state: 'cancelled', at, runId: null,
     });
-    expect(JSON.stringify(f.journal)).not.toContain('invented-test-token');
+    expect(JSON.stringify(f.journal)).not.toContain('Bearer');
   });
 
   it('rejects bad jobs, timestamps, inputs, over-limit quotes and mismatched receipts', async () => {
@@ -108,16 +108,16 @@ describe('Cronly provider adapter', () => {
 
   it('requires explicit consent and aborts on stopAll', async () => {
     const sent = vi.fn();
-    const disabled = createCronlyAdapter(binding, { authorize: async () => 'Bearer test', transport: sent });
+    const disabled = createCronlyAdapter(binding, { signedTransport: sent });
     await expect(disabled.quote({ at }, { signal: signal() })).rejects.toMatchObject({ name: 'AbortError' });
     expect(sent).not.toHaveBeenCalled();
 
     const f = providerFixture(cronlyTransport());
     let release, ready;
     const waiting = new Promise(resolve => { ready = resolve; });
-    f.authorize.mockImplementation(() => { ready(); return new Promise(resolve => { release = resolve; }); });
+    f.beforeSigning.mockImplementation(() => { ready(); return new Promise(resolve => { release = resolve; }); });
     const pending = createCronlyAdapter(binding, f).quote({ at }, { signal: signal() });
-    await waiting; f.controls.stopAll(); release('Bearer test');
+    await waiting; f.controls.stopAll(); release();
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
     expect(f.transport).not.toHaveBeenCalled();
   });

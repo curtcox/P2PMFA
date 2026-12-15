@@ -1,4 +1,4 @@
-import { routeProvider } from './provider-route.js';
+import { fakeDbaFrame } from './dba-frame-helper.js';
 import { expect } from '@playwright/test';
 import { savedAlertFixture, pairId } from './saved-alert-helpers.js';
 
@@ -27,26 +27,18 @@ export async function receiveFixture(page, context, { receiverOwned = false } = 
   const service = { messages: [message], requests: [], actor: 'reader', fail: false, pause: null };
   service.reply = async ({ method, path }) => {
     service.requests.push({ method, path });
-    let value, contentType = 'application/json';
-    if (path === '/v1/whoami') value = { handle: service.actor };
-    else if (path.startsWith('/v1/topics/')) value = { name: topic, owner: 'acct_01K00000000000000000000000', policy: {
+    if (path === '/v1/whoami') return { handle: service.actor };
+    else if (path.startsWith('/v1/topics/')) return { name: topic, owner: 'acct_01K00000000000000000000000', policy: {
       public_read: false, allowed_readers: ['acct_01K00000000000000000000001'], allowed_publishers: ['acct_01K00000000000000000000001'],
       allow_transports: ['poll', 'webpush'], retention_s: 600, max_cost_per_message_micros: 1000,
     } };
-    else {
-      expect(path).toBe(`/${topic}/json`);
-      if (service.pause) await service.pause();
-      if (service.fail) throw new Error('Invented inbox read failure');
-      contentType = 'application/x-ndjson'; value = service.messages.map(m => JSON.stringify(m)).join('\n');
-    }
-    return { contentType, body: typeof value === 'string' ? value : JSON.stringify(value) };
+    expect(path).toBe(`/${topic}/json`);
+    if (service.pause) await service.pause();
+    if (service.fail) throw new Error('Invented inbox read failure');
+    return service.messages.map(m => JSON.stringify(m)).join('\n');
   };
-  await routeProvider(context, 'https://subetha.us/**', async route => {
-    let response;
-    try { response = await service.reply({ method: route.request().method(), path: new URL(route.request().url()).pathname }); }
-    catch { await route.abort().catch(() => {}); return; }
-    await route.fulfill({ status: 200, ...response }).catch(() => {});
-  });
+  service.approve = grants => grants;
+  service.frame = await fakeDbaFrame(context, 'subetha.us', service.reply, { approve: grants => service.approve(grants) });
   await page.goto(`/#/p/${pairId}/inbox`);
   await page.getByTestId('inbox-connect').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Check for new alerts from Sam');
@@ -55,9 +47,6 @@ export async function receiveFixture(page, context, { receiverOwned = false } = 
 
 export async function connectReceive(page) {
   await page.getByTestId('receive-consent').check();
-  await page.getByText('Use a short-lived SubEtha token instead', { exact: true }).click();
-  await page.getByTestId('receive-token').fill(`se_${'x'.repeat(40)}`);
-  await page.getByTestId('receive-connect-token').click();
+  await page.getByTestId('receive-connect-dba').click();
   await expect(page.getByTestId('receive-status')).toContainText('Connected. No inbox read');
-  await expect(page.getByTestId('receive-token')).toHaveValue('');
 }

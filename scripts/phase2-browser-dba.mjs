@@ -1,40 +1,18 @@
 /** Actual frame enrollment/approval and canonical signed requests; no invented port replies. */
 import assert from 'node:assert/strict';
 import { expect } from '@playwright/test';
+import { assertGrants, signInWithDba } from './phase2-browser-signin.mjs';
 
 const saved = (device, pairId) => device.page.evaluate(async pairId =>
   (await import('/js/saved-alerts.js')).listSavedAlerts(pairId), pairId);
-
-async function approveDevice(device, prefix, account, topic, actions, name) {
-  const { page } = device;
-  await page.getByTestId(`${prefix}-consent`).check();
-  await page.getByTestId(`${prefix}-connect-dba`).click();
-  const frame = page.frameLocator('iframe[title="DBA device approval"]');
-  await expect(frame.getByRole('heading', { name: 'Connect to devicebasedauth.org?' })).toBeVisible();
-  const popupEvent = device.context.waitForEvent('page');
-  await frame.getByRole('button', { name: 'Review on devicebasedauth.org…', exact: true }).click();
-  const popup = await popupEvent;
-  await popup.getByLabel('Local account name').fill(account);
-  await popup.getByRole('button', { name: 'Use local account', exact: true }).click();
-  await expect(popup.locator('#requested-by')).toContainText(new URL(page.url()).origin);
-  await expect(popup.locator('#price')).not.toBeEmpty();
-  const grants = await popup.locator('textarea[name="grants"]').inputValue().then(JSON.parse);
-  assert.deepEqual(grants, [{ actions, resources: [topic], limits: { spend_usd_per_month: 0.10 } }], 'The real approval must retain the exact route, actions and budget');
-  await popup.getByLabel('Device name').fill(name);
-  await popup.getByRole('button', { name: /^Approve for/ }).click();
-  await expect(popup.getByRole('heading', { name: 'Approved', exact: true })).toBeVisible();
-  await expect(page.getByTestId(`${prefix}-status`)).toContainText('Connected.', { timeout: 20000 });
-  await expect(page.getByTestId(`${prefix}-token`)).toHaveValue('');
-  return popup;
-}
 
 export async function verifyDbaBrowsers(harness, sender, receiver, pairId, checkProtection) {
   for (const device of [sender, receiver]) await device.context.setOffline(false);
   const { page } = sender, topic = `@${sender.handle}/browser_signed`, start = harness.publications.length;
   await page.goto(`/#/p/${pairId}/callback`);
-  const owner = sender.handle === 'phase2bob' ? 'phase2-bob' : 'phase2-owner';
-  const dashboard = await approveDevice(sender, 'callback', owner, topic,
-    ['subetha:publish', 'subetha:subscribe'], 'P2PMFA browser callback sender');
+  await page.getByTestId('callback-consent').check();
+  assertGrants(await signInWithDba(sender, 'callback'), topic, ['subetha:publish', 'subetha:subscribe']);
+  const { dashboard } = sender;
   assert.equal(harness.publications.length, start, 'Real DBA approval must not send a callback');
   const beforeSend = harness.requests.length;
   await page.getByTestId('callback-send').click();
@@ -51,8 +29,8 @@ export async function verifyDbaBrowsers(harness, sender, receiver, pairId, check
   await incoming.goto(`/#/p/${pairId}/receive`);
   const reads = () => harness.requests.filter(row => row.account === receiver.name && row.path.endsWith('/json')).length;
   const beforeRead = reads();
-  const receiverDashboard = await approveDevice(receiver, 'receive', owner === 'phase2-bob' ? 'phase2-owner' : 'phase2-bob',
-    topic, ['subetha:subscribe'], 'P2PMFA browser callback receiver');
+  await incoming.getByTestId('receive-consent').check();
+  assertGrants(await signInWithDba(receiver, 'receive'), topic, ['subetha:subscribe']);
   assert.equal(reads(), beforeRead, 'Real DBA approval must not check the inbox automatically');
   await incoming.getByTestId('receive-check').click();
   await expect(incoming.getByTestId('receive-status')).toContainText('One new alert was saved');
@@ -69,7 +47,7 @@ export async function verifyDbaBrowsers(harness, sender, receiver, pairId, check
   // The owner uses the real dashboard to revoke the sending device. The saved frame
   // credential must fail the next connection, without asking for or exposing a token.
   await dashboard.goto(new URL('/app.html#credentials', dashboard.url()).href);
-  await dashboard.getByRole('link', { name: 'P2PMFA browser callback sender', exact: true }).click();
+  await dashboard.getByRole('link', { name: sender.approvalName, exact: true }).click();
   const statusUri = await dashboard.locator('#decoded-payload').evaluate(element => JSON.parse(element.textContent).status.status_list.uri);
   const statusUrl = new URL(statusUri);
   assert(statusUrl.protocol === 'http:' && statusUrl.hostname === 'localhost' && statusUrl.origin === new URL(dashboard.url()).origin &&
@@ -97,6 +75,6 @@ export async function verifyDbaBrowsers(harness, sender, receiver, pairId, check
   assert.equal(harness.publications.length, start + 1, 'Revocation and failed reconnect must never publish');
   await checkProtection();
   assert.deepEqual(harness.failures, []);
-  await dashboard.close(); await receiverDashboard.close();
+  await dashboard.close(); await receiver.dashboard.close();
   console.log('ok actual DBA browser frame: visible consent, local approval page, exact route/action/ten-cent grants, real signed SubEtha callback and subscribe-only receiving, offline opening, owner dashboard revocation and refused reconnect; DBA action remains pending');
 }

@@ -16,10 +16,10 @@ topics or add readers. With no ready route it offers the setup link and a truste
 1. Hang up or step away from the message. Open the callback page for the trusted person.
 2. Read the sharing details and agree separately on this page. Choose a saved route if
    there is more than one. No account reconnects automatically.
-3. Choose **Connect with my DBA device**, or enter a short-lived SubEtha token in the
-   alternative section. DBA keeps the credential and device key on its own origin. This
+3. Choose **Connect with my DBA device**. DBA keeps the credential and device key on its own origin. This
    page requests ten-cent monthly caps per permission group; provider reads and requests
-   still cost credit. A changed device approval can require background registration review
+   still cost credit. A saved approval that already
+   covers this route, such as the one from full setup, is reused with the limit approved then. A changed device approval can require background registration review
    in the full alert setup. Connecting does not send a callback request.
 4. Separately choose **Ask [name] to call me back**. The app sends the fixed, encrypted S2
    callback request. The receiving person opens it through their already configured inbox
@@ -39,7 +39,7 @@ Practice and signed-message receipts cannot be substituted by the callback recov
 ## Stop and offline behavior
 
 Starting navigation, hiding, locking or stopping sharing disconnects the page, aborts pending
-work and clears its token. Navigation disconnects immediately, even while the next screen
+work. Navigation disconnects immediately, even while the next screen
 waits for local storage before appearing. Returning requires a fresh connection and a separate send. Selecting a
 different route or withdrawing consent disconnects the previous session. Stop cannot recall
 a request already accepted, change a DBA wait or cancel an independent Cronly reminder.
@@ -50,7 +50,7 @@ sharing stops retire old routes, so a stale screen cannot send through them.
 
 ## Evidence and remaining work
 
-Chromium checks cover separate consent/connect/send actions, scoped DBA and token paths,
+Chromium checks cover separate consent/connect/send actions, scoped DBA sign-in,
 decrypting the actual callback, a lost successful reply across reload, two-tab publication,
 cross-tab stop, policy/key changes, immediate navigation cleanup, hidden-page cleanup and offline receipt access. Storage
 checks separately cover concurrent reservations, interrupted encryption, failed commits,

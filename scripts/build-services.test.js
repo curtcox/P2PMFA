@@ -27,7 +27,7 @@ describe('service origins', () => {
 
   it('move the content policy and the frame with a fork', () => {
     const headers = applyHeaders(read('app/_headers'), fork);
-    expect(headers).toContain("connect-src 'self' subetha.example hashbin.example content.example;");
+    expect(headers).toContain("connect-src 'self' hashbin.example content.example;");
     expect(headers).toContain('frame-src https://dba.example;');
     expect(applyHeaders(headers, SERVICES)).toBe(read('app/_headers'));
     const index = applyIndex(read('app/index.html'), fork);
@@ -45,6 +45,6 @@ describe('service origins', () => {
     for (const bad of ['http://x.example', 'https://x.example/', 'https://x.example/path', 'https://u:p@x.example', 'x.example']) {
       expect(originProblems({ dba: bad }), bad).toHaveLength(1);
     }
-    expect(undisclosed(fork, [{ network: [{ target: 'dba.example' }] }]).map(p => /\((\w+)\)/.exec(p)[1])).toEqual(['subetha', 'cronly', 'hashbin', 'content']);
+    expect(undisclosed(fork, [{ network: [{ target: 'dba.example' }], sends: [{ to: 'my-cronly.example and (subetha.example).' }] }]).map(p => /\((\w+)\)/.exec(p)[1])).toEqual(['cronly', 'hashbin', 'content']);
   });
 });

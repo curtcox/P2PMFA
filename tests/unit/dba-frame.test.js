@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createDbaPort, subethaDeviceGrants, verifiesSubethaConnection } from '../../app/js/providers/dba-frame.js';
+import { createDbaPort, subethaDeviceGrants, coversSubethaRequest } from '../../app/js/providers/dba-frame.js';
 import { createProviderHttp } from '../../app/js/providers/http.js';
 import { providerFixture, signal } from './provider-helpers.js';
 
@@ -34,20 +34,20 @@ describe('DBA frame boundary', () => {
     wrong.receive({ type: 'ready', v: 1, release: '1.2', embedder: 'https://app.p2pmfa.org', storage: 'persistent' });
     await expect(waiting).rejects.toThrow();
   });
-  it('refuses widened foreground reconnect grants and missing or increased spending caps', () => {
+  it('accepts a saved approval that covers the route and refuses one missing an action, topic or limit', () => {
     const requested = subethaDeviceGrants(['@person/inbox'], { readOnly: true, monthlyDollars: 0.10 });
     const approved = { audiences: ['subetha.us'], grants: requested.map(({ audience: _a, ...g }) => structuredClone(g)) };
-    expect(verifiesSubethaConnection(approved, requested)).toBe(true);
-    for (const change of [
-      value => { value.audiences.push('cronly.org'); }, value => { value.grants.push(structuredClone(value.grants[0])); },
-      value => { value.grants[0].actions.push('subetha:publish'); }, value => { value.grants[0].actions.push('subetha:notify'); },
-      value => { value.grants[0].resources = ['*']; }, value => { value.grants[0].limits.spend_usd_per_month = 0.11; },
+    const check = change => { const value = structuredClone(approved); change(value); return coversSubethaRequest(value, requested); };
+    for (const same of [() => {}, value => { value.grants[0].limits.spend_usd_per_month = 1; }, value => { value.grants[0].limits.spend_usd_per_month = 0.01; },
+      value => { value.grants[0].actions.push('subetha:notify'); }, value => { value.grants[0].resources.unshift('@person/other'); },
+      value => { value.grants.unshift({ actions: ['subetha:publish'], resources: ['@person/out'], limits: { spend_usd_per_month: 1 } }); },
+    ]) expect(check(same)).toBe(true);
+    for (const missing of [value => { delete value.grants; }, value => { value.grants = []; }, value => { value.grants[0].actions = ['subetha:publish']; },
+      value => { value.grants[0].resources = ['@person/other']; }, value => { delete value.grants[0].resources; },
       value => { delete value.grants[0].limits; }, value => { value.grants[0].limits.spend_usd_per_month = -1; },
-    ]) {
-      const value = structuredClone(approved); change(value); expect(verifiesSubethaConnection(value, requested)).toBe(false);
-    }
-    approved.grants[0].limits.spend_usd_per_month = 0.01;
-    expect(verifiesSubethaConnection(approved, requested)).toBe(true);
+      // One grant must cover the whole request; two halves do not.
+      value => { value.grants = [{ ...value.grants[0], resources: [] }, { ...value.grants[0], actions: [] }]; },
+    ]) expect(check(missing)).toBe(false);
   });
   it('asks for exact topics, limited actions and a bounded budget; no session/admin permission', () => {
     expect(subethaDeviceGrants(['@person/inbox'], { receive: true })).toEqual([{ audience: 'subetha.us',

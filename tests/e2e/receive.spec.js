@@ -42,7 +42,6 @@ test('failed reads remain explicit and never retry or erase the existing local i
   const count = service.requests.length;
   await page.reload();
   await expect(page.getByTestId('receive-status')).toContainText('Off.');
-  await expect(page.getByTestId('receive-token')).toHaveValue('');
   expect(service.requests).toHaveLength(count);
 });
 
@@ -88,34 +87,22 @@ test('account and key changes block later reads; an unverified route offers only
 
 test('receiver-owned DBA connection requests subscribe only on the saved topic and never enables push', async ({ page, context }) => {
   const { service, topic } = await receiveFixture(page, context, { receiverOwned: true });
-  let grants, widen = true;
-  await page.exposeFunction('receiveDba', async m => {
-    if (m.type === 'connect') { grants = m.grants; return { audiences: ['subetha.us'], grants: m.grants.map(({ audience: _a, ...g }) =>
-      ({ ...g, actions: widen ? [...g.actions, 'subetha:publish'] : g.actions })) }; }
-    const url = new URL(m.url); expect(url.origin).toBe('https://subetha.us'); expect(m.headers).not.toHaveProperty('authorization');
-    return service.reply({ method: m.method, path: url.pathname });
-  });
-  await context.route('https://devicebasedauth.org/frame/v1.2/', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><script>
-    addEventListener('message',e=>{
-      if(e.source!==parent||e.data.dba!=='frame')return;
-      const p=e.ports[0];p.onmessage=async e=>{const m=e.data;
-        if(m.type==='hello')p.postMessage({type:'ready',v:1,release:'1.2',embedder:location.ancestorOrigins[0],storage:'persistent'});
-        if(m.type==='connect'){const c=await receiveDba(m);p.postMessage({type:'connected',...c,expires_at:Math.floor(Date.now()/1000)+3600});}
-        if(m.type==='request')try{const r=await receiveDba(m);p.postMessage({type:'head',id:m.id,status:200,headers:{'content-type':r.contentType}});p.postMessage({type:'chunk',id:m.id,bytes:new TextEncoder().encode(r.body)});p.postMessage({type:'end',id:m.id});}catch{p.postMessage({type:'error',id:m.id,code:'network_error'});}
-      };p.start();
-    });</script>` }));
+  service.approve = grants => grants.map(g => ({ ...g, resources: ['@reader/another'] }));
   await page.getByTestId('receive-consent').check(); await page.getByTestId('receive-connect-dba').click();
   await expect(page.getByTestId('receive-status')).toContainText('DBA connection was not confirmed');
   expect(service.requests).toEqual([]);
   await expect(page.getByTestId('receive-check')).toBeDisabled();
-  widen = false; await page.getByTestId('receive-connect-dba').click();
+  // A wider approval the person already gave this app covers the route.
+  service.approve = grants => grants.map(g => ({ ...g, actions: [...g.actions, 'subetha:notify'], limits: { spend_usd_per_month: 1 } }));
+  await page.getByTestId('receive-connect-dba').click();
   await expect(page.getByTestId('receive-status')).toContainText('Connected. No inbox read');
-  expect(grants).toEqual([{ audience: 'subetha.us', actions: ['subetha:subscribe'], resources: [topic], limits: { spend_usd_per_month: 0.10 } }]);
+  expect(service.frame.grants.at(-1)).toEqual([{ audience: 'subetha.us', actions: ['subetha:subscribe'], resources: [topic], limits: { spend_usd_per_month: 0.10 } }]);
   expect(service.requests.some(r => r.path.endsWith('/json'))).toBe(false);
   await page.getByTestId('receive-check').click();
   await expect(page.getByTestId('receive-status')).toContainText('One new alert was saved');
   expect(service.requests.every(r => r.method === 'GET')).toBe(true);
   expect(service.requests.some(r => r.path.includes('/endpoints'))).toBe(false);
+  expect(service.frame.direct).toEqual([]);
   await page.getByTestId('receive-inbox').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saved alerts from Sam');
   expect(await page.evaluate(async pairId => (await (await import('/js/saved-alerts.js')).listSavedAlerts(pairId)).length, pairId)).toBe(2);

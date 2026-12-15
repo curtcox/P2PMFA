@@ -1,4 +1,4 @@
-import { routeProvider } from './provider-route.js';
+import { fakeDbaFrame } from './dba-frame-helper.js';
 import { expect, test } from '@playwright/test';
 import { savedAlertFixture } from './saved-alert-helpers.js';
 
@@ -47,11 +47,10 @@ test('cancelling a partial batch preserves earlier commits and an explicit later
 });
 
 test('saved-route reconnect refuses wrong direction, unverified and deleted routes before any request', async ({ page, context }) => {
-  const f = await savedAlertFixture(page), requests = [];
-  await routeProvider(context, 'https://subetha.us/**', route => { requests.push(route.request().url()); return route.abort(); });
+  const f = await savedAlertFixture(page), frame = await fakeDbaFrame(context, 'subetha.us', () => { throw new Error('No request is expected'); });
   const result = await page.evaluate(async f => {
     const { connectSavedAlertRoute } = await import('/js/saved-route-session.js'), a = await import('/js/alert-storage.js');
-    const { sharing } = await import('/js/sharing.js'), opts = { revision: sharing.state().revision, signal: new AbortController().signal, token: `se_${'x'.repeat(40)}` };
+    const { sharing } = await import('/js/sharing.js'), opts = { revision: sharing.state().revision, signal: new AbortController().signal, dbaContainer: document.body };
     const errors = {};
     const attempt = async (key, purpose) => { try { await connectSavedAlertRoute(f.pairId, f.handle, purpose, opts); } catch (e) { errors[key] = e.message; } };
     await attempt('direction', 'send');
@@ -61,5 +60,5 @@ test('saved-route reconnect refuses wrong direction, unverified and deleted rout
     return errors;
   }, f);
   expect(result.direction).toContain('matching direction'); expect(result.unverified).toContain('verified route'); expect(result.closed).toContain('closed');
-  expect(requests).toEqual([]);
+  expect(frame.sent).toEqual([]); expect(frame.direct).toEqual([]);
 });

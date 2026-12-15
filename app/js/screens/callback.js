@@ -21,7 +21,6 @@ export async function callbackScreen(pairId) {
   let active = false, busy = false, handle = null, connection = null, connectingDba = false, blocked = false, latest = null, selection = 0;
   const route = h('select', { testid: 'callback-route' }, ...routes.map(row => h('option', { value: row.id }, row.providerBinding.topic)));
   const consent = h('input', { type: 'checkbox', testid: 'callback-consent' });
-  const token = h('input', { type: 'password', autocomplete: 'off', maxlength: '515', testid: 'callback-token' });
   const status = h('p', { role: 'status', testid: 'callback-status' }, 'Off. Connect only when you want to ask for a callback or check a saved request.');
   const saved = h('p', { testid: 'callback-saved' }), receipt = h('p', { class: 'receipt', testid: 'callback-receipt' });
   const frameBox = h('section', { class: 'dba-approval', 'aria-label': 'DBA approval' });
@@ -30,7 +29,7 @@ export async function callbackScreen(pairId) {
     for (const el of buttons) el.disabled = busy || signal.aborted;
     send.disabled ||= !handle || !consent.checked || blocked;
     check.disabled ||= !handle || !consent.checked || !latest;
-    route.disabled = busy || signal.aborted; consent.disabled = busy || signal.aborted; token.disabled = busy || signal.aborted;
+    route.disabled = busy || signal.aborted; consent.disabled = busy || signal.aborted;
   };
   const action = (label, id, work) => {
     const el = button(label, async () => {
@@ -61,24 +60,21 @@ export async function callbackScreen(pairId) {
         : latest.state === 'queued' ? 'A saved request was not sent. Use another way to reach your person.' : 'The saved request is no longer current. Use another way to reach your person.';
     receipt.textContent = latest?.receiptId ? `Service receipt: ${latest.receiptId}` : '';
   }
-  const connectWith = async useDba => {
+  const connect = async () => {
     const chosen = routes.find(row => row.id === route.value);
     if (!chosen) throw new Error('Choose a saved route.');
     connection?.abort(); if (handle) disconnectAlertProvider(handle); handle = null;
     connection = new AbortController();
     const combined = AbortSignal.any([signal, connection.signal]);
-    const secret = token.value.trim(); token.value = ''; connectingDba = useDba;
-    if (useDba) document.body.append(frameBox);
+    connectingDba = true; document.body.append(frameBox);
     try {
-      const connected = await connectSavedAlertRoute(pairId, chosen, 'send', { token: secret, revision, signal: combined,
-        ...(useDba ? { dbaContainer: frameBox } : {}) });
+      const connected = await connectSavedAlertRoute(pairId, chosen, 'send', { revision, signal: combined, dbaContainer: frameBox });
       if (!active || combined.aborted || document.hidden) { disconnectAlertProvider(connected); throw new DOMException('Connection stopped', 'AbortError'); }
       handle = connected;
       status.textContent = `Connected. No callback request has been sent by connecting.${connected.backgroundReview ? ' Some background alerts need review in alert setup.' : ''}`;
     } finally { connectingDba = false; }
   };
-  const signIn = action('Connect with my DBA device', 'callback-connect-dba', () => connectWith(true));
-  const connectToken = action('Connect with this token', 'callback-connect-token', () => connectWith(false));
+  const signIn = action('Connect with my DBA device', 'callback-connect-dba', connect);
   const showResult = result => {
     if (!active || signal.aborted) return;
     status.textContent = result?.outcome === 'delivered'
@@ -94,15 +90,14 @@ export async function callbackScreen(pairId) {
     h('details', {}, h('summary', {}, 'What leaves this device and how to stop'), h('p', {}, statement.summary), ...statement.sends.map(item => h('dl', {},
       ...Object.entries(item).flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)])))),
     h('label', {}, consent, ' I agree to use my SubEtha account for this callback request and its receipt checks.'),
-    signIn, note('DBA permission is limited to ten cents per month in each permission group. Provider requests cost credit. Connecting alone sends no callback. Review any changed background device permissions in alert setup.'),
-    h('details', {}, h('summary', {}, 'Use a short-lived SubEtha token instead'), h('label', {}, 'Your token for this page only', token), connectToken),
+    signIn, note('A new DBA approval here is limited to ten cents per month in each permission group. An approval you already gave this app is used if it covers this route, with the limit you chose then. Provider requests cost credit. Connecting alone sends no callback. Review any changed background device permissions in alert setup.'),
     status, send, check, saved, receipt,
     button('Stop all app sharing', () => { sharing.stopAll(); void stopBackgroundAlerts().catch(() => {}); }, '', 'callback-stop'),
     note('The request lasts ten minutes. Repeated taps use the same saved request. A request with an uncertain outcome is never automatically sent again.'),
     link('Full alert setup and saved inbox', `#/p/${pairId}/alerts`), link('Back to slow down', '#/slow-down'));
   if (!active) return;
   const disconnect = message => {
-    selection++; connection?.abort(); if (handle) disconnectAlertProvider(handle); handle = null; token.value = ''; status.textContent = message;
+    selection++; connection?.abort(); if (handle) disconnectAlertProvider(handle); handle = null; status.textContent = message;
   };
   route.addEventListener('change', () => { disconnect('Route changed. Connect again before sending or checking.'); void refresh().then(update).catch(() => {}); update(); });
   consent.addEventListener('change', () => { if (!consent.checked) disconnect('Disconnected. Agree again before connecting.'); update(); });

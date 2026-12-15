@@ -1,4 +1,7 @@
-/** Bounded, consent-guarded provider HTTP. No credentials or responses are persisted here. */
+/**
+ * Bounded, consent-guarded provider HTTP over the DBA frame's signed transport. The app holds no
+ * credential and makes no direct request here (PRINCIPLES.md §8.3.3).
+ */
 import { SERVICES } from '../services.js';
 import { sharing } from '../sharing.js';
 
@@ -33,25 +36,22 @@ export async function boundedText(response, signal, limit = 16384) {
   return new TextDecoder('utf-8', { fatal: true }).decode(await boundedBytes(response, signal, limit));
 }
 
-export function createProviderHttp(provider, { authorize, signedTransport, feature = PROVIDER_FEATURE, controls = sharing, transport = (url, options) => fetch(url, options) }) {
+export function createProviderHttp(provider, { signedTransport, feature = PROVIDER_FEATURE, controls = sharing }) {
   const origin = ORIGINS[provider];
-  if (!origin || (typeof authorize === 'function') === (typeof signedTransport === 'function')) throw new Error('Unsupported provider configuration');
+  if (!origin || typeof signedTransport !== 'function') throw new Error('Unsupported provider configuration');
   return async function request(path, { method = 'GET', body, idempotencyKey, signal, ndjson = false, allowNotFound = false, accepted = [200] } = {}) {
     const url = new URL(path, origin);
     if (url.origin !== origin || url.username || url.password || url.hash || !path.startsWith('/') || path.startsWith('//')) throw new Error('Invalid provider destination');
     if (!signal || signal.aborted) throw new DOMException('Provider action was stopped', 'AbortError');
-    // Pin the wire bytes and accepted statuses before consent journaling or authorization
+    // Pin the wire bytes and accepted statuses before consent journaling or signing
     // can yield. Callers may still hold and edit the original request objects.
     const serializedBody = body === undefined ? undefined : JSON.stringify(body);
     accepted = [...accepted];
     return controls.run(feature, async ({ signal: consentSignal }) => {
       const combined = AbortSignal.any([signal, consentSignal, AbortSignal.timeout(10000)]);
       combined.throwIfAborted();
-      const authorization = signedTransport ? null : await authorize({ provider, method, url: url.href, signal: combined });
-      combined.throwIfAborted();
-      if (!signedTransport && (typeof authorization !== 'string' || !authorization || authorization.length > 16384 || /[\r\n]/.test(authorization))) throw new Error('Provider authorization is unavailable');
-      const response = await (signedTransport || transport)(url.href, {
-        method, headers: { ...(authorization ? { Authorization: authorization } : {}), Accept: ndjson ? 'application/x-ndjson' : 'application/json',
+      const response = await signedTransport(url.href, {
+        method, headers: { Accept: ndjson ? 'application/x-ndjson' : 'application/json',
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) },
         ...(serializedBody === undefined ? {} : { body: serializedBody }),
         signal: combined, redirect: 'error', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',

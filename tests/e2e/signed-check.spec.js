@@ -1,25 +1,22 @@
 import { reloadOffline } from './helpers.js';
-import { routeProvider } from './provider-route.js';
+import { fakeDbaFrame } from './dba-frame-helper.js';
 import { expect, test } from '@playwright/test';
 import { signedFixture, incomingQuestion, peerAnswer, pairId } from './signed-check-helpers.js';
 
-const token = `se_${'x'.repeat(40)}`;
 async function setup(page, context) {
   const service = { requests: [], messages: [], drop: false, pause: null, publicRead: false };
-  await routeProvider(context, 'https://subetha.us/**', async route => {
-    const req = route.request(), path = new URL(req.url()).pathname;
-    service.requests.push({ method: req.method(), path });
-    let value, contentType = 'application/json';
-    if (path === '/v1/whoami') value = { handle: 'sender' };
-    else if (path.startsWith('/v1/topics/')) value = { name: '@sender/alerts', owner: 'acct_01K00000000000000000000001',
+  service.approve = grants => grants;
+  service.frame = await fakeDbaFrame(context, 'subetha.us', async ({ method, path, body }) => {
+    service.requests.push({ method, path });
+    if (path === '/v1/whoami') return { handle: 'sender' };
+    if (path.startsWith('/v1/topics/')) return { name: '@sender/alerts', owner: 'acct_01K00000000000000000000001',
       policy: { public_read: service.publicRead, allowed_readers: ['acct_01K00000000000000000000000'], allow_transports: ['poll'], retention_s: 600, max_cost_per_message_micros: 1000 } };
-    else if (req.method() === 'POST') {
-      value = { ...req.postDataJSON(), event: 'message' }; service.messages.push(value);
-      if (service.pause) await service.pause();
-      if (service.drop) { service.drop = false; await route.abort('failed').catch(() => {}); return; }
-    } else { contentType = 'application/x-ndjson'; value = service.messages.map(m => JSON.stringify(m)).join('\n'); }
-    await route.fulfill({ status: 200, contentType, body: typeof value === 'string' ? value : JSON.stringify(value) }).catch(() => {});
-  });
+    if (method !== 'POST') return service.messages.map(m => JSON.stringify(m)).join('\n');
+    const value = { ...body, event: 'message' }; service.messages.push(value);
+    if (service.pause) await service.pause();
+    if (service.drop) { service.drop = false; throw new Error('Invented lost reply'); }
+    return value;
+  }, { approve: grants => service.approve(grants) });
   const f = await signedFixture(page);
   await page.goto(`/#/p/${pairId}`); await page.getByTestId('go-signed-check').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Signed checks with Sam');
@@ -32,13 +29,9 @@ async function openConnection(page) {
 }
 async function connect(page) {
   await openConnection(page);
-  await openConnection(page);
   await page.getByTestId('signed-consent').check();
-  await page.getByText('Use a short-lived SubEtha token instead', { exact: true }).click();
-  await page.getByTestId('signed-token').fill(token);
-  await page.getByTestId('signed-connect-token').click();
+  await page.getByTestId('signed-connect-dba').click();
   await expect(page.getByTestId('signed-status')).toContainText('Connected. Choose a question');
-  await expect(page.getByTestId('signed-token')).toHaveValue('');
 }
 const checks = page => page.getByTestId('presence-list');
 
@@ -151,7 +144,6 @@ test('signing setup is required and incoming saved alerts link to the short chec
 
 for (const interruption of ['navigation', 'hide', 'cross-tab stop']) test(`${interruption} while signing prevents a late question and clears the session`, async ({ page, context }) => {
   const { f, service } = await setup(page, context); await connect(page);
-  await page.getByTestId('signed-token').fill(token);
   await page.evaluate(() => {
     window.originalSign = crypto.subtle.sign.bind(crypto.subtle);
     crypto.subtle.sign = async (...args) => {
@@ -161,7 +153,7 @@ for (const interruption of ['navigation', 'hide', 'cross-tab stop']) test(`${int
   });
   await page.getByTestId('presence-ask').click();
   await expect.poll(() => page.evaluate(() => window.signStarted)).toBe(true);
-  await expect(page.getByTestId('signed-connect-token')).toBeDisabled();
+  await expect(page.getByTestId('signed-connect-dba')).toBeDisabled();
   let other;
   if (interruption === 'navigation') await page.getByTestId('signed-inbox').click();
   if (interruption === 'hide') await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true }); document.dispatchEvent(new Event('visibilitychange')); });
@@ -172,7 +164,7 @@ for (const interruption of ['navigation', 'hide', 'cross-tab stop']) test(`${int
   if (interruption === 'navigation') await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saved alerts from Sam');
   else {
     await expect(page.getByTestId('signed-status')).toContainText(interruption === 'hide' ? 'disconnected while hidden' : 'Sharing is stopped');
-    await expect(page.getByTestId('signed-token')).toHaveValue('');
+    await expect(page.locator('iframe')).toHaveCount(0);
     await expect(checks(page)).toHaveCount(0);
   }
   expect(service.messages).toHaveLength(0);
@@ -200,12 +192,11 @@ test('changed service policy or signing keys block sending and clear old saved c
   const { f, service } = await setup(page, context); service.publicRead = true;
   await openConnection(page);
   await page.getByTestId('signed-consent').check();
-  await page.getByText('Use a short-lived SubEtha token instead', { exact: true }).click();
-  await page.getByTestId('signed-token').fill(token); await page.getByTestId('signed-connect-token').click();
+  await page.getByTestId('signed-connect-dba').click();
   await expect(page.getByTestId('signed-status')).toContainText('private, poll-only');
   await expect(page.getByTestId('presence-ask')).toBeDisabled();
   service.publicRead = false;
-  await page.getByTestId('signed-token').fill(token); await page.getByTestId('signed-connect-token').click();
+  await page.getByTestId('signed-connect-dba').click();
   await expect(page.getByTestId('signed-status')).toContainText('Connected.');
   await incomingQuestion(page, f);
   await expect(checks(page)).toContainText('They ask about money');
@@ -218,41 +209,18 @@ test('changed service policy or signing keys block sending and clear old saved c
   expect(service.messages).toHaveLength(0);
 });
 
-test('DBA connection pins the saved topic and ten-cent caps, rejects wider grants and sends only on a separate tap', async ({ page, context }) => {
+test('DBA connection pins the saved topic and ten-cent caps, refuses an approval that does not cover it and sends only on a separate tap', async ({ page, context }) => {
   const { service } = await setup(page, context);
-  let grants, widen = true;
-  await page.exposeFunction('signedDba', async m => {
-    if (m.type === 'connect') {
-      grants = m.grants;
-      return { audiences: ['subetha.us'], grants: m.grants.map(({ audience: _a, ...g }) =>
-        ({ ...g, limits: { spend_usd_per_month: widen ? 1 : g.limits.spend_usd_per_month } })) };
-    }
-    const url = new URL(m.url), path = url.pathname;
-    expect(url.origin).toBe('https://subetha.us'); expect(m.headers).not.toHaveProperty('authorization');
-    service.requests.push({ method: m.method, path });
-    let value, contentType = 'application/json';
-    if (path === '/v1/whoami') value = { handle: 'sender' };
-    else if (path.startsWith('/v1/topics/')) value = { name: '@sender/alerts', owner: 'acct_01K00000000000000000000001',
-      policy: { public_read: false, allowed_readers: ['acct_01K00000000000000000000000'], allow_transports: ['poll'], retention_s: 600, max_cost_per_message_micros: 1000 } };
-    else if (m.method === 'POST') { value = { ...JSON.parse(m.body), event: 'message' }; service.messages.push(value); }
-    else { contentType = 'application/x-ndjson'; value = service.messages.map(m => JSON.stringify(m)).join('\n'); }
-    return { contentType, body: typeof value === 'string' ? value : JSON.stringify(value) };
-  });
-  await context.route('https://devicebasedauth.org/frame/v1.2/', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><script>
-    addEventListener('message',e=>{
-      if(e.source!==parent||e.data.dba!=='frame')return;
-      const p=e.ports[0];p.onmessage=async e=>{const m=e.data;
-        if(m.type==='hello')p.postMessage({type:'ready',v:1,release:'1.2',embedder:location.ancestorOrigins[0],storage:'persistent'});
-        if(m.type==='connect'){const c=await signedDba(m);p.postMessage({type:'connected',...c,expires_at:Math.floor(Date.now()/1000)+3600});}
-        if(m.type==='request')try{const r=await signedDba(m);p.postMessage({type:'head',id:m.id,status:200,headers:{'content-type':r.contentType}});p.postMessage({type:'chunk',id:m.id,bytes:new TextEncoder().encode(r.body)});p.postMessage({type:'end',id:m.id});}catch{p.postMessage({type:'error',id:m.id,code:'network_error'});}
-      };p.start();
-    });</script>` }));
+  service.approve = grants => grants.map(g => ({ ...g, actions: ['subetha:subscribe'] }));
   await openConnection(page);
   await page.getByTestId('signed-consent').check(); await page.getByTestId('signed-connect-dba').click();
   await expect(page.getByTestId('signed-status')).toContainText('DBA connection was not confirmed');
   expect(service.requests).toHaveLength(0); await expect(page.getByTestId('presence-ask')).toBeDisabled();
-  widen = false; await page.getByTestId('signed-connect-dba').click();
+  // A wider approval the person already gave this app covers the route.
+  service.approve = grants => grants.map(g => ({ ...g, actions: [...g.actions, 'subetha:notify'], limits: { spend_usd_per_month: 1 } }));
+  await page.getByTestId('signed-connect-dba').click();
   await expect(page.getByTestId('signed-status')).toContainText('Connected.');
+  const grants = service.frame.grants.at(-1);
   expect(grants.every(g => g.limits.spend_usd_per_month === 0.10)).toBe(true);
   expect(grants.filter(g => g.resources).every(g => JSON.stringify(g.resources) === JSON.stringify(['@sender/alerts']))).toBe(true);
   expect(grants.some(g => g.actions.includes('subetha:publish'))).toBe(true);
@@ -261,6 +229,7 @@ test('DBA connection pins the saved topic and ten-cent caps, rejects wider grant
   await expect(checks(page)).toContainText('Your question: stored by SubEtha');
   expect(service.messages).toHaveLength(1);
   expect(service.requests.some(r => r.path.includes('/endpoints'))).toBe(false);
+  expect(service.frame.direct).toEqual([]);
 });
 
 test('full alert setup still reads saved signed checks with no connected account', async ({ page, context }) => {

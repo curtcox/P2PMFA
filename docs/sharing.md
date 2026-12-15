@@ -5,8 +5,8 @@ mode, a stop button and the latest 100 sharing requests on this device. It is ac
 before name setup; an enabled device unlock still guards it. Its text is bundled from
 `disclosures/*.json` by `npm run disclosures:write`. CI checks that the bundle matches.
 
-Local checks stay on the device. Optional [online alerts](online-alert-setup.md) use an
-explicitly entered SubEtha token or DBA device sign-in, private topic, trusted pair comparison and encrypted practice
+Local checks stay on the device. Optional [online alerts](online-alert-setup.md) use a
+DBA device sign-in, private topic, trusted pair comparison and encrypted practice
 verification. No provider request or frame load is made merely by opening the panel or setup screen. Background worker consent and stopping are described in [background alerts](background-alerts.md). The panel shows
 whether online requests are allowed; an allowed mode is not proof of a connected tab, active
 subscription or human reach. Cronly reminders and enforced waits have no setup here.

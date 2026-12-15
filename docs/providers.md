@@ -1,23 +1,24 @@
 # Phase 2 provider adapters
 
-The app now offers explicit, tab-only SubEtha setup for each saved pair. See
-[online alert setup](online-alert-setup.md) for the token, private-topic, practice and stop
-contracts. No token or production account is configured by this repository. Opening a page
+The app offers explicit SubEtha setup for each saved pair. See
+[online alert setup](online-alert-setup.md) for the sign-in, private-topic, practice and stop
+contracts. No production account is configured by this repository. Opening a page
 sends nothing. Cronly practice reminders have separate setup and consent; see
-[reminders](reminders.md). The browser flow uses the pinned DBA signing frame rather than
-app-held Cronly tokens. Local integration maps canonical service URLs to isolated Workers
+[reminders](reminders.md). Every provider request goes through the pinned DBA signing
+frame; the app accepts no token. Local integration maps canonical service URLs to isolated Workers
 with invented credentials.
 
 ## HTTP boundary
 
 `providers/http.js` permits only the fixed HTTPS SubEtha and Cronly origins. Each request runs
-through the sharing guard and journal; authorization is acquired per request and never saved.
+through the sharing guard and journal; the frame signs it, and the app never sees the
+credential.
 Requests omit ambient cookies and referrers, reject redirects, disable caching and stop at ten
-seconds. Abort signals cover authorization, fetch and bounded body reads. The reader rejects
+seconds. Abort signals cover signing, transport and bounded body reads. The reader rejects
 oversized, malformed and non-JSON replies; errors omit provider response text and credentials.
 No request is retried automatically. A stop cannot recall an accepted request.
 Request JSON bytes and accepted HTTP statuses are captured before consent journaling or
-authorization yields. Later edits to caller-owned objects cannot change a pending request.
+signing yields. Later edits to caller-owned objects cannot change a pending request.
 JSON replies and every NDJSON inbox frame must be objects; null, scalars and arrays fail closed.
 
 ## SubEtha acceptance receipts

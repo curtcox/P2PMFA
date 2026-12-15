@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { expect } from '@playwright/test';
 import { pairByText, words } from '../tests/e2e/helpers.js';
 import { openBrowserCheckpoint, verifyBrowserDirection, connectSignedBrowser, receiveSignedBrowser } from './phase2-browser-fixture.mjs';
+import { signInWithDba } from './phase2-browser-signin.mjs';
 import { verifyCallbackBrowsers } from './phase2-browser-callback.mjs';
 import { verifyDbaBrowsers } from './phase2-browser-dba.mjs';
 
@@ -11,15 +12,11 @@ export async function verifySignedBrowsers(sites, { api, sender, receiver, check
   try {
     const accounts = [{ ...sender, handle: 'phase2owner' }, { ...receiver, handle: 'phase2bob' }];
     const topics = accounts.map(account => `@${account.handle}/browser_signed`);
-    const tokens = [];
     for (let i = 0; i < accounts.length; i++) {
       await api('subetha', `/v1/topics/${encodeURIComponent(topics[i])}`, { method: 'PUT', auth: `Bearer ${accounts[i].token}`, expected: 201,
         body: { policy: { public_read: false, allowed_readers: [accounts[1 - i].account_id], allow_transports: ['poll'], retention_s: 600, max_cost_per_message_micros: 10000 } } });
-      const issued = await api('subetha', '/v1/tokens', { method: 'POST', auth: `Bearer ${accounts[i].token}`, expected: 201,
-        body: { scopes: ['topics', `publish:${topics[i]}`, ...topics.map(topic => `subscribe:${topic}`)], daily_cap_usd: 0.05, expires_in_s: 3600 } });
-      tokens.push({ ...accounts[i], token: issued.token });
     }
-    const a = await harness.device('Pat', tokens[0]), b = await harness.device('Sam', tokens[1]);
+    const a = await harness.device('Pat', accounts[0]), b = await harness.device('Sam', accounts[1]);
     await pairByText(a.page, b.page);
     await expect(a.page.getByTestId('pair-title')).toHaveText('Sam');
     await expect(b.page.getByTestId('pair-title')).toHaveText('Pat');
@@ -47,6 +44,13 @@ export async function verifySignedBrowsers(sites, { api, sender, receiver, check
     await verifyBrowserDirection(a, b, pairId, topics[0]);
     await verifyBrowserDirection(b, a, pairId, topics[1]);
     assert.equal(harness.publications.length, 2, 'Each route must have one real encrypted practice');
+    // Setup allowed a dollar a month on this route. DBA reuses that approval for the short page
+    // instead of asking, and charging, the person again.
+    await b.page.goto(`/#/p/${pairId}/signed-check`);
+    await b.page.getByText('Connect my account to ask or answer', { exact: true }).click();
+    await b.page.getByTestId('signed-consent').check();
+    assert.equal(await signInWithDba(b, 'signed'), null, 'A saved approval that covers the route must be reused');
+    assert.equal(harness.publications.length, 2, 'Reusing an approval must not publish');
     const list = device => device.page.getByTestId('presence-list');
     const opened = harness.requests.length;
     await a.page.goto(`/#/p/${pairId}/signed-check`); await expect(list(a)).toContainText('There are no signed checks');

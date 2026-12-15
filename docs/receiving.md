@@ -10,12 +10,12 @@ and access to alerts already saved here.
 
 1. Read the sharing details and agree on this page. Opening the page or choosing a saved
    route sends nothing.
-2. Choose **Connect with my DBA device**, or enter a short-lived SubEtha token in the
-   alternative section. The token stays only in this page's memory. DBA keeps its keys
+2. Choose **Connect with my DBA device**. DBA keeps its keys
    and credentials on its own origin. The app verifies the saved pair, direction, route
    generation and practice before making a request.
 3. DBA requests subscribe permission on only the saved topic, with a ten-cent monthly cap.
-   The short reconnect accepts no wider approved audience, actions, topics or budget.
+   DBA reuses a saved approval for this app that already covers the route, even a wider one,
+   with the limits approved then; an approval that does not cover the route is refused.
    Publishing and notification-management scopes are excluded, including on receiver-owned
    inboxes. A changed app-device approval can invalidate earlier background registrations;
    review those separately in full alert setup.
@@ -34,7 +34,7 @@ become readable alerts. Signed questions use the existing pinned signing key and
 ## Stop, failure and recovery
 
 Leaving, hiding, locking, selecting another route, withdrawing consent or stopping sharing
-disconnects the session and clears its token. Navigation cancels at the route change, before
+disconnects the session. Navigation cancels at the route change, before
 the next screen finishes loading. A disconnect before an inbox/replay claim commits neither
 part of that message. Previously committed items in a partial batch remain saved; the error
 therefore directs the person to the saved inbox. A later explicit check can read the remaining
@@ -46,8 +46,8 @@ does not recall provider delivery, end service charges or cancel a DBA wait or C
 
 ## Validation and remaining work
 
-Chromium checks cover consent/connect/check separation, token clearing, subscribe-only DBA
-approval, rejection of widened approved grants before provider requests, repeat-read
+Chromium checks cover consent/connect/check separation, subscribe-only DBA
+approval, refusal of approvals that do not cover the route before provider requests, repeat-read
 deduplication, failed reads, changed accounts/keys and navigation/hide/stop during decryption.
 Storage checks cover partial-batch cancellation and safe explicit recovery. Existing callback
 and full setup flows use the same guarded boundaries. The phone layout has no sideways scroll.

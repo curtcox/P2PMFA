@@ -1,4 +1,5 @@
-/** Real local provider contracts. Test consent and loopback mapping never enable the app. */
+/** Real local provider contracts. The harness adds the local account's authorization where the DBA frame would sign;
+ * the app-side code never receives it. Test consent and loopback mapping never enable the app. */
 import assert from 'node:assert/strict';
 import { createSharingControls } from '../app/js/sharing.js';
 import { DISCLOSURES } from '../app/js/disclosures.js';
@@ -16,12 +17,14 @@ export function localProviderOptions(sites, authorization) {
   });
   controls.allow('circle-alerts', 'own-account', controls.state().revision);
   return {
-    controls, authorize: async () => authorization,
-    transport: async (url, options) => {
+    controls,
+    signedTransport: async (url, options) => {
+      assert(!new Headers(options.headers).has('Authorization'), 'The app-side transport must not hold credentials');
       const target = new URL(url), site = { 'subetha.us': 'subetha', 'cronly.org': 'cronly' }[target.hostname];
       assert(site && target.protocol === 'https:' && target.origin === `https://${target.hostname}`);
       const local = new URL(sites[site]); assert.equal(local.protocol, 'http:'); assert.equal(local.hostname, 'localhost');
-      const response = await fetch(`${local.origin}${target.pathname}${target.search}`, options);
+      const response = await fetch(`${local.origin}${target.pathname}${target.search}`,
+        { ...options, headers: { ...options.headers, Authorization: authorization } });
       // Local failures expose only status and a bounded machine code, never response data.
       if (response.status !== 200 && response.status !== 404) {
         const failure = await response.json().catch(() => ({}));
@@ -53,10 +56,10 @@ export async function verifySubethaAdapter(api, sites, pubAuth, readAuth, reader
     assert(preflight.headers.get('access-control-allow-headers').split(',').map(value => value.trim().toLowerCase()).includes(header));
   }
   const reminder = await prepareEncryptedReminder(), row = reminder.outgoing;
-  const options = localProviderOptions(sites, senderAuthorization), realTransport = options.transport;
+  const options = localProviderOptions(sites, senderAuthorization), realTransport = options.signedTransport;
   await createSubethaSetup({ topic, actorHandle: 'phase2owner', purpose: 'send', readerAccountId: readerAccount }, options).check({ signal: new AbortController().signal });
   let lost = false;
-  options.transport = async (url, init) => {
+  options.signedTransport = async (url, init) => {
     const response = await realTransport(url, init);
     if (init.method === 'POST' && !lost) {
       assert.equal(response.status, 200, 'Local adapter publish must succeed before its reply is deliberately lost');
@@ -86,9 +89,9 @@ export async function verifySubethaAdapter(api, sites, pubAuth, readAuth, reader
 }
 
 export async function verifyCronlyAdapter(api, sites, job, auth = 'LocalDev phase2-owner') {
-  const options = localProviderOptions(sites, auth), realTransport = options.transport;
+  const options = localProviderOptions(sites, auth), realTransport = options.signedTransport;
   let lost = false, creates = 0;
-  options.transport = async (url, init) => {
+  options.signedTransport = async (url, init) => {
     if (init.method === 'POST' && !url.includes('dry_run=1')) creates += 1;
     const response = await realTransport(url, init);
     if (init.method === 'POST' && !url.includes('dry_run=1') && !lost) {

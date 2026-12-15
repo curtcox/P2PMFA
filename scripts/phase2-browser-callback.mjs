@@ -2,14 +2,15 @@
 import assert from 'node:assert/strict';
 import { expect } from '@playwright/test';
 import { receiveSavedBrowser } from './phase2-browser-fixture.mjs';
+import { signInWithDba } from './phase2-browser-signin.mjs';
 
-async function connectCallback(page, token) {
+async function connectCallback(device, page = device.page) {
   await page.getByTestId('callback-consent').check();
-  await page.getByText('Use a short-lived SubEtha token instead', { exact: true }).click();
-  await page.getByTestId('callback-token').fill(token);
-  await page.getByTestId('callback-connect-token').click();
-  await expect(page.getByTestId('callback-status')).toContainText('Connected. No callback');
-  await expect(page.getByTestId('callback-token')).toHaveValue('');
+  // Share the approval record with the device whichever of its tabs signs in.
+  const tab = Object.create(device, { page: { value: page } });
+  const grants = await signInWithDba(tab, 'callback', 'Connected. No callback');
+  if (grants) Object.assign(device, { approvals: tab.approvals, approvalName: tab.approvalName, dashboard: tab.dashboard });
+  return grants;
 }
 
 const saved = (device, pairId) => device.page.evaluate(async pairId =>
@@ -24,27 +25,26 @@ export async function verifyCallbackBrowsers(harness, sender, receiver, pairId, 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Ask ${receiver.name} to call back`);
   assert.equal(harness.requests.length, requests, 'Opening the short callback page must send nothing');
   await expect(page.getByTestId('callback-send')).toBeDisabled();
-  await connectCallback(page, sender.token);
+  await connectCallback(sender);
   const other = await sender.context.newPage();
   try {
-    await other.goto(`/#/p/${pairId}/callback`); await connectCallback(other, sender.token);
+    await other.goto(`/#/p/${pairId}/callback`); assert.equal(await connectCallback(sender, other), null, 'A second tab must reuse the same exact approval');
     assert.equal(harness.publications.length, start, 'Connecting both tabs must not send a callback');
     const lost = sender.faults.lostReplies;
     sender.faults.loseNextPublish = true;
     await Promise.all([page, other].map(tab => tab.getByTestId('callback-send').click()));
     await expect.poll(() => sender.faults.lostReplies).toBe(lost + 1);
     for (const tab of [page, other]) {
-      // Reload also proves that no tab-only token or in-memory intent is needed to
+      // Reload also proves that no tab-only connection or in-memory intent is needed to
       // preserve the uncertain dispatch. Neither tab is allowed to retry it.
       await tab.reload();
       await expect(tab.getByTestId('callback-saved')).toContainText('may have arrived');
-      await expect(tab.getByTestId('callback-token')).toHaveValue('');
       await expect(tab.getByTestId('callback-send')).toBeDisabled();
     }
     assert.equal(harness.publications.length, start + 1, 'Concurrent tabs must dispatch one real callback');
   } finally { await other.close(); }
   await checkProtection();
-  await connectCallback(page, sender.token);
+  await connectCallback(sender);
   await expect(page.getByTestId('callback-send')).toBeDisabled();
   const recoveryRequests = harness.requests.length;
   await page.getByTestId('callback-check').click();

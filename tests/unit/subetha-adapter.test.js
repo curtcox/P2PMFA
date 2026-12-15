@@ -21,7 +21,7 @@ describe('SubEtha provider adapter', () => {
     expect(url).toBe('https://subetha.us/'); expect(JSON.parse(options.body)).toEqual(expected);
     expect(options).toMatchObject({ redirect: 'error', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', headers: { 'Idempotency-Key': row.operationId } });
     expect(JSON.stringify(f.journal)).not.toContain(row.envelope);
-    expect(JSON.stringify(f.journal)).not.toContain('invented-test-token');
+    expect(JSON.stringify(f.journal)).not.toContain('Bearer');
     expect(await adapter.reconcile(row, { signal: signal() })).toEqual({ outcome: 'delivered', receiptId: expected.id });
   });
 
@@ -57,12 +57,11 @@ describe('SubEtha provider adapter', () => {
     }
   });
 
-  it('keeps the encrypted bytes and idempotency key fixed while authorization is pending', async () => {
+  it('keeps the encrypted bytes and idempotency key fixed while signing is pending', async () => {
     const outgoing = { ...row }, f = providerFixture(transport);
-    f.authorize.mockImplementation(async () => {
+    f.beforeSigning.mockImplementation(async () => {
       outgoing.operationId = '22222222-2222-4222-8222-222222222222';
       outgoing.envelope = 'changed'; outgoing.queued += 1;
-      return 'Bearer invented-test-token';
     });
     await expect(createSubethaAdapter(binding, f).publish(outgoing, { signal: signal() }))
       .resolves.toEqual({ outcome: 'delivered', receiptId: expected.id });
@@ -81,14 +80,14 @@ describe('SubEtha provider adapter', () => {
 
   it('requires explicit consent and does not dispatch after stop', async () => {
     const sent = vi.fn();
-    const disabled = createSubethaAdapter(binding, { authorize: async () => 'Bearer test', transport: sent });
+    const disabled = createSubethaAdapter(binding, { signedTransport: sent });
     await expect(disabled.publish(row, { signal: signal() })).rejects.toMatchObject({ name: 'AbortError' }); expect(sent).not.toHaveBeenCalled();
     const f = providerFixture(transport);
     let release, ready;
     const waiting = new Promise(resolve => { ready = resolve; });
-    f.authorize.mockImplementation(() => { ready(); return new Promise(resolve => { release = resolve; }); });
+    f.beforeSigning.mockImplementation(() => { ready(); return new Promise(resolve => { release = resolve; }); });
     const pending = createSubethaAdapter(binding, f).publish(row, { signal: signal() });
-    await waiting; f.controls.stopAll(); release('Bearer test');
+    await waiting; f.controls.stopAll(); release();
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' }); expect(f.transport).not.toHaveBeenCalled();
   });
 

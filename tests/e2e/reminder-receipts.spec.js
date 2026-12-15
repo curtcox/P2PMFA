@@ -1,4 +1,4 @@
-import { routeProvider } from './provider-route.js';
+import { fakeDbaFrame } from './dba-frame-helper.js';
 import { expect, test } from '@playwright/test';
 import { setupReminders, reminderService, connectReminders, quoteReminder, pairId } from './reminder-helpers.js';
 
@@ -13,25 +13,20 @@ async function prepared(page, context) {
 
 async function subetha(page, context, row, connectAutomatically = true) {
   const service = { requests: [], messages: [], pause: null };
-  await routeProvider(context, 'https://subetha.us/**', async route => {
-    const req = route.request(), path = new URL(req.url()).pathname;
-    service.requests.push({ method: req.method(), path });
-    let value, contentType = 'application/json';
-    if (path === '/v1/whoami') value = { handle: 'sender' };
-    else if (path.startsWith('/v1/topics/')) value = { name: '@sender/alerts', owner: 'acct_01K00000000000000000000001',
+  await fakeDbaFrame(context, 'subetha.us', async ({ method, path }) => {
+    service.requests.push({ method, path });
+    if (path === '/v1/whoami') return { handle: 'sender' };
+    if (path.startsWith('/v1/topics/')) return { name: '@sender/alerts', owner: 'acct_01K00000000000000000000001',
       policy: { public_read: false, allowed_readers: ['acct_01K00000000000000000000000'], allow_transports: ['poll'], retention_s: 600, max_cost_per_message_micros: 1000 } };
-    else {
-      if (service.pause) await service.pause();
-      contentType = 'application/x-ndjson'; value = service.messages.map(m => JSON.stringify(m)).join('\n');
-    }
-    await route.fulfill({ status: 200, contentType, body: typeof value === 'string' ? value : JSON.stringify(value) }).catch(() => {});
+    if (service.pause) await service.pause();
+    return service.messages.map(m => JSON.stringify(m)).join('\n');
   });
   await page.goto(`/#/p/${pairId}/alerts`);
   if (connectAutomatically) await page.evaluate(async handle => {
     const { readAlertChannel } = await import('/js/alert-storage.js'), { sharing } = await import('/js/sharing.js');
     const channel = await readAlertChannel(handle);
-    await (await import('/js/online-alerts.js')).connectAlertProvider(channel.pairId, channel.providerBinding, `se_${'x'.repeat(40)}`,
-      { handle, revision: sharing.state().revision, signal: new AbortController().signal });
+    await (await import('/js/online-alerts.js')).connectAlertProvider(channel.pairId, channel.providerBinding,
+      { handle, dbaContainer: document.body, revision: sharing.state().revision, signal: new AbortController().signal });
   }, row.handle);
   return service;
 }
@@ -135,9 +130,8 @@ test('separate consent and a connected saved route expose storage proof in both 
   await expect(page.getByTestId('reminder-receipt-status')).toContainText('Connect this reminder');
   expect(service.requests).toHaveLength(0);
   await page.getByRole('button', { name: 'Use saved sending route @sender/alerts', exact: true }).click();
-  await page.getByTestId('alert-token').fill(`se_${'x'.repeat(40)}`);
   await page.getByTestId('alert-consent').check(); await page.getByTestId('alert-trusted').check();
-  await page.getByTestId('alert-connect').click();
+  await page.getByTestId('alert-dba-connect').click();
   await expect(page.getByTestId('alert-status')).toContainText('Practice was verified');
   service.messages = [{ ...JSON.parse(row.input.subetha_message), event: 'message' }];
   await checkButton().click();

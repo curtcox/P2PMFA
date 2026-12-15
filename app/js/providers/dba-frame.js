@@ -1,5 +1,5 @@
 /** DBA frame protocol v1.2. Keys, credentials and DPoP proofs stay on DBA's origin. */
-import { SERVICES, FRAME_AUDIENCES, audience as host, audiences } from '../services.js';
+import { SERVICES, FRAME_AUDIENCES, audience as host } from '../services.js';
 
 const ORIGIN = SERVICES.dba;
 const RELEASE = '1.2';
@@ -14,15 +14,16 @@ export function subethaDeviceGrants(topics, { receive = false, readOnly = false,
     resources: [...new Set(topics)], limits: { spend_usd_per_month: monthlyDollars } }];
 }
 
-/** Foreground reconnects must not accept wider audiences, actions, routes or budgets. */
-export function verifiesSubethaConnection(connection, requested) {
-  if (JSON.stringify(connection?.audiences) !== audiences('subetha') || !Array.isArray(connection.grants) || connection.grants.length !== requested.length) return false;
-  return requested.every((grant, index) => {
-    const received = connection.grants[index], limit = received?.limits?.spend_usd_per_month;
-    return JSON.stringify(received?.actions) === JSON.stringify(grant.actions) &&
-      JSON.stringify(received?.resources) === JSON.stringify(grant.resources) &&
-      Number.isFinite(limit) && limit >= 0 && limit <= grant.limits.spend_usd_per_month;
-  });
+/**
+ * DBA reuses a saved approval that covers the request, so a short page may run on a wider approval
+ * the person already gave this app; DBA and SubEtha enforce its limits. It must still cover every
+ * requested action and topic: the person can narrow the grants while approving.
+ */
+export function coversSubethaRequest(connection, requested) {
+  const granted = Array.isArray(connection?.grants) ? connection.grants : [];
+  const includes = (have, want) => Array.isArray(have) && want.every(value => have.includes(value));
+  return requested.every(want => granted.some(have => includes(have?.actions, want.actions) && includes(have?.resources, want.resources) &&
+    Number.isFinite(have.limits?.spend_usd_per_month) && have.limits.spend_usd_per_month >= 0));
 }
 
 /** Testable port boundary. No window messages after the exact-origin handshake. */

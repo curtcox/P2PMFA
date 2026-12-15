@@ -1,15 +1,14 @@
-import { routeProvider } from './provider-route.js';
+import { fakeDbaFrame } from './dba-frame-helper.js';
 import { expect, test } from '@playwright/test';
 
 const pairId = '05'.repeat(16), topic = '@receiver/inbox';
 const senderId = 'acct_01K00000000000000000000000', receiverId = 'acct_01K00000000000000000000001';
-const token = `se_${'s'.repeat(40)}`;
 const vapid = Buffer.from([4, ...new Array(64).fill(1)]).toString('base64url');
 const endpointId = 'ep_01K00000000000000000000000';
 const quote = { delivery_usd_micros_per_message: 100, endpoint_rent_usd_micros_per_day: 50 };
 
 function service() {
-  const messages = [], requests = [], frames = [], flags = {};
+  const messages = [], requests = [], flags = {};
   let endpoint = null;
   const reply = (actor, method, path, body) => {
     requests.push({ actor, method, path, body });
@@ -29,7 +28,7 @@ function service() {
     if (path === `/v1/endpoints/${endpointId}` && method === 'DELETE') { endpoint = null; if (flags.loseDelete) throw new Error('Invented lost removal reply'); return { deleted: true }; }
     throw new Error(`Unexpected mock route ${method} ${path}`);
   };
-  return { messages, requests, frames, flags, reply };
+  return { messages, requests, flags, reply };
 }
 
 async function device(browser, role, actor, remote) {
@@ -49,34 +48,7 @@ async function device(browser, role, actor, remote) {
     Notification.requestPermission = async () => 'granted';
   });
   const page = await context.newPage();
-  await page.exposeFunction('mockDba', request => {
-    remote.frames.push(request);
-    if (request.type === 'connect') return { connect: true };
-    const u = new URL(request.url);
-    expect(u.origin).toBe('https://subetha.us');
-    expect(request.headers).not.toHaveProperty('authorization');
-    const value = remote.reply(actor, request.method, u.pathname + u.search, request.body ? JSON.parse(request.body) : undefined);
-    return { status: 200, headers: { 'content-type': typeof value === 'string' ? 'application/x-ndjson' : 'application/json' },
-      text: typeof value === 'string' ? value : JSON.stringify(value) };
-  });
-  await context.route('https://devicebasedauth.org/frame/v1.2/', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><html><body><p>DBA test approval</p><script>
-    addEventListener('message', e => {
-      if(e.source !== parent || e.data.dba !== 'frame') return;
-      const p=e.ports[0];
-      p.onmessage=async e=>{
-        const m=e.data;
-        if(m.type==='hello') p.postMessage({type:'ready',v:1,release:'1.2',embedder:location.ancestorOrigins[0],storage:'persistent'});
-        if(m.type==='connect') { await mockDba(m); p.postMessage({type:'show',reason:'approve',height:220}); p.postMessage({type:'connected',audiences:['subetha.us'],grants:m.grants,expires_at:Math.floor(Date.now()/1000)+600}); p.postMessage({type:'hide'}); }
-        if(m.type==='request') { try { const r=await mockDba(m); p.postMessage({type:'head',id:m.id,status:r.status,headers:r.headers}); p.postMessage({type:'chunk',id:m.id,bytes:new TextEncoder().encode(r.text)}); p.postMessage({type:'end',id:m.id}); } catch {p.postMessage({type:'error',id:m.id,code:'network_error'});} }
-      }; p.start();
-    });
-  </script></body></html>` }));
-  await routeProvider(context, 'https://subetha.us/**', async route => {
-    const req = route.request(), u = new URL(req.url());
-    const value = remote.reply(actor, req.method(), u.pathname + u.search, req.postData() ? req.postDataJSON() : undefined);
-    await route.fulfill({ contentType: typeof value === 'string' ? 'application/x-ndjson' : 'application/json',
-      headers: { 'Access-Control-Allow-Origin': '*' }, body: typeof value === 'string' ? value : JSON.stringify(value) });
-  });
+  const frame = await fakeDbaFrame(context, 'subetha.us', ({ method, path, search, body }) => remote.reply(actor, method, path + search, body));
   await page.goto('/');
   await page.evaluate(async ({ pairId, role }) => {
     const s = await import('/js/store.js'), p = await import('/js/core/protocol.js');
@@ -89,21 +61,21 @@ async function device(browser, role, actor, remote) {
   await page.getByTestId('alert-actor').fill(actor); await page.getByTestId('alert-topic').fill(topic);
   await page.getByTestId('alert-reader').fill(role === 'a' ? receiverId : senderId);
   await page.getByTestId('alert-consent').check(); await page.getByTestId('alert-trusted').check();
-  return { context, page };
+  return { context, page, frame };
 }
 
 test('DBA keeps credentials outside the app; verified encrypted pushes wake the closed-page inbox with generic notifications and stop fences late pushes', async ({ browser }) => {
   test.skip(browser.browserType().name() !== 'chromium', 'Uses Chromium CDP to deliver a real worker push event.');
   const remote = service(), a = await device(browser, 'a', 'sender', remote), b = await device(browser, 'b', 'receiver', remote);
   try {
-    expect(remote.requests).toHaveLength(0); expect(remote.frames).toHaveLength(0);
-    await a.page.getByTestId('alert-token').fill(token); await a.page.getByTestId('alert-connect').click();
+    expect(remote.requests).toHaveLength(0); expect([...a.frame.sent, ...b.frame.sent]).toHaveLength(0);
+    await a.page.getByTestId('alert-dba-connect').click();
     await expect(a.page.getByTestId('alert-status')).toContainText('Account checked');
     await a.page.getByTestId('alert-send-practice').click();
     await expect(a.page.getByTestId('alert-sent-receipt')).toContainText('Service receipt');
     await b.page.getByTestId('alert-dba-connect').click();
     await expect(b.page.getByTestId('alert-status')).toContainText('Account checked');
-    expect(remote.frames.find(m => m.type === 'connect').grants).toEqual([{ audience: 'subetha.us',
+    expect(b.frame.grants[0]).toEqual([{ audience: 'subetha.us',
       actions: ['subetha:subscribe', 'subetha:notify'], resources: [topic], limits: { spend_usd_per_month: 1 } }]);
     await b.page.getByTestId('alert-expected-receipt').fill(remote.messages[0].id);
     await b.page.getByTestId('alert-verify-receiver').click();
@@ -158,7 +130,7 @@ test('DBA keeps credentials outside the app; verified encrypted pushes wake the 
     await b.page.getByRole('button', { name: `Use saved receiving route ${topic}` }).click();
     await b.page.getByTestId('alert-read-saved').click();
     await expect(b.page.getByTestId('alert-messages')).toContainText('Private Person asks you to call back');
-    expect(JSON.stringify(remote.frames)).not.toContain('DBA ');
+    for (const d of [a, b]) expect(d.frame.direct).toEqual([]);
   } finally { await a.context.close(); await b.context.close(); }
 });
 
@@ -167,7 +139,7 @@ test('background quotes enforce the cap and lost registration/removal replies pr
   test.skip(browser.browserType().name() !== 'chromium', 'This browser fixture uses Chromium notification permissions; real WebKit device checks remain.');
   const remote = service(), a = await device(browser, 'a', 'sender', remote), b = await device(browser, 'b', 'receiver', remote);
   try {
-    await a.page.getByTestId('alert-token').fill(token); await a.page.getByTestId('alert-connect').click();
+    await a.page.getByTestId('alert-dba-connect').click();
     await expect(a.page.getByTestId('alert-status')).toContainText('Account checked');
     await a.page.getByTestId('alert-send-practice').click(); await expect.poll(() => remote.messages.length).toBe(1);
     await b.page.getByTestId('alert-dba-connect').click(); await expect(b.page.getByTestId('alert-status')).toContainText('Account checked');

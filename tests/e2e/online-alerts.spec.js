@@ -1,33 +1,29 @@
-import { routeProvider } from './provider-route.js';
+import { fakeDbaFrame, storedText } from './dba-frame-helper.js';
 import { expect, test } from '@playwright/test';
 
 const pairId = '03'.repeat(16);
 const topic = '@sender/alerts';
 const readerId = 'acct_01K00000000000000000000000';
 const senderId = 'acct_01K00000000000000000000001';
-const token = handle => `se_${handle}_${'x'.repeat(40)}`;
 
 async function device(browser, role, handle, service, raw = 7) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  await routeProvider(context, 'https://subetha.us/**', async route => {
-    const request = route.request();
-    const url = new URL(request.url());
-    const auth = request.headers().authorization;
-    service.requests.push({ method: request.method(), path: url.pathname, auth });
-    let value, contentType = 'application/json', status = 200;
-    if (url.pathname === '/v1/whoami' && service.pauseIdentity) await service.pauseIdentity();
-    if (url.pathname === '/v1/whoami') value = { handle: service.actorOverride ?? (auth === `Bearer ${token(handle)}` ? handle : 'wrong-account') };
-    else if (url.pathname.startsWith('/v1/topics/')) value = { name: topic, owner: senderId, policy: service.policy };
-    else if (request.method() === 'POST') {
-      const body = request.postDataJSON();
-      value = { ...body, event: 'message' };
+  const frame = await fakeDbaFrame(context, 'subetha.us', async ({ method, path, body }) => {
+    service.requests.push({ method, path });
+    if (path === '/v1/whoami') {
+      if (service.pauseIdentity) await service.pauseIdentity();
+      return { handle: service.actorOverride ?? handle };
+    }
+    if (path.startsWith('/v1/topics/')) return { name: topic, owner: senderId, policy: service.policy };
+    if (method === 'POST') {
+      const value = { ...body, event: 'message' };
       service.messages.push(value);
-      if (service.dropPost) { service.dropPost = false; await route.abort('failed'); return; }
+      if (service.dropPost) { service.dropPost = false; throw new Error('Invented lost publish reply'); }
       if (service.pause) await service.pause();
-    } else if (url.pathname === `/${topic}/json`) { value = service.messages.map(x => JSON.stringify(x)).join('\n'); contentType = 'application/x-ndjson'; }
-    else { status = 404; value = {}; }
-    await route.fulfill({ status, contentType, headers: { 'Access-Control-Allow-Origin': '*' },
-      body: typeof value === 'string' ? value : JSON.stringify(value) }).catch(() => {});
+      return value;
+    }
+    expect(path).toBe(`/${topic}/json`);
+    return service.messages.map(x => JSON.stringify(x)).join('\n');
   });
   const page = await context.newPage();
   await page.goto('/');
@@ -38,7 +34,7 @@ async function device(browser, role, handle, service, raw = 7) {
   }, { pairId, role, raw });
   await page.goto(`/#/p/${pairId}/alerts`);
   await expect(page.getByRole('heading', { name: 'Online alerts with Sam' })).toBeVisible();
-  return { context, page };
+  return { context, page, frame };
 }
 
 async function connect(page, purpose, handle) {
@@ -46,12 +42,10 @@ async function connect(page, purpose, handle) {
   await page.getByTestId('alert-actor').fill(handle);
   await page.getByTestId('alert-topic').fill(topic);
   if (purpose === 'send') await page.getByTestId('alert-reader').fill(readerId);
-  await page.getByTestId('alert-token').fill(token(handle));
   await page.getByTestId('alert-consent').check();
   await page.getByTestId('alert-trusted').check();
-  await page.getByTestId('alert-connect').click();
+  await page.getByTestId('alert-dba-connect').click();
   await expect(page.getByTestId('alert-status')).toContainText('Account checked');
-  await expect(page.getByTestId('alert-token')).toHaveValue('');
 }
 
 function serviceFixture() {
@@ -59,14 +53,14 @@ function serviceFixture() {
     allow_transports: ['poll'], retention_s: 600, max_cost_per_message_micros: 1000 } };
 }
 
-test('explicit setup binds a practice to its pair and route; reconnect needs a token and saved inbox opens offline after stop', async ({ browser }) => {
+test('explicit setup binds a practice to its pair and route; reconnect needs sign-in and saved inbox opens offline after stop', async ({ browser }) => {
   const service = serviceFixture();
   const a = await device(browser, 'a', 'sender', service), b = await device(browser, 'b', 'reader', service);
   try {
     expect(service.requests).toHaveLength(0);
     expect(await a.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await a.page.screenshot({ path: test.info().outputPath('online-alert-setup.png'), fullPage: true });
-    await a.page.getByTestId('alert-connect').click();
+    await a.page.getByTestId('alert-dba-connect').click();
     await expect(a.page.getByTestId('alert-error')).toContainText('Read the sharing details');
     expect(service.requests).toHaveLength(0);
     await connect(a.page, 'send', 'sender');
@@ -98,17 +92,8 @@ test('explicit setup binds a practice to its pair and route; reconnect needs a t
     await b.page.getByTestId('alert-read-saved').click();
     await expect(b.page.getByTestId('alert-messages')).toContainText('Sam asks you to call back');
     expect(service.requests).toHaveLength(count);
-    const storage = await a.page.evaluate(async () => {
-      const db = await (await import('/js/store.js')).openDatabase();
-      return new Promise(resolve => {
-        const tx = db.transaction([...db.objectStoreNames]); const all = [];
-        for (const name of db.objectStoreNames) { const req = tx.objectStore(name).getAll(); req.onsuccess = () => all.push(...req.result); }
-        tx.oncomplete = () => resolve(JSON.stringify(all));
-      });
-    });
-    expect(storage).not.toContain(token('sender'));
-    expect(storage).not.toContain('Bearer');
-    expect(service.requests.every(r => r.auth?.startsWith('Bearer se_'))).toBe(true);
+    expect(await storedText(a.page)).not.toMatch(/Bearer |authorization|dpop/i);
+    for (const d of [a, b]) expect(d.frame.direct).toEqual([]);
   } finally { await a.context.close(); await b.context.close(); }
 });
 
@@ -121,9 +106,8 @@ test('public topics, wrong keys, reflected direction and substituted adapters ne
     await a.page.getByTestId('alert-actor').fill('sender');
     await a.page.getByTestId('alert-topic').fill(topic);
     await a.page.getByTestId('alert-reader').fill(readerId);
-    await a.page.getByTestId('alert-token').fill(token('sender'));
     await a.page.getByTestId('alert-consent').check(); await a.page.getByTestId('alert-trusted').check();
-    await a.page.getByTestId('alert-connect').click();
+    await a.page.getByTestId('alert-dba-connect').click();
     await expect(a.page.getByTestId('alert-error')).toContainText('private, poll-only');
     expect(service.messages).toHaveLength(0);
     service.policy.public_read = false;
@@ -178,9 +162,8 @@ test('lost publish replies recover without another POST and an interrupted recei
     }, { pairId, envelope: service.messages[0].message });
     await b.page.reload();
     await b.page.getByRole('button', { name: `Use saved receiving route ${topic}` }).click();
-    await b.page.getByTestId('alert-token').fill(token('reader'));
     await b.page.getByTestId('alert-consent').check(); await b.page.getByTestId('alert-trusted').check();
-    await b.page.getByTestId('alert-connect').click();
+    await b.page.getByTestId('alert-dba-connect').click();
     await expect(b.page.getByTestId('alert-status')).toContainText('Account checked');
     await b.page.getByTestId('alert-expected-receipt').fill(service.messages[0].id);
     await b.page.getByTestId('alert-verify-receiver').click();
@@ -195,7 +178,7 @@ test('lost publish replies recover without another POST and an interrupted recei
   } finally { await a.context.close(); await b.context.close(); }
 });
 
-test('cross-tab stop fences a late accepted publish and regrant cannot revive its token or route', async ({ browser }) => {
+test('cross-tab stop fences a late accepted publish and regrant cannot revive its session or route', async ({ browser }) => {
   const service = serviceFixture(), a = await device(browser, 'a', 'sender', service);
   let release;
   try {
@@ -222,12 +205,12 @@ test('cross-tab stop fences a late accepted publish and regrant cannot revive it
     }, pairId);
     expect(result.channel).toMatchObject({ revoked: true, verified: false });
     expect(result.row).toMatchObject({ state: 'unconfirmed', cancelled: true, receiptId: null });
-    expect(result.error).toContain('Enter your token again');
+    expect(result.error).toContain('Connect your account again');
     expect(service.requests).toHaveLength(requests);
   } finally { release?.(); await a.context.close(); }
 });
 
-test('later policy/account changes and key refresh block publishing; hiding during setup suppresses its late result', async ({ browser }) => {
+test('later policy/account changes and key refresh block publishing; approval in another tab can finish, then hiding disconnects', async ({ browser }) => {
   const service = serviceFixture(), a = await device(browser, 'a', 'sender', service);
   try {
     await connect(a.page, 'send', 'sender');
@@ -255,14 +238,19 @@ test('later policy/account changes and key refresh block publishing; hiding duri
     service.pauseIdentity = () => new Promise(resolve => { release = resolve; });
     await b.page.getByTestId('alert-purpose').selectOption('receive');
     await b.page.getByTestId('alert-actor').fill('reader'); await b.page.getByTestId('alert-topic').fill(topic);
-    await b.page.getByTestId('alert-token').fill(token('reader'));
     await b.page.getByTestId('alert-consent').check(); await b.page.getByTestId('alert-trusted').check();
-    await b.page.getByTestId('alert-connect').click();
+    await b.page.getByTestId('alert-dba-connect').click();
     await expect.poll(() => typeof release).toBe('function');
     await b.page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true }); document.dispatchEvent(new Event('visibilitychange')); });
     release();
+    // DBA approval opens its own tab, so a page hidden during sign-in must still finish it.
+    await expect(b.page.getByTestId('alert-status')).toContainText('Account checked');
+    const count = service.requests.length;
+    await b.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect(b.page.getByTestId('alert-status')).toContainText('disconnected while hidden');
-    await expect(b.page.getByTestId('alert-token')).toHaveValue('');
-    expect(await b.page.evaluate(async pairId => (await import('/js/alert-storage.js')).listProviderAlertChannels(pairId), pairId)).toEqual([]);
+    await expect(b.page.locator('iframe')).toHaveCount(0);
+    const channels = await b.page.evaluate(async pairId => (await import('/js/alert-storage.js')).listProviderAlertChannels(pairId), pairId);
+    expect(channels.every(channel => channel.verified === false)).toBe(true);
+    expect(service.requests).toHaveLength(count);
   } finally { release?.(); await b.context.close(); }
 });

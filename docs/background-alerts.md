@@ -36,7 +36,7 @@ sign-in. No notification permission or background connection follows from sign-i
 ## Receiver-owned inboxes
 
 Web Push requires an inbox owned by the receiving SubEtha account, which pays push delivery
-and endpoint rent. Existing sender-owned, poll-only token routes continue to work. For a new
+and endpoint rent. Existing sender-owned, poll-only routes continue to work. For a new
 background route both people select **Use a receiver-owned inbox**, compare the exact topic
 and account IDs on a trusted callback, and perform the existing encrypted practice exchange.
 The receiver checks authoritative policy using its scoped DBA subscription grant. The sender

@@ -35,7 +35,6 @@ export async function alertsScreen(pairId) {
   const actor = field('Your SubEtha account handle', 'alert-actor');
   const topic = field('The private topic, starting with @', 'alert-topic');
   const reader = field('Other person’s account ID (receiver ID for the original sending setup)', 'alert-reader');
-  const token = field('Your SubEtha token for this page', 'alert-token', { type: 'password', maxlength: '515' });
   const inbox = h('input', { type: 'checkbox', testid: 'alert-inbox-owner' });
   const monthly = field('Monthly device spending limit in dollars per permission group (up to ten)', 'alert-monthly', { type: 'number', min: '0', max: '10', step: '0.01', value: '1' });
   const backgroundConsent = h('input', { type: 'checkbox', testid: 'alert-background-consent' });
@@ -64,20 +63,18 @@ export async function alertsScreen(pairId) {
       status.textContent = 'Saved by SubEtha. This does not prove anyone opened it. Read this receipt to your paired person.';
     } else status.textContent = 'The send is still unconfirmed. Do not assume nothing arrived.';
   };
-  const connectWith = async useDba => {
+  const connect = async () => {
     if (!consent.checked || !trusted.checked) throw new Error('Read the sharing details and check the topic together first.');
     const reuse = handle || selected;
     if (handle) { disconnectAlertProvider(handle); handle = null; }
-    const secret = token.input.value.trim(); token.input.value = '';
-    connectingDba = useDba;
-    if (useDba && !frameBox.isConnected) document.body.append(frameBox);
+    connectingDba = true;
+    if (!frameBox.isConnected) document.body.append(frameBox);
     try {
       const config = { topic: topic.input.value.trim(), actorHandle: actor.input.value.trim(), purpose: purpose.value,
         readerAccountId: !inbox.checked && purpose.value === 'send' ? reader.input.value.trim() : null,
         ...(inbox.checked ? { topology: 'receiver-inbox', peerAccountId: reader.input.value.trim() } : {}) };
-      const connected = await connectAlertProvider(pairId, config, secret, { revision,
-        signal: useDba ? approvalController.signal : signal, handle: reuse,
-        ...(useDba ? { dbaContainer: frameBox, monthlyDollars: Number(monthly.input.value) } : {}) });
+      const connected = await connectAlertProvider(pairId, config, { revision, signal: approvalController.signal, handle: reuse,
+        dbaContainer: frameBox, monthlyDollars: Number(monthly.input.value) });
       if (!active || signal.aborted) { disconnectAlertProvider(connected); frameBox.remove(); return; }
       handle = connected;
       const channel = await readAlertChannel(handle);
@@ -88,11 +85,10 @@ export async function alertsScreen(pairId) {
         status.textContent += ' Some saved background registrations need setup again after this device approval changed. Review those receiving routes.';
         backgroundStatus.textContent = 'A saved background registration no longer matches this device. Review and enable it again; it is locally off.';
       }
-      if (active && useDba) status.scrollIntoView({ block: 'nearest' });
+      if (active) status.scrollIntoView({ block: 'nearest' });
     } finally { connectingDba = false; if (!active) { approvalController.abort(); frameBox.remove(); } }
   };
-  const connect = action('I agree: check this account and route', 'alert-connect', () => connectWith(false));
-  const signIn = action('Sign in with my DBA device', 'alert-dba-connect', () => connectWith(true));
+  const signIn = action('I agree: sign in with my DBA device and check this route', 'alert-dba-connect', connect);
   const quotePush = action('Check background alert price', 'alert-background-quote', async () => {
     if (!backgroundConsent.checked) throw new Error('Read and agree to the background alert details first.');
     const quote = await quoteBackgroundAlerts(requireHandle(), { revision, signal });
@@ -132,7 +128,7 @@ export async function alertsScreen(pairId) {
     await signed.refresh();
   });
   const stop = button('Stop all app sharing', () => {
-    selected = handle || selected; sharing.stopAll(); void stopBackgroundAlerts().catch(() => {}); token.input.value = ''; handle = null;
+    selected = handle || selected; sharing.stopAll(); void stopBackgroundAlerts().catch(() => {}); handle = null;
     status.textContent = 'App sharing is stopped. Set up again from a fresh page to reconnect.';
     updateActions();
   }, '', 'alert-stop');
@@ -148,14 +144,14 @@ export async function alertsScreen(pairId) {
   }
   active = mount('Online alerts', back(`#/p/${pairId}`), h('h1', {}, `Online alerts with ${pair.name}`),
     note('Optional. Both people need their own SubEtha account. Manual checks work when you tap. Optional background browser alerts need a receiver-owned inbox and separate permission. There are no texts or calls. Keep another way to reach each other.'),
-    note('For DBA sign-in, link your DBA account in SubEtha first. DBA keeps the device credential for this app’s origin. Leaving disconnects this page; it does not revoke that saved device.'),
+    note('Link your DBA account in SubEtha first. DBA keeps the device credential for this app’s origin. Leaving disconnects this page; it does not revoke that saved device.'),
     h('a', { href: `${SERVICES.dba}/app.html`, target: '_blank', rel: 'noopener noreferrer' }, 'Open DBA to manage or revoke this app’s device'),
     h('h2', {}, 'Set up together on a quiet day'),
     note('Call the number you already have, or meet in person. Check each other’s rotating words. Read the exact sender topic and receiver account ID to each other.'),
     link('Check this person’s words first', `#/p/${pairId}/check`),
-    h('details', {}, h('summary', {}, 'Prepare a private topic and limited tokens'),
+    h('details', {}, h('summary', {}, 'Prepare a private topic'),
       note('In SubEtha, the sender prepares a separate private topic for this person. Allow only the receiver’s account and only browser polling. Keep messages for ten minutes. Set the message price limit to at most one cent.'),
-      note('The sender’s token needs account-wide topic settings permission, plus publishing and reading for this topic. The receiver’s token needs reading for this topic. Set short expiry and spending limits. Do not use an account admin token. Revoke the token in SubEtha when finished.'),
+      note('No token or password goes into this app. DBA asks you to approve only the listed topic, its actions and your monthly limit. You can revoke this device in DBA at any time.'),
       h('a', { href: SERVICES.subetha, target: '_blank', rel: 'noopener noreferrer' }, 'Open SubEtha')),
     h('h2', {}, 'What will leave this device'), h('p', {}, statement.summary),
     ...statement.sends.map(item => h('dl', {}, ...[['What', item.what], ['Who', item.to], ['How long', item.kept], ['Stop', item.stop]].flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)]))),
@@ -166,25 +162,25 @@ export async function alertsScreen(pairId) {
       inbox.checked = row.providerBinding.topology === 'receiver-inbox';
       purpose.value = row.providerBinding.purpose; actor.input.value = row.providerBinding.actorHandle;
       topic.input.value = row.providerBinding.topic; reader.input.value = row.providerBinding.peerAccountId || row.providerBinding.readerAccountId || '';
-      token.input.value = ''; lastReceipt = null; receipt.textContent = '';
-      status.textContent = 'Saved route selected. Enter your token again and agree before connecting.'; updateActions();
+      lastReceipt = null; receipt.textContent = '';
+      status.textContent = 'Saved route selected. Agree again, then sign in to connect.'; updateActions();
     }))),
     h('label', {}, 'Choose a direction', purpose),
     h('label', {}, inbox, ' Use a receiver-owned inbox for optional background alerts. The receiver pays push delivery and endpoint rent.'),
-    actor.el, topic.el, reader.el, token.el, connect, monthly.el, signIn,
+    actor.el, topic.el, reader.el, monthly.el, signIn,
     status, error, stop, sending, receiving, readSaved, messages, signed.el, reminders.el,
     h('h2', {}, 'Optional background alerts'),
     h('p', {}, 'Background alerts need separate permission. Notifications say only Open P2PMFA. Your pair keys stay on this device.'),
     ...backgroundStatement.sends.map(item => h('dl', {}, ...Object.entries(item).flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)]))),
     note('For a receiver-owned inbox, allow only the paired sender as publisher and reader, browser polling and Web Push, ten-minute retention and at most one cent per message. Sign in with DBA, finish the practice, then check the background price.'),
     h('label', {}, backgroundConsent, ' I agree to the background requests and generic notifications.'), backgroundStatus, quotePush, enablePush, removePush,
-    note('Tokens stay in this page’s memory. Leaving, locking, reloading or stopping sharing disconnects them. Saved routes contain no token. Stopping cannot recall a send, remove a service wait or cancel a service reminder.'),
+    note('Leaving, locking, reloading or stopping sharing disconnects this page. Saved routes contain no credential. Stopping cannot recall a send, remove a service wait or cancel a service reminder.'),
     action('Remove this saved route from this device', 'alert-remove', async () => {
       const old = handle || selected;
       if (!old) throw new Error('Choose a saved route first.');
       disconnectAlertProvider(old); await closeAlertChannel(old);
       handle = null; selected = null;
-      if (active) status.textContent = 'Local route removed. Revoke its token and reader access in SubEtha too.';
+      if (active) status.textContent = 'Local route removed. Remove its reader access in SubEtha, and revoke this app’s device in DBA if you no longer need it.';
     }));
   if (!active) return;
   void signed.refresh().catch(() => {});
@@ -195,19 +191,19 @@ export async function alertsScreen(pairId) {
     receipt.textContent = ''; status.textContent = 'Route changed. Connect this account again before using it.'; updateActions();
   });
   onLeave(() => {
-    active = false; controller.abort(); token.input.value = ''; if (handle) disconnectAlertProvider(handle);
+    active = false; controller.abort(); if (handle) disconnectAlertProvider(handle);
     if (!connectingDba || !document.hidden) { approvalController.abort(); frameBox.remove(); }
   });
   const unsubscribe = sharing.subscribe(state => {
     if (active && (state.stopped || state.revision !== revision)) {
-      selected = handle || selected; handle = null; token.input.value = ''; updateActions();
+      selected = handle || selected; handle = null; updateActions();
       status.textContent = 'App sharing is stopped. Reopen setup to reconnect.';
       backgroundStatus.textContent = 'Background alerts are stopped on this device. Remove any provider endpoint to confirm service-side cancellation and stop rent.';
     }
   });
   const hide = () => { if (document.hidden && !connectingDba) {
-    controller.abort(); token.input.value = ''; if (handle) disconnectAlertProvider(handle);
-    if (active) status.textContent = 'This page disconnected while hidden. Reopen setup to enter your token again.';
+    controller.abort(); if (handle) disconnectAlertProvider(handle);
+    if (active) status.textContent = 'This page disconnected while hidden. Reopen setup to connect again.';
   } };
   document.addEventListener('visibilitychange', hide);
   onLeave(() => { unsubscribe(); document.removeEventListener('visibilitychange', hide); });

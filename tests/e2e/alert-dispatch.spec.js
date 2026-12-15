@@ -26,8 +26,8 @@ test('outbox dispatch, lost-reply reconciliation after reload and inbox polling 
       });
       controls.allow('circle-alerts', 'own-account', controls.state().revision);
       const adapter = m.createSubethaAdapter({ topic: '@owner/alerts', actorHandle: 'owner' }, {
-        controls, authorize: async () => 'Bearer test',
-        transport: async (url, init) => {
+        controls,
+        signedTransport: async (url, init) => {
           if (url.endsWith('/v1/whoami')) return Response.json({ handle: 'owner' });
           if (init.method === 'POST') {
             stored.push({ ...JSON.parse(init.body), event: 'message' });
@@ -76,7 +76,7 @@ test('outbox dispatch, lost-reply reconciliation after reload and inbox polling 
         return new Response(ndjson, { headers: { 'Content-Type': 'application/x-ndjson' } });
       };
       const sender = m.createSubethaAdapter({ topic: '@owner/alerts', actorHandle: 'owner' }, {
-        controls, authorize: async () => 'Bearer test', transport: makeTransport('owner'),
+        controls, signedTransport: makeTransport('owner'),
       });
       const reconciled = await m.reconcileOutgoingAlert(f.handle, rowId, sender, { signal: new AbortController().signal, ...opts });
       const repeat = await m.reconcileOutgoingAlert(f.handle, rowId, sender, { signal: new AbortController().signal, ...opts });
@@ -84,7 +84,7 @@ test('outbox dispatch, lost-reply reconciliation after reload and inbox polling 
 
       const secret = await m.importSecret(Uint8Array.from(f.raw));
       const reader = m.createSubethaAdapter({ topic: '@owner/alerts', actorHandle: 'reader' }, {
-        controls, authorize: async () => 'Bearer reader-token', transport: makeTransport('reader'),
+        controls, signedTransport: makeTransport('reader'),
       });
       const poll1 = await m.receiveIncomingAlerts(f.handle, secret, reader, { signal: new AbortController().signal, ...opts });
       const poll2 = await m.receiveIncomingAlerts(f.handle, secret, reader, { signal: new AbortController().signal, ...opts });

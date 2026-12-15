@@ -16,10 +16,10 @@ the trusted setup above; without a verified sending route it offers local readin
 setup. Opening the page makes no provider request.
 
 Expand **Connect my account to ask or answer**, review the disclosure and agree separately.
-Connect your own DBA device or use a short-lived SubEtha token. Only an existing verified
-sending route is accepted. DBA grants pin that route and cap each permission group at ten
-cents per month; wider approved grants are refused. Connecting sends no signed message.
-Tokens stay in the tab and clear when leaving, hiding, locking or stopping sharing.
+Connect your own DBA device. Only an existing verified sending route is accepted. A new DBA approval pins that route and caps each
+permission group at ten cents per month. A saved approval that already covers the route is
+reused with the limits approved then; one that does not cover it is refused. Connecting sends no signed message.
+Leaving, hiding, locking or stopping sharing disconnects the page.
 
 Choose whether the request concerns money, a code, a pickup or something else, then explicitly
 ask. Practice starts selected and is labelled on each saved question or answer. Pending
@@ -47,7 +47,7 @@ free text. The most recent hundred local question/answer states can include the 
 
 Chromium exercises separate browser stores, key comparison, signed replies, durable not-me,
 expiry and key replacement during verification. Short-page checks also cover consent,
-scoped DBA and token connection, lost replies and exact read-only recovery, offline saved
+scoped DBA connection, lost replies and exact read-only recovery, offline saved
 answers/receipts, uncertain Yes corrections, concurrent tabs, navigation/hide/stop during
 signing, late dispatch replies, policy/key changes, missing routes and mobile layout.
 The worker shares the authenticated atomic
@@ -60,5 +60,5 @@ then a signed question receives a Yes and a not-me correction. Both real answer 
 replies are deliberately lost. Reload and separately consented read-only receipt checks
 confirm each exact saved message without publishing again or undoing not-me. Repeated real
 inbox reads deduplicate; both local warnings survive offline reload. The real DBA action
-stays pending after identity replies. This uses scoped local tokens and adapted loopback
+stays pending after identity replies. This uses locally approved DBA devices and adapted loopback
 routing, not a live browser DBA approval, production delivery or proof a person was reached.

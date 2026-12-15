@@ -1,7 +1,7 @@
 /** Explicit, tab-only signing sessions. Background receiving is separate; no credentials are saved here. */
 import { getPair } from './store.js';
 import { fromHex } from './core/bytes.js';
-import { openDbaFrame, subethaDeviceGrants, verifiesSubethaConnection } from './providers/dba-frame.js';
+import { openDbaFrame, subethaDeviceGrants, coversSubethaRequest } from './providers/dba-frame.js';
 import { pushTransaction } from './push-inbox.js';
 import { createProviderHttp } from './providers/http.js';
 import { sharing } from './sharing.js';
@@ -19,11 +19,11 @@ const sessions = new Map();
 export function disconnectAlertProvider(handle) {
   const session = sessions.get(handle?.id);
   session?.controller.abort();
-  session?.frame?.disconnect();
+  session?.frame.disconnect();
   sessions.delete(handle?.id);
 }
 export function disconnectAllAlertProviders() {
-  for (const session of sessions.values()) { session.controller.abort(); session.frame?.disconnect(); }
+  for (const session of sessions.values()) { session.controller.abort(); session.frame.disconnect(); }
   sessions.clear();
 }
 sharing.subscribe(state => {
@@ -34,7 +34,7 @@ globalThis.window?.addEventListener('pagehide', disconnectAllAlertProviders);
 async function current(handle, purpose, signal) {
   signal.throwIfAborted();
   const session = sessions.get(handle?.id);
-  if (!session || session.handle.generation !== handle.generation || session.controller.signal.aborted) throw new Error('Enter your token again for this tab.');
+  if (!session || session.handle.generation !== handle.generation || session.controller.signal.aborted) throw new Error('Connect your account again for this tab.');
   const channel = await readAlertChannel(handle);
   if (purpose && channel.providerBinding?.purpose !== purpose) throw new Error('Choose the matching send or receive setup.');
   const pair = await getPair(channel.pairId);
@@ -43,37 +43,29 @@ async function current(handle, purpose, signal) {
 }
 
 /** Caller must show the full disclosure and obtain explicit consent before calling. */
-export async function connectAlertProvider(pairId, config, token, { revision, signal, handle = null, dbaContainer = null, monthlyDollars = 1, foregroundOnly = false }) {
+export async function connectAlertProvider(pairId, config, { revision, signal, dbaContainer, handle = null, monthlyDollars = 1, foregroundOnly = false }) {
   if (!signal || signal.aborted) throw new DOMException('Setup was stopped', 'AbortError');
   const binding = subscriptionBinding(config);
-  if (!dbaContainer && (typeof token !== 'string' || !/^se_[A-Za-z0-9_-]{20,512}$/.test(token))) throw new Error('Enter a SubEtha token from your own account.');
   const pair = await getPair(pairId);
   if (!pair?.secret || !['a', 'b'].includes(pair.role)) throw new Error('Pair with this person before setting up alerts.');
   sharing.allow('circle-alerts', 'own-account', revision);
   const controller = new AbortController();
   const combined = AbortSignal.any([signal, controller.signal]);
-  // Tokens are held only by this closure. They never enter a URL, database or journal.
-  let frame = null;
-  const options = dbaContainer ? await (async () => {
-    const ownInboxes = foregroundOnly ? [] : (await allProviderAlertChannels()).filter(row => row.verified && row.providerBinding.actorHandle === binding.actorHandle && row.providerBinding.topology === 'receiver-inbox' && row.providerBinding.purpose === 'receive').map(row => row.providerBinding.topic);
-    const receiving = binding.purpose === 'receive' && binding.topology === 'receiver-inbox';
-    const grants = subethaDeviceGrants([...new Set(receiving ? [...ownInboxes, binding.topic] : [binding.topic])], { receive: receiving && !foregroundOnly, readOnly: binding.purpose === 'receive', monthlyDollars });
-    if (!receiving && ownInboxes.length) grants.push(...subethaDeviceGrants(ownInboxes, { receive: true, monthlyDollars }));
-    frame = await sharing.run('circle-alerts', ({ signal: consentSignal }) => openDbaFrame(dbaContainer, grants,
-      { signal: AbortSignal.any([combined, consentSignal]),
-        ...(foregroundOnly ? { validateConnection: connection => verifiesSubethaConnection(connection, grants) } : {}) }));
-    return { signedTransport: (url, init) => frame.request(url, init) };
-  })() : { authorize: async ({ provider }) => {
-    combined.throwIfAborted();
-    if (provider !== 'subetha') throw new Error('This token is only for SubEtha.');
-    return `Bearer ${token}`;
-  } };
+  const ownInboxes = foregroundOnly ? [] : (await allProviderAlertChannels()).filter(row => row.verified && row.providerBinding.actorHandle === binding.actorHandle && row.providerBinding.topology === 'receiver-inbox' && row.providerBinding.purpose === 'receive').map(row => row.providerBinding.topic);
+  const receiving = binding.purpose === 'receive' && binding.topology === 'receiver-inbox';
+  const grants = subethaDeviceGrants([...new Set(receiving ? [...ownInboxes, binding.topic] : [binding.topic])], { receive: receiving && !foregroundOnly, readOnly: binding.purpose === 'receive', monthlyDollars });
+  if (!receiving && ownInboxes.length) grants.push(...subethaDeviceGrants(ownInboxes, { receive: true, monthlyDollars }));
+  // The credential and its signing key stay on DBA's origin. This page holds only a message port.
+  const frame = await sharing.run('circle-alerts', ({ signal: consentSignal }) => openDbaFrame(dbaContainer, grants,
+    { signal: AbortSignal.any([combined, consentSignal]),
+      ...(foregroundOnly ? { validateConnection: connection => coversSubethaRequest(connection, grants) } : {}) }));
+  const options = { signedTransport: (url, init) => frame.request(url, init) };
   let backgroundReview = 0;
   const setup = createSubethaSetup(binding, options);
   try {
     if ((binding.topology === 'receiver-inbox') === (binding.purpose === 'receive')) await setup.check({ signal: combined });
     else await setup.identity({ signal: combined });
-    if (frame) backgroundReview = await reviewBackgroundDevice(binding.actorHandle, options, combined);
+    backgroundReview = await reviewBackgroundDevice(binding.actorHandle, options, combined);
     combined.throwIfAborted();
     if (sharing.state().revision !== revision) throw new Error('Sharing settings changed. Read the disclosure again.');
     if (handle) {
@@ -90,7 +82,7 @@ export async function connectAlertProvider(pairId, config, token, { revision, si
     const adapter = { ...transport, binding };
     sessions.set(handle.id, { handle: { ...handle }, adapter, setup, controller, revision, role: pair.role, frame, options });
     return { ...handle, ...(backgroundReview ? { backgroundReview } : {}) };
-  } catch (error) { controller.abort(); frame?.disconnect(); throw error; }
+  } catch (error) { controller.abort(); frame.disconnect(); throw error; }
 }
 
 export async function sendProviderAlert(handle, { practice = false, signal }) {
@@ -194,7 +186,7 @@ export async function pollProviderAlerts(handle, { signal }) {
   return receiveIncomingAlerts(handle, ctx.pair.secret, ctx.session.adapter, { signal: ctx.signal });
 }
 
-/** Saved ciphertext can still be opened locally after stop, without a token or request. */
+/** Saved ciphertext can still be opened locally after stop, without an account or request. */
 export async function readSavedProviderAlerts(handle) {
   const channel = await readLocalAlertChannel(handle);
   const pair = await getPair(channel.pairId);
@@ -207,7 +199,7 @@ export async function readSavedProviderAlerts(handle) {
 /** The background registrar uses this tab's signing frame, never a persisted credential. */
 export async function providerDeviceSession(handle, { signal }) {
   const ctx = await current(handle, 'receive', signal);
-  if (!ctx.channel.verified || ctx.channel.providerBinding.topology !== 'receiver-inbox' || !ctx.session.frame) {
+  if (!ctx.channel.verified || ctx.channel.providerBinding.topology !== 'receiver-inbox') {
     throw new Error('Verify a receiver-owned inbox and sign in with DBA first.');
   }
   await ctx.session.setup.check({ signal: ctx.signal });

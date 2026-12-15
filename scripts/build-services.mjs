@@ -15,7 +15,7 @@ import { SERVICES } from '../app/js/services.js';
 /** This copy's own addresses, which are not services that receive anything. */
 const OWN = ['site', 'app'];
 /** Services the page itself calls; the others are reached only through the DBA frame or a link. */
-const CONNECT = ['subetha', 'hashbin', 'content'];
+const CONNECT = ['hashbin', 'content'];
 
 export function originProblems(services) {
   return Object.entries(services).flatMap(([name, value]) => {
@@ -29,9 +29,12 @@ export function originProblems(services) {
 
 /** Every service that can receive something must be named in a privacy statement. */
 export function undisclosed(services, statements) {
-  const named = new Set(statements.flatMap(s => s.network.map(n => n.target)));
-  return Object.entries(services).filter(([name, origin]) => !OWN.includes(name) && !named.has(new URL(origin).host))
-    .map(([name, origin]) => `No statement in disclosures/ names ${new URL(origin).host} (${name}) as a target; review what it receives`);
+  // The DBA frame, not this app, calls some services. Those are named in who receives the data.
+  const targets = new Set(statements.flatMap(s => s.network.map(n => n.target)));
+  const recipients = statements.flatMap(s => s.sends.map(entry => entry.to)).join('\n');
+  const named = host => targets.has(host) || replaceHost(recipients, host, '') !== recipients;
+  return Object.entries(services).filter(([name, origin]) => !OWN.includes(name) && !named(new URL(origin).host))
+    .map(([name, origin]) => `No statement in disclosures/ names ${new URL(origin).host} (${name}) as a target or recipient; review what it receives`);
 }
 
 const replaceOnce = (text, pattern, value, what) => {

@@ -23,14 +23,13 @@ export async function receiveScreen(pairId) {
   let active = false, busy = false, handle = null, connection = null, connectingDba = false;
   const route = h('select', { testid: 'receive-route' }, ...routes.map(row => h('option', { value: row.id }, row.providerBinding.topic)));
   const consent = h('input', { type: 'checkbox', testid: 'receive-consent' });
-  const token = h('input', { type: 'password', autocomplete: 'off', maxlength: '515', testid: 'receive-token' });
   const status = h('p', { role: 'status', testid: 'receive-status' }, 'Off. No account is connected, and no new alerts have been checked.');
   const frameBox = h('section', { class: 'dba-approval', 'aria-label': 'DBA approval' });
   const buttons = [];
   const update = () => {
     for (const el of buttons) el.disabled = busy || signal.aborted;
     poll.disabled ||= !handle || !consent.checked;
-    for (const field of [route, consent, token]) field.disabled = busy || signal.aborted;
+    for (const field of [route, consent]) field.disabled = busy || signal.aborted;
   };
   const action = (label, id, work, checking = false) => {
     const el = button(label, async () => {
@@ -45,24 +44,21 @@ export async function receiveScreen(pairId) {
     }, '', id);
     buttons.push(el); return el;
   };
-  const connectWith = async useDba => {
+  const connect = async () => {
     const chosen = routes.find(row => row.id === route.value);
     if (!chosen) throw new Error('Choose a saved receiving route.');
     connection?.abort(); if (handle) disconnectAlertProvider(handle); handle = null;
     connection = new AbortController();
-    const combined = AbortSignal.any([signal, connection.signal]), secret = token.value.trim();
-    token.value = ''; connectingDba = useDba;
-    if (useDba) document.body.append(frameBox);
+    const combined = AbortSignal.any([signal, connection.signal]);
+    connectingDba = true; document.body.append(frameBox);
     try {
-      const connected = await connectSavedAlertRoute(pairId, chosen, 'receive', { token: secret, revision, signal: combined,
-        ...(useDba ? { dbaContainer: frameBox } : {}) });
+      const connected = await connectSavedAlertRoute(pairId, chosen, 'receive', { revision, signal: combined, dbaContainer: frameBox });
       if (!active || combined.aborted || document.hidden) { disconnectAlertProvider(connected); throw new DOMException('Connection stopped', 'AbortError'); }
       handle = connected;
       status.textContent = `Connected. No inbox read has been requested by connecting.${connected.backgroundReview ? ' Some background alerts need review in full alert setup.' : ''}`;
     } finally { connectingDba = false; }
   };
-  const signIn = action('Connect with my DBA device', 'receive-connect-dba', () => connectWith(true));
-  const connectToken = action('Connect with this token', 'receive-connect-token', () => connectWith(false));
+  const signIn = action('Connect with my DBA device', 'receive-connect-dba', connect);
   const poll = action('Check for new alerts now', 'receive-check', async () => {
     const selected = handle;
     const result = await pollProviderAlerts(selected, { signal });
@@ -78,15 +74,14 @@ export async function receiveScreen(pairId) {
     h('details', {}, h('summary', {}, 'What leaves this device and how to stop'), h('p', {}, statement.summary), ...statement.sends.map(item => h('dl', {},
       ...Object.entries(item).flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)])))),
     h('label', {}, consent, ' I agree to use my SubEtha account to check this saved receiving route.'), signIn,
-    note('This page asks DBA for reading permission on this route, limited to ten cents per month. Provider reads cost credit. Signing in can replace earlier device permission; review background registrations in full alert setup.'),
-    h('details', {}, h('summary', {}, 'Use a short-lived SubEtha token instead'), h('label', {}, 'Your token for this page only', token), connectToken),
+    note('This page asks DBA for reading permission on this route, limited to ten cents per month. An approval you already gave this app is used if it covers this route, with the limit you chose then. Provider reads cost credit. Signing in can replace earlier device permission; review background registrations in full alert setup.'),
     status, poll, link('Open the saved inbox', `#/p/${pairId}/inbox`, 'primary', 'receive-inbox'),
     button('Stop all app sharing', () => { sharing.stopAll(); void stopBackgroundAlerts().catch(() => {}); }, '', 'receive-stop'),
-    note('There is no automatic polling or retry. Your token clears when you leave, hide, lock or stop sharing. A failed check may already have saved some alerts.'),
+    note('There is no automatic polling or retry. Leaving, hiding, locking or stopping sharing disconnects this page. A failed check may already have saved some alerts.'),
     link('Full alert and background setup', `#/p/${pairId}/alerts`), link('Slow down', '#/slow-down'));
   if (!active) return;
   const disconnect = message => {
-    connection?.abort(); if (handle) disconnectAlertProvider(handle); handle = null; token.value = ''; status.textContent = message;
+    connection?.abort(); if (handle) disconnectAlertProvider(handle); handle = null; status.textContent = message;
   };
   route.addEventListener('change', () => { disconnect('Route changed. Connect again before checking.'); update(); });
   consent.addEventListener('change', () => { if (!consent.checked) disconnect('Disconnected. Agree again before connecting.'); update(); });

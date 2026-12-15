@@ -4,16 +4,15 @@ import { createCronlyAdapter } from '../../app/js/providers/cronly.js';
 import { providerFixture, signal } from './provider-helpers.js';
 
 describe('provider request and receipt snapshots', () => {
-  it('pins nested wire bytes before consent journaling and authorization can change them', async () => {
-    for (const boundary of ['journal', 'authorization', 'signed']) {
+  it('pins nested wire bytes before consent journaling and signing can change them', async () => {
+    for (const boundary of ['journal', 'signing']) {
       const body = { input: { subetha_message: 'original encrypted bytes' } }, accepted = [200];
       const expected = JSON.stringify(body), f = providerFixture(() => Response.json({ ok: true }));
       const mutate = () => { body.input.subetha_message = 'changed'; accepted.push(202); };
       if (boundary === 'journal') {
         const run = f.controls.run;
         f.controls.run = async (...args) => { mutate(); return run(...args); };
-      } else if (boundary === 'authorization') f.authorize.mockImplementation(async () => { mutate(); return 'Bearer test'; });
-      else { delete f.authorize; f.signedTransport = async (...args) => { mutate(); return f.transport(...args); }; }
+      } else f.beforeSigning.mockImplementation(async () => mutate());
       const request = createProviderHttp('cronly', f);
       await expect(request('/api/jobs/reminder/once', { method: 'POST', body, accepted, signal: signal() })).resolves.toEqual({ ok: true });
       expect(f.transport.mock.calls[0][1].body).toBe(expected);
@@ -21,10 +20,19 @@ describe('provider request and receipt snapshots', () => {
     }
   });
 
-  it('does not let authorization widen the acceptable receipt statuses', async () => {
+  it('does not let a pause for signing widen the acceptable receipt statuses', async () => {
     const accepted = [200], f = providerFixture(() => Response.json({ ok: true }, { status: 202 }));
-    f.authorize.mockImplementation(async () => { accepted.push(202); return 'Bearer test'; });
+    f.beforeSigning.mockImplementation(async () => { accepted.push(202); });
     await expect(createProviderHttp('cronly', f)('/api/dba/summary', { accepted, signal: signal() })).rejects.toThrow('not confirmed');
+  });
+
+  it('needs the signing frame and never accepts a credential from the app', async () => {
+    const f = providerFixture(() => Response.json({ ok: true }));
+    for (const options of [{}, { authorize: async () => 'Bearer test' }, { transport: f.transport }]) {
+      expect(() => createProviderHttp('subetha', { controls: f.controls, ...options })).toThrow('Unsupported provider configuration');
+    }
+    await createProviderHttp('subetha', { ...f, authorize: async () => 'Bearer test' })('/v1/whoami', { signal: signal() });
+    expect(new Headers(f.transport.mock.calls[0][1].headers).has('Authorization')).toBe(false);
   });
 
   it('rejects scalar, null and array replies and non-object inbox frames', async () => {
@@ -45,10 +53,9 @@ describe('provider request and receipt snapshots', () => {
       for (const changed of [{ definition_hash: 'sha256:substituted' }, { at: once.at + 1000 }, { execution_limit_microdollars: 200 }]) {
         const expected = { definitionHash: once.definition_hash, atMs: once.at, executionLimitMicrodollars: 100 };
         const f = providerFixture(() => Response.json({ once: { ...once, ...changed } }));
-        f.authorize.mockImplementation(async () => {
+        f.beforeSigning.mockImplementation(async () => {
           Object.assign(expected, { definitionHash: changed.definition_hash ?? expected.definitionHash,
             atMs: changed.at ?? expected.atMs, executionLimitMicrodollars: changed.execution_limit_microdollars ?? expected.executionLimitMicrodollars });
-          return 'Bearer test';
         });
         await expect(createCronlyAdapter({ job: 'reminder' }, f)[action](once.id, { expected, signal: signal() })).rejects.toThrow('does not match');
         expect(f.transport.mock.calls.map(([, options]) => options.method)).toEqual(['GET']);

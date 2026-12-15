@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, expect } from '@playwright/test';
 import { createStaticServer } from './serve.mjs';
 import { DBA_ORIGIN, fromDbaFrame, routeDbaBrowser } from './phase2-browser-dba-route.mjs';
+import { signInWithDba } from './phase2-browser-signin.mjs';
 import { routeHashbinBrowser } from './phase2-browser-hashbin-route.mjs';
 
 export async function openBrowserCheckpoint(sites, ownCleanup) {
@@ -36,22 +37,21 @@ export async function openBrowserCheckpoint(sites, ownCleanup) {
         if (url.origin !== 'https://subetha.us') {
           failures.push(`Unexpected non-local browser destination: ${url.origin}${url.pathname}`); return route.abort('blockedbyclient');
         }
-        const framed = fromDbaFrame(request), entry = { account: name, method: request.method(), path: url.pathname, authentication: framed ? 'dba' : 'token' };
+        const framed = fromDbaFrame(request), entry = { account: name, method: request.method(), path: url.pathname, authentication: framed ? 'dba' : 'none' };
         requests.push(entry);
-        if (framed ? !request.headers().authorization?.startsWith('DBA ') || !request.headers().dpop
-          : request.headers().authorization !== `Bearer ${account.token}`) {
-          failures.push('Browser used an unexpected account token'); return route.abort('blockedbyclient');
+        if (!framed || !request.headers().authorization?.startsWith('DBA ') || !request.headers().dpop) {
+          failures.push('SubEtha was reached without the DBA signing frame'); return route.abort('blockedbyclient');
         }
         try {
           // Only URL routing and local-origin CORS change. Statuses, receipts and ciphertext
           // come from the real Worker. No cookie, production request or external push is used.
           const response = await route.fetch({ url: `${local.origin}${url.pathname}${url.search}`,
-            ...(framed ? { headers: { ...request.headers(), 'X-P2PMFA-Browser-Origin': 'https://subetha.us' } } : {}), maxRedirects: 0, maxRetries: 0, timeout: 15000 });
+            headers: { ...request.headers(), 'X-P2PMFA-Browser-Origin': 'https://subetha.us' }, maxRedirects: 0, maxRetries: 0, timeout: 15000 });
           entry.status = response.status();
           if (!response.ok()) {
             const error = await response.json().catch(() => ({}));
             entry.code = ['error', 'code', 'dba_code'].map(key => error[key]).filter(value => typeof value === 'string' && /^[a-z_]{1,80}$/.test(value)).join('/');
-            if (!(framed && faults.expectRevoked && response.status() === 401 && error.dba_code === 'revoked')) failures.push(`SubEtha ${request.method()} ${url.pathname}: HTTP ${response.status()} (${entry.code})`);
+            if (!(faults.expectRevoked && response.status() === 401 && error.dba_code === 'revoked')) failures.push(`SubEtha ${request.method()} ${url.pathname}: HTTP ${response.status()} (${entry.code})`);
           }
           if (request.method() === 'POST') publications.push({ account: name, body: request.postDataJSON() });
           if (request.method() === 'POST' && faults.loseNextPublish && response.status() === 200) {
@@ -60,7 +60,7 @@ export async function openBrowserCheckpoint(sites, ownCleanup) {
             faults.loseNextPublish = false; faults.lostReplies++;
             await response.dispose(); await route.abort('failed'); return;
           }
-          await route.fulfill({ response, headers: { ...response.headers(), 'access-control-allow-origin': framed ? DBA_ORIGIN : origin } });
+          await route.fulfill({ response, headers: { ...response.headers(), 'access-control-allow-origin': DBA_ORIGIN } });
         } catch {
           failures.push('Local browser transport failed'); await route.abort('failed').catch(() => {});
         }
@@ -70,7 +70,7 @@ export async function openBrowserCheckpoint(sites, ownCleanup) {
       await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
       await context.setOffline(true);
       await page.getByTestId('my-name').fill(name); await page.getByTestId('save-name').click();
-      return { context, page, name, token: account.token, handle: account.handle, accountId: account.account_id, faults };
+      return { context, page, name, handle: account.handle, dbaAccount: account.handle === 'phase2bob' ? 'phase2-bob' : 'phase2-owner', accountId: account.account_id, faults };
     } };
   } catch (error) { await close(); throw error; }
 }
@@ -84,11 +84,8 @@ export async function verifyBrowserDirection(sender, receiver, pairId, topic) {
     await page.getByTestId('alert-actor').fill(device.handle);
     await page.getByTestId('alert-topic').fill(topic);
     if (purpose === 'send') await page.getByTestId('alert-reader').fill(receiver.accountId);
-    await page.getByTestId('alert-token').fill(device.token);
     await page.getByTestId('alert-consent').check(); await page.getByTestId('alert-trusted').check();
-    await page.getByTestId('alert-connect').click();
-    await expect(page.getByTestId('alert-status')).toContainText('Account checked');
-    assert(await page.getByTestId('alert-token').inputValue() === '', 'Setup token field did not clear');
+    await signInWithDba(device, 'alert', 'Account checked');
   }
   await sender.page.getByTestId('alert-send-practice').click();
   await expect(sender.page.getByTestId('alert-sent-receipt')).toContainText('Service receipt:');
@@ -105,19 +102,14 @@ export async function connectSignedBrowser(device, pairId) {
   await page.goto(`/#/p/${pairId}/signed-check`);
   await page.getByText('Connect my account to ask or answer', { exact: true }).click();
   await page.getByTestId('signed-consent').check();
-  await page.getByText('Use a short-lived SubEtha token instead', { exact: true }).click();
-  await page.getByTestId('signed-token').fill(device.token); await page.getByTestId('signed-connect-token').click();
-  await expect(page.getByTestId('signed-status')).toContainText('Connected.');
-  assert(await page.getByTestId('signed-token').inputValue() === '', 'Signed-check token field did not clear');
+  return signInWithDba(device, 'signed');
 }
 
 export async function receiveSavedBrowser(device, pairId, { expectNew = true } = {}) {
   const page = device.page;
   await page.goto(`/#/p/${pairId}/receive`);
   await page.getByTestId('receive-consent').check();
-  await page.getByText('Use a short-lived SubEtha token instead', { exact: true }).click();
-  await page.getByTestId('receive-token').fill(device.token); await page.getByTestId('receive-connect-token').click();
-  await expect(page.getByTestId('receive-status')).toContainText('Connected.');
+  await signInWithDba(device, 'receive');
   await page.getByTestId('receive-check').click();
   await expect(page.getByTestId('receive-status')).toContainText(expectNew ? 'new alert was saved' : 'No new alert was confirmed');
 }

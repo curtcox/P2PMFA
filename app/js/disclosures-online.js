@@ -51,7 +51,8 @@ export const ONLINE = [
     "files": [
       "app/js/background-alerts.js",
       "app/js/push-inbox.js",
-      "app/js/providers/http.js"
+      "app/js/providers/http.js",
+      "app/index.html"
     ],
     "summary": "Background alerts need separate permission. Notifications say only Open P2PMFA. Your pair keys stay on this device.",
     "shown_on": "app/js/screens/alerts.js",
@@ -71,10 +72,10 @@ export const ONLINE = [
         "why": "Explicit browser notification permission and push subscription for authenticated, generic background alerts."
       },
       {
-        "file": "app/js/providers/http.js",
-        "api": "fetch",
-        "target": "subetha.us",
-        "why": "Guarded endpoint quotes, registration, bounded subscription readback and confirmed removal; DBA mode uses the signing frame instead of a token."
+        "file": "app/index.html",
+        "api": "<iframe src>",
+        "target": "devicebasedauth.org",
+        "why": "The pinned DBA frame signs and sends endpoint quotes, registration, bounded subscription readback and confirmed removal to subetha.us; its device credentials stay on DBA's origin."
       }
     ]
   },
@@ -106,24 +107,18 @@ export const ONLINE = [
     "shown_on": "app/js/screens/disclosures.js",
     "sends": [
       {
-        "what": "With your agreement: your token authenticates requests to SubEtha. Account and topic checks, encrypted practice alerts, callback alerts and independently signed identity questions and answers, random receipt identifiers, expiry times and explicit inbox checks leave this device. Pair names, pair keys, readable alert text and response notes are never sent. Tokens stay only in this page’s memory. Scheduling Cronly reminders uses separate setup. With separate reminder consent, this page can check whether an exact saved reminder reached SubEtha storage; it never schedules or repeats that reminder. DBA device sign-in loads a pinned approval frame and shares this app’s origin, requested topics, permissions and spending limit with devicebasedauth.org. Its private device key stays on that origin. DBA’s frame sends its credential and signed proofs directly to SubEtha; this app cannot read them.",
-        "to": "SubEtha and the paired reader you choose. SubEtha sees account, reader, topic, timing, size and request metadata. Each direction uses a separate private topic. The paired device opens its own encrypted alert. Device sign-in also uses devicebasedauth.org and the account you approve there. If the receiving person separately enables browser background alerts, their browser push service also carries the encrypted envelope.",
-        "kept": "The sender topic must have ten-minute message retention and a per-message limit of at most one cent; provider request and account logs follow SubEtha’s terms. Saved route metadata, encrypted inbox/outbox items, ten-minute callback and two-minute signed-check intent reservations, and replay protection stay on this device. Local read marks and dismissal stay on this device; they send no acknowledgement. Unconfirmed sends remain until resolved or device data is deleted. The token clears when you leave, lock, reload or stop sharing. Signed question kinds and answer states are also saved locally for up to one hundred checks. Signing keys stay on this device; public signing offers are exchanged by you and confirmed together.",
-        "stop": "Stop all app sharing aborts active app requests and invalidates old routes. The app does not automatically poll or retry. A receiver can separately enable browser pushes for a receiver-owned inbox. No text or call runs. Revoke tokens and reader access in SubEtha to stop service access too. Stopping cannot recall a request already sent, waive a wait or cancel a service-side reminder."
+        "what": "With your agreement, after you sign in with your DBA device: account and topic checks, encrypted practice alerts, callback alerts and independently signed identity questions and answers, random receipt identifiers, expiry times and explicit inbox checks leave this device. Pair names, pair keys, readable alert text and response notes are never sent. No token or password goes into this app. Scheduling Cronly reminders uses separate setup. With separate reminder consent, this page can check whether an exact saved reminder reached SubEtha storage; it never schedules or repeats that reminder. DBA device sign-in loads a pinned approval frame and shares this app’s origin, requested topics, permissions and spending limit with devicebasedauth.org. Its private device key stays on that origin. DBA’s frame sends its credential and signed proofs directly to SubEtha; this app cannot read them.",
+        "to": "SubEtha (subetha.us) and the paired reader you choose. SubEtha sees account, reader, topic, timing, size and request metadata. Each direction uses a separate private topic. The paired device opens its own encrypted alert. Device sign-in also uses devicebasedauth.org and the account you approve there. If the receiving person separately enables browser background alerts, their browser push service also carries the encrypted envelope.",
+        "kept": "The sender topic must have ten-minute message retention and a per-message limit of at most one cent; provider request and account logs follow SubEtha’s terms. Saved route metadata, encrypted inbox/outbox items, ten-minute callback and two-minute signed-check intent reservations, and replay protection stay on this device. Local read marks and dismissal stay on this device; they send no acknowledgement. Unconfirmed sends remain until resolved or device data is deleted. The connection ends when you leave, hide, lock, reload or stop sharing; DBA keeps its own revocable device credential. Signed question kinds and answer states are also saved locally for up to one hundred checks. Signing keys stay on this device; public signing offers are exchanged by you and confirmed together.",
+        "stop": "Stop all app sharing aborts active app requests and invalidates old routes. The app does not automatically poll or retry. A receiver can separately enable browser pushes for a receiver-owned inbox. No text or call runs. Revoke this app’s device in DBA and remove reader access in SubEtha to stop service access too. Stopping cannot recall a request already sent, waive a wait or cancel a service-side reminder."
       }
     ],
     "network": [
       {
-        "file": "app/js/providers/http.js",
-        "api": "fetch",
-        "target": "subetha.us",
-        "why": "Explicitly consented account/private-topic checks, encrypted alert publishing and bounded receipt/inbox reads."
-      },
-      {
         "file": "app/index.html",
         "api": "<iframe src>",
         "target": "devicebasedauth.org",
-        "why": "The inert template loads the pinned DBA approval frame only after explicit online consent and sign-in. Keys and credentials stay on DBA’s origin."
+        "why": "The inert template loads the pinned DBA approval frame only after explicit online consent and sign-in. The frame signs and sends the account/private-topic checks, encrypted alerts and bounded receipt/inbox reads to subetha.us. Keys and credentials stay on DBA’s origin."
       }
     ]
   },
@@ -257,29 +252,17 @@ export const ONLINE = [
     "sends": [
       {
         "what": "After you agree and sign in with DBA: this app's origin, the named Cronly job and action, requested account-summary and job read/run permissions, and their monthly limits go to DBA. Cronly receives authenticated account and definition checks, price checks, an encrypted practice message for a verified paired route, its SubEtha topic, random message and operation IDs, reminder time, expiry and reviewed definition and execution limit. Pair names, private keys and readable alert contents stay on this device. No private notes or bank information are sent. Cancellation and saved-status checks are separate explicit requests. A separate, consented check uses a connected SubEtha sending route to read the exact saved reminder receipt without scheduling or publishing again. DBA signs requests on its own origin; credentials and device keys never enter this app.",
-        "to": "devicebasedauth.org and your linked cronly.org account. Explicit reminder storage checks also authenticate account and bounded inbox reads directly to subetha.us. Cronly's job publishes the encrypted message to subetha.us and the paired reader on the selected private topic. Only browser transports are permitted by the message route. A separately enabled receiving browser push service may carry that encrypted message. No text or telephone call is requested.",
+        "to": "devicebasedauth.org and your linked cronly.org account. Explicit reminder storage checks also send account and bounded inbox reads to subetha.us through the same signing frame. Cronly's job publishes the encrypted message to subetha.us and the paired reader on the selected private topic. Only browser transports are permitted by the message route. A separately enabled receiving browser push service may carry that encrypted message. No text or telephone call is requested.",
         "kept": "This device keeps at most fifty reminder records, including encrypted messages, account/job/topic metadata, exact scheduling requests, receipt IDs, verified SubEtha storage receipts and uncertain outcomes. Active and uncertain reminders are not evicted. Cronly retains the encrypted input while pending and one-shot metadata for thirty days after completion under the pinned contract; its account, audit and run logs follow its terms. SubEtha topic retention follows the verified route. The paired message expires ten minutes after the chosen time. This page's signing connection clears when you leave, hide, lock, reload or stop sharing; DBA manages its own revocable device credential.",
         "stop": "Stop all app sharing aborts requests and prevents old prepared reminders from being scheduled. It cannot cancel a reminder already accepted by Cronly, recall an encrypted message, stop provider charges, or change any DBA wait or approval. To cancel a scheduled reminder, reopen this page, agree again, sign in to its saved account and job, check its receipt, review the cancellation price, then request cancellation. Only matching stored cancellation readback confirms cancellation; dispatch may already have started. Revoke the app device in DBA and review the Cronly job and SubEtha endpoints to end service access and charges. No automatic polling or scheduling retry runs."
       }
     ],
     "network": [
       {
-        "file": "app/js/providers/http.js",
-        "api": "fetch",
-        "target": "subetha.us",
-        "why": "Separately consented, read-only reminder storage checks through an already connected sending route; exact message receipt verification without publishing or scheduling."
-      },
-      {
-        "file": "app/js/providers/http.js",
-        "api": "fetch",
-        "target": "cronly.org",
-        "why": "Reminder account/job review, encrypted-input dry-run quotes, one-shot scheduling, explicit status/recovery and readback-confirmed cancellation. The joined browser flow uses DBA signed transport instead of an app-held credential."
-      },
-      {
         "file": "app/index.html",
         "api": "<iframe src>",
         "target": "devicebasedauth.org",
-        "why": "Explicitly consented scoped Cronly sign-in in the pinned DBA frame; its device credentials stay on DBA's origin."
+        "why": "Explicitly consented scoped sign-in in the pinned DBA frame. The frame signs and sends account/job review, encrypted-input quotes, one-shot scheduling, status and cancellation to cronly.org, and separately consented read-only storage checks to subetha.us; its device credentials stay on DBA's origin."
       }
     ]
   }

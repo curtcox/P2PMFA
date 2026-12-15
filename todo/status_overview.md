@@ -8,7 +8,7 @@ The "Overall" summary from STATUS.md, moved verbatim on 2026-12-12 when status m
   Device unlock, local limits checkup and response runbook deployed 2026-12-02; follow-up
   e54dc24 fixes live code rotation and late camera cleanup. Its CI and production checks pass.
   Encrypted response-note export, offline opening and the local disclosure panel are built;
-  not deployed yet. Optional SubEtha setup now supports explicit consent and tab-only tokens;
+  not deployed yet. Optional SubEtha setup now supports explicit consent and DBA device sign-in;
   no production account is configured.
   Signed side-channel questions and answers, key comparison and a clearly labelled HashBin
   practice publishing flow are built; production integration remains.
@@ -34,7 +34,7 @@ The "Overall" summary from STATUS.md, moved verbatim on 2026-12-12 when status m
   Independent local claims and stop/pair-change fences prevent stale results. No reminder is re-sent.
   Real callback requests now share a durable ten-minute intent per route across tabs and
   restarts; only one dispatch claim succeeds. A short callback page now reuses verified
-  sending routes with separate consent, DBA/token connection, sending and read-only recovery.
+  sending routes with separate consent, DBA connection, sending and read-only recovery.
   A local saved-alert access boundary now separates unread metadata from explicit decryption,
   guarded read marks and dismissal. A short receiving inbox now shows unread summaries and
   opens saved messages offline, with local read/dismiss actions and notification routing.
@@ -58,7 +58,7 @@ The "Overall" summary from STATUS.md, moved verbatim on 2026-12-12 when status m
   SubEtha Worker. Both stores retain not-me warnings offline while DBA approval stays pending.
   Deliberately lost real answer replies recover after reload with read-only exact-message checks;
   an uncertain Yes can still be corrected, and its later receipt cannot undo not-me. Repeated
-  inbox reads deduplicate. These signed checks use scoped local tokens; production and human
+  inbox reads deduplicate. These signed checks use locally approved DBA devices; production and human
   reach remain.
   Joined callback acceptance now races two connected Chromium tabs through one real SubEtha
   publication, loses its success reply and recovers the exact receipt after reload without
