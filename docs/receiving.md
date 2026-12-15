@@ -13,11 +13,12 @@ and access to alerts already saved here.
 2. Choose **Connect with my DBA device**. DBA keeps its keys
    and credentials on its own origin. The app verifies the saved pair, direction, route
    generation and practice before making a request.
-3. DBA requests subscribe permission on only the saved topic, with a ten-cent monthly cap.
-   DBA reuses a saved approval for this app that already covers the route, even a wider one,
-   with the limits approved then; an approval that does not cover the route is refused.
-   Publishing and notification-management scopes are excluded, including on receiver-owned
-   inboxes. A changed app-device approval can invalidate earlier background registrations;
+3. The request covers every verified route saved here for the same account, each with only its
+   own direction's permission, and a ten-cent monthly cap per permission group (see
+   [online alert setup](online-alert-setup.md)). DBA reuses a saved approval for this app that
+   already covers them, with the limits approved then; an approval that leaves out this route is
+   refused. This page itself only reads. It asks for notification permission only on an inbox
+   where background alerts are already on. A changed app-device approval can invalidate earlier background registrations;
    review those separately in full alert setup.
 4. Connecting checks account identity and, where this account owns the topic, private policy.
    It does not read the topic inbox. Separately tap **Check for new alerts now** for one

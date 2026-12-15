@@ -398,7 +398,7 @@ its deviation from AGENTS.md in the same commit.
 - [x] Show a visible "link not recognized" screen for unknown routes ^unknown-route who:claude done:2026-12-15
   §5.3. Unknown `#/…` routes fall through to the home screen (`app/js/app.js`).
   app/js/screens/not-found.js; unknown routes, sub-routes and missing pairs or sheets say so. tests/e2e/not-found.spec.js.
-- [ ] Adopt Fragment Kit, or keep this as a permanent deviation ^fragment-kit who:claude
+- [/] Adopt Fragment Kit, or keep this as a permanent deviation ^fragment-kit who:claude
   §12.1.1. The app has its own QR, 256t CID, fragment parsing and DBA-frame code.
   Curt decided 2026-12-15: adopt everything. Starts in the kit's repository with DBA frame 1.6 and this app's stricter checks.
 - [x] Vendor qrcode-generator's MIT license text ^qrcode-license done:2026-12-15
@@ -407,6 +407,7 @@ its deviation from AGENTS.md in the same commit.
   The frame keeps offering the revoked credential until it expires, so sign-in says "not confirmed". Its "forget" popup would fix that, but our Cross-Origin-Opener-Policy: same-origin cuts the popup off from the frame. Choose same-origin-allow-popups here, or have a DBA frame release drop a credential once it is refused as revoked.
   Curt decided 2026-12-15: fix it in DBA's frame. Handed to claude.
   DBA frame 1.6 (39a1d98, live) asks DBA before reusing a credential and drops a revoked one. The app pins 1.6 for both uses (was 1.2 and 1.3); test:phase2:browser revokes on the real dashboard, then reconnects with a new approval.
-- [/] Ask for one DBA approval that covers all of a person's saved routes ^dba-one-approval who:claude
+- [x] Ask for one DBA approval that covers all of a person's saved routes ^dba-one-approval who:claude done:2026-12-15
   DBA keeps one approval per app. Switching between a sending topic and a receiving topic replaces it, so the person approves and pays again each time. One approval for every saved route avoids that, at the cost of a wider grant.
   Curt decided 2026-12-15: yes, one approval covering all saved routes; say so before sign-in.
+  app/js/alert-grants.js: every alert page asks for all verified routes on the account; pages refuse only an approval without their own route. test:phase2:browser: the setup approval serves both directions, and one new approval does again after a real revocation.

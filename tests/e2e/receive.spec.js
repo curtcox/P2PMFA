@@ -107,3 +107,34 @@ test('receiver-owned DBA connection requests subscribe only on the saved topic a
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saved alerts from Sam');
   expect(await page.evaluate(async pairId => (await (await import('/js/saved-alerts.js')).listSavedAlerts(pairId)).length, pairId)).toBe(2);
 });
+
+test('one approval covers every verified route on this account; routes on other accounts and unpractised ones are left out', async ({ page, context }) => {
+  const { f, service } = await receiveFixture(page, context);
+  await page.evaluate(async ({ receipt }) => {
+    const a = await import('/js/alert-storage.js'), o = await import('/js/alert-outbox.js'), d = await import('/js/alert-dispatch.js');
+    const pair = await (await import('/js/store.js')).getPair('03'.repeat(16));
+    const add = async (topic, actorHandle, verify) => {
+      const providerBinding = { topic, actorHandle, purpose: 'send', readerAccountId: 'acct_01K00000000000000000000001' };
+      const handle = await a.createAlertChannel({ pairId: new Uint8Array(16).fill(3), epoch: 0, direction: 'b2a' }, { providerBinding });
+      if (!verify) return;
+      const created = a.alertNow();
+      const row = await o.queueOutgoingAlert(handle, pair.secret, { created, expires: created + 600, reason: 'asked-to-wait', practice: true }, { operationId: crypto.randomUUID() });
+      const { providerBinding: binding } = await a.readAlertChannel(handle);
+      await d.dispatchOutgoingAlert(handle, row.id, { binding, publish: async () => ({ outcome: 'delivered', receiptId: receipt }) }, { signal: AbortSignal.timeout(5000) });
+      await a.verifyAlertChannel(handle, { receiptId: receipt });
+    };
+    await add('@reader/to_sam', 'reader', true); await add('@other/to_sam', 'other', true); await add('@reader/unpractised', 'reader', false);
+  }, { receipt: '01K00000000000000000000009' });
+  const limits = { spend_usd_per_month: 0.10 };
+  const expected = [{ audience: 'subetha.us', actions: ['subetha:subscribe'], resources: ['@sender/alerts'], limits },
+    { audience: 'subetha.us', actions: ['subetha:publish', 'subetha:subscribe'], resources: ['@reader/to_sam'], limits }];
+  // Taking another route out while approving still leaves this page working.
+  service.approve = grants => grants.filter(g => g.resources.includes('@sender/alerts'));
+  await page.reload(); await connectReceive(page);
+  expect(service.frame.grants.at(-1)).toEqual(expected);
+  await page.goto(`/#/p/${f.pairId}/callback`);
+  await page.getByTestId('callback-route').selectOption({ label: '@reader/to_sam' });
+  await page.getByTestId('callback-consent').check(); await page.getByTestId('callback-connect-dba').click();
+  await expect(page.getByTestId('callback-status')).toContainText('DBA connection was not confirmed');
+  expect(service.frame.grants.at(-1)).toEqual(expected);
+});

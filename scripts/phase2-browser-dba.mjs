@@ -8,10 +8,10 @@ const saved = (device, pairId) => device.page.evaluate(async pairId =>
 
 export async function verifyDbaBrowsers(harness, sender, receiver, pairId, checkProtection) {
   for (const device of [sender, receiver]) await device.context.setOffline(false);
-  const { page } = sender, topic = `@${sender.handle}/browser_signed`, start = harness.publications.length;
+  const { page } = sender, start = harness.publications.length;
   await page.goto(`/#/p/${pairId}/callback`);
   await page.getByTestId('callback-consent').check();
-  assertGrants(await signInWithDba(sender, 'callback'), topic, ['subetha:publish', 'subetha:subscribe']);
+  assert.equal(await signInWithDba(sender, 'callback'), null, 'The setup approval must still cover sending');
   const { dashboard } = sender;
   assert.equal(harness.publications.length, start, 'Real DBA approval must not send a callback');
   const beforeSend = harness.requests.length;
@@ -30,7 +30,7 @@ export async function verifyDbaBrowsers(harness, sender, receiver, pairId, check
   const reads = () => harness.requests.filter(row => row.account === receiver.name && row.path.endsWith('/json')).length;
   const beforeRead = reads();
   await incoming.getByTestId('receive-consent').check();
-  assertGrants(await signInWithDba(receiver, 'receive'), topic, ['subetha:subscribe']);
+  assert.equal(await signInWithDba(receiver, 'receive'), null, 'The setup approval must still cover receiving');
   assert.equal(reads(), beforeRead, 'Real DBA approval must not check the inbox automatically');
   await incoming.getByTestId('receive-check').click();
   await expect(incoming.getByTestId('receive-status')).toContainText('One new alert was saved');
@@ -54,14 +54,18 @@ export async function verifyDbaBrowsers(harness, sender, receiver, pairId, check
   await page.reload(); await page.getByTestId('callback-consent').check();
   await expect(page.getByTestId('callback-send')).toBeDisabled();
   const revokedName = sender.approvalName, beforeReconnect = harness.requests.length;
-  assertGrants(await signInWithDba(sender, 'callback'), topic, ['subetha:publish', 'subetha:subscribe']);
+  const routes = [[['subetha:subscribe'], `@${receiver.handle}/browser_signed`], [['subetha:publish', 'subetha:subscribe'], `@${sender.handle}/browser_signed`]];
+  assertGrants(await signInWithDba(sender, 'callback'), routes);
+  // That one approval also reads the other direction, with no second visit to DBA.
   assert.notEqual(sender.approvalName, revokedName, 'A revoked device must need a new visible approval');
   // Connecting reads the account and route with a signed request: SubEtha must accept the new one.
   const signed = harness.requests.slice(beforeReconnect).filter(row => row.authentication === 'dba');
   assert(signed.length && signed.every(row => row.status === 200), 'SubEtha must accept the newly approved device at once');
+  await page.goto(`/#/p/${pairId}/receive`); await page.getByTestId('receive-consent').check();
+  assert.equal(await signInWithDba(sender, 'receive'), null, 'The new approval must cover receiving too');
   assert.equal(harness.publications.length, start + 1, 'Revoking and reconnecting must never publish');
   await checkProtection();
   assert.deepEqual(harness.failures, []);
   await sender.dashboard.close(); await receiver.dashboard.close();
-  console.log('ok actual DBA browser frame: visible consent, local approval page, exact route/action/ten-cent grants, real signed SubEtha callback and subscribe-only receiving, offline opening, owner dashboard revocation and a new approval to reconnect; DBA action remains pending');
+  console.log('ok actual DBA browser frame: visible consent, local approval page, exact route/action/ten-cent grants, real signed SubEtha callback and receiving on one approval for both saved routes, offline opening, owner dashboard revocation and a new approval to reconnect; DBA action remains pending');
 }

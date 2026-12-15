@@ -39,8 +39,9 @@ async function approve(device) {
   return grants;
 }
 
-export function assertGrants(grants, topic, actions, dollars = 0.10) {
+/** `routes` are [actions, topic] pairs, in the order the app asks for them. */
+export function assertGrants(grants, routes, dollars = 0.10) {
   assert(grants, 'This step must need a visible DBA approval');
-  assert.deepEqual(grants, [{ actions, resources: [topic], limits: { spend_usd_per_month: dollars } }],
-    'The real approval must retain the exact route, actions and budget');
+  assert.deepEqual(grants, routes.map(([actions, topic]) => ({ actions, resources: [topic], limits: { spend_usd_per_month: dollars } })),
+    'The real approval must retain every saved route, its exact actions and the budget');
 }

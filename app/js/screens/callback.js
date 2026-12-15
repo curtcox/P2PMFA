@@ -90,7 +90,7 @@ export async function callbackScreen(pairId) {
     h('details', {}, h('summary', {}, 'What leaves this device and how to stop'), h('p', {}, statement.summary), ...statement.sends.map(item => h('dl', {},
       ...Object.entries(item).flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)])))),
     h('label', {}, consent, ' I agree to use my SubEtha account for this callback request and its receipt checks.'),
-    signIn, note('A new DBA approval here is limited to ten cents per month in each permission group. An approval you already gave this app is used if it covers this route, with the limit you chose then. Provider requests cost credit. Connecting alone sends no callback. Review any changed background device permissions in alert setup.'),
+    signIn, note('DBA asks you once to approve every route saved here for this account, not only this one, so you can switch without approving again. A new approval is limited to ten cents per month in each permission group. An approval you already gave this app is used if it covers these routes, with the limit you chose then. You can take other routes out while approving. Provider requests cost credit. Connecting alone sends no callback. Review any changed background device permissions in alert setup.'),
     status, send, check, saved, receipt,
     button('Stop all app sharing', () => { sharing.stopAll(); void stopBackgroundAlerts().catch(() => {}); }, '', 'callback-stop'),
     note('The request lasts ten minutes. Repeated taps use the same saved request. A request with an uncertain outcome is never automatically sent again.'),

@@ -151,7 +151,7 @@ export async function alertsScreen(pairId) {
     link('Check this person’s words first', `#/p/${pairId}/check`),
     h('details', {}, h('summary', {}, 'Prepare a private topic'),
       note('In SubEtha, the sender prepares a separate private topic for this person. Allow only the receiver’s account and only browser polling. Keep messages for ten minutes. Set the message price limit to at most one cent.'),
-      note('No token or password goes into this app. DBA asks you to approve only the listed topic, its actions and your monthly limit. You can revoke this device in DBA at any time.'),
+      note('No token or password goes into this app. DBA asks you to approve this topic and the other routes saved here for this account, with their actions and your monthly limit. That way one approval works for all of them. You can revoke this device in DBA at any time.'),
       h('a', { href: SERVICES.subetha, target: '_blank', rel: 'noopener noreferrer' }, 'Open SubEtha')),
     h('h2', {}, 'What will leave this device'), h('p', {}, statement.summary),
     ...statement.sends.map(item => h('dl', {}, ...[['What', item.what], ['Who', item.to], ['How long', item.kept], ['Stop', item.stop]].flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)]))),

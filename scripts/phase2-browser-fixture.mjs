@@ -102,14 +102,14 @@ export async function connectSignedBrowser(device, pairId) {
   await page.goto(`/#/p/${pairId}/signed-check`);
   await page.getByText('Connect my account to ask or answer', { exact: true }).click();
   await page.getByTestId('signed-consent').check();
-  return signInWithDba(device, 'signed');
+  assert.equal(await signInWithDba(device, 'signed'), null, 'One approval must cover every saved route');
 }
 
 export async function receiveSavedBrowser(device, pairId, { expectNew = true } = {}) {
   const page = device.page;
   await page.goto(`/#/p/${pairId}/receive`);
   await page.getByTestId('receive-consent').check();
-  await signInWithDba(device, 'receive');
+  assert.equal(await signInWithDba(device, 'receive'), null, 'Receiving after sending must not need another approval');
   await page.getByTestId('receive-check').click();
   await expect(page.getByTestId('receive-status')).toContainText(expectNew ? 'new alert was saved' : 'No new alert was confirmed');
 }

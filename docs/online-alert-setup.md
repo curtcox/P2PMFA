@@ -49,6 +49,15 @@ exact topic, actions and monthly limit to approve: the sender needs publish and 
 `@sender/p2pmfa_sam`, the receiver only subscribe. Approval carries no account administration
 permission, and SubEtha enforces the limits. Each new approval can cost a small DBA fee.
 
+DBA keeps one approval per app, and a new one replaces it. So every alert page asks for all the
+verified routes saved here for the same account (`app/js/alert-grants.js`), and switching between
+sending and receiving needs no new approval. The trade is a wider grant: that one device
+credential can use every listed topic, within the monthly limits. The person can take routes out
+while approving; a page refuses only an approval that leaves out its own route. Adding a route
+needs a new approval. Short pages ask for background notification permission only on inboxes
+where it is already on. Reminders, publishing and account-circle pages ask for their own narrower
+permissions and still replace this approval.
+
 ## Consent and practice
 
 Both people read the full disclosure, agree to requests using their own account, and confirm

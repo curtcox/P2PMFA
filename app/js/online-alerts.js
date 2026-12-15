@@ -1,11 +1,12 @@
 /** Explicit, tab-only signing sessions. Background receiving is separate; no credentials are saved here. */
 import { getPair } from './store.js';
 import { fromHex } from './core/bytes.js';
-import { openDbaFrame, subethaDeviceGrants, coversSubethaRequest } from './providers/dba-frame.js';
+import { openDbaFrame, coversSubethaRequest } from './providers/dba-frame.js';
+import { approvalGrants, routeGrants, savedRoutes } from './alert-grants.js';
 import { pushTransaction } from './push-inbox.js';
 import { createProviderHttp } from './providers/http.js';
 import { sharing } from './sharing.js';
-import { alertNow, createAlertChannel, readAlertChannel, readLocalAlertChannel, verifyAlertChannel, allProviderAlertChannels } from './alert-storage.js';
+import { alertNow, createAlertChannel, readAlertChannel, readLocalAlertChannel, verifyAlertChannel } from './alert-storage.js';
 import { queueOutgoingAlert, listAlertOutbox } from './alert-outbox.js';
 import { queueCallbackAlert } from './callback-outbox.js';
 import { queuePresenceIntent } from './presence-intents.js';
@@ -51,14 +52,12 @@ export async function connectAlertProvider(pairId, config, { revision, signal, d
   sharing.allow('circle-alerts', 'own-account', revision);
   const controller = new AbortController();
   const combined = AbortSignal.any([signal, controller.signal]);
-  const ownInboxes = foregroundOnly ? [] : (await allProviderAlertChannels()).filter(row => row.verified && row.providerBinding.actorHandle === binding.actorHandle && row.providerBinding.topology === 'receiver-inbox' && row.providerBinding.purpose === 'receive').map(row => row.providerBinding.topic);
-  const receiving = binding.purpose === 'receive' && binding.topology === 'receiver-inbox';
-  const grants = subethaDeviceGrants([...new Set(receiving ? [...ownInboxes, binding.topic] : [binding.topic])], { receive: receiving && !foregroundOnly, readOnly: binding.purpose === 'receive', monthlyDollars });
-  if (!receiving && ownInboxes.length) grants.push(...subethaDeviceGrants(ownInboxes, { receive: true, monthlyDollars }));
+  const grants = approvalGrants(binding, await savedRoutes(binding.actorHandle), { foregroundOnly, monthlyDollars });
+  const needed = routeGrants(binding, { monthlyDollars });
   // The credential and its signing key stay on DBA's origin. This page holds only a message port.
   const frame = await sharing.run('circle-alerts', ({ signal: consentSignal }) => openDbaFrame(dbaContainer, grants,
-    { signal: AbortSignal.any([combined, consentSignal]),
-      ...(foregroundOnly ? { validateConnection: connection => coversSubethaRequest(connection, grants) } : {}) }));
+    // The person may leave other routes out while approving; this one must stay.
+    { signal: AbortSignal.any([combined, consentSignal]), validateConnection: connection => coversSubethaRequest(connection, needed) }));
   const options = { signedTransport: (url, init) => frame.request(url, init) };
   let backgroundReview = 0;
   const setup = createSubethaSetup(binding, options);

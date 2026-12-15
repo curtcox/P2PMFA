@@ -161,15 +161,17 @@ continue to run independently and need no sibling checkouts.
    restore the dismissed callback. The sender's original receipt opens offline, with no claim
    that the paired person saw it. These callback actions leave the DBA approval pending.
 10. Two browsers connect through the actual immutable DBA frame 1.6 and its real approval
-    page, using local account sign-in. The approval page shows the requesting app origin,
-    price, exact topic and ten-cent monthly limit. The sender receives only publish/subscribe;
-    the receiver receives subscribe only. Connecting does not publish or check the inbox.
+    page, using local account sign-in. The approval from alert setup covers both of each
+    person's saved routes, so every later short page, sending or receiving, connects without
+    another approval. Connecting does not publish or check the inbox.
     The frame holds the credential and signs canonical SubEtha requests, which the real
     Worker verifies. One encrypted callback is explicitly sent, saved unread by the paired
     browser and opened offline. The sender reconnects after reload using the saved DBA
     device without another approval. Its owner then revokes it through the real dashboard.
-    The next connection asks for a new approval at once, and works after it; no extra
-    callback is published. The separate protected DBA
+    The next connection asks for a new approval at once. It shows the requesting app origin,
+    price, both exact topics with only their own direction's actions, and ten-cent monthly
+    limits. That one approval then works for sending and for receiving; no extra callback is
+    published. The separate protected DBA
     action remains pending throughout. Cache/webhook latency in production is not measured.
 11. The HashBin operation checkpoint also uses the encrypted response-note publishing
     adapter with an invented timeline and a fresh local opening key. Only the unchanged

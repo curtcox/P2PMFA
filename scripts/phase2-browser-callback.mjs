@@ -6,11 +6,8 @@ import { signInWithDba } from './phase2-browser-signin.mjs';
 
 async function connectCallback(device, page = device.page) {
   await page.getByTestId('callback-consent').check();
-  // Share the approval record with the device whichever of its tabs signs in.
   const tab = Object.create(device, { page: { value: page } });
-  const grants = await signInWithDba(tab, 'callback', 'Connected. No callback');
-  if (grants) Object.assign(device, { approvals: tab.approvals, approvalName: tab.approvalName, dashboard: tab.dashboard });
-  return grants;
+  assert.equal(await signInWithDba(tab, 'callback', 'Connected. No callback'), null, 'The setup approval must cover the callback route in every tab');
 }
 
 const saved = (device, pairId) => device.page.evaluate(async pairId =>
@@ -28,7 +25,7 @@ export async function verifyCallbackBrowsers(harness, sender, receiver, pairId, 
   await connectCallback(sender);
   const other = await sender.context.newPage();
   try {
-    await other.goto(`/#/p/${pairId}/callback`); assert.equal(await connectCallback(sender, other), null, 'A second tab must reuse the same exact approval');
+    await other.goto(`/#/p/${pairId}/callback`); await connectCallback(sender, other);
     assert.equal(harness.publications.length, start, 'Connecting both tabs must not send a callback');
     const lost = sender.faults.lostReplies;
     sender.faults.loseNextPublish = true;

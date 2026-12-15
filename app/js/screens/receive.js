@@ -74,7 +74,7 @@ export async function receiveScreen(pairId) {
     h('details', {}, h('summary', {}, 'What leaves this device and how to stop'), h('p', {}, statement.summary), ...statement.sends.map(item => h('dl', {},
       ...Object.entries(item).flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)])))),
     h('label', {}, consent, ' I agree to use my SubEtha account to check this saved receiving route.'), signIn,
-    note('This page asks DBA for reading permission on this route, limited to ten cents per month. An approval you already gave this app is used if it covers this route, with the limit you chose then. Provider reads cost credit. Signing in can replace earlier device permission; review background registrations in full alert setup.'),
+    note('DBA asks you once to approve every route saved here for this account, not only this one, so you can switch without approving again. A new approval is limited to ten cents per month in each permission group. An approval you already gave this app is used if it covers these routes, with the limit you chose then. You can take other routes out while approving. This page only reads. Provider reads cost credit. Signing in can replace earlier device permission; review background registrations in full alert setup.'),
     status, poll, link('Open the saved inbox', `#/p/${pairId}/inbox`, 'primary', 'receive-inbox'),
     button('Stop all app sharing', () => { sharing.stopAll(); void stopBackgroundAlerts().catch(() => {}); }, '', 'receive-stop'),
     note('There is no automatic polling or retry. Leaving, hiding, locking or stopping sharing disconnects this page. A failed check may already have saved some alerts.'),

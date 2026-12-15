@@ -18,8 +18,9 @@ topics or add readers. With no ready route it offers the setup link and a truste
    there is more than one. No account reconnects automatically.
 3. Choose **Connect with my DBA device**. DBA keeps the credential and device key on its own origin. This
    page requests ten-cent monthly caps per permission group; provider reads and requests
-   still cost credit. A saved approval that already
-   covers this route, such as the one from full setup, is reused with the limit approved then. A changed device approval can require background registration review
+   still cost credit. It asks for all your verified
+   routes saved here for the same account (see [online alert setup](online-alert-setup.md)). A saved
+   approval that already covers them, such as the one from full setup, is reused with the limit approved then. A changed device approval can require background registration review
    in the full alert setup. Connecting does not send a callback request.
 4. Separately choose **Ask [name] to call me back**. The app sends the fixed, encrypted S2
    callback request. The receiving person opens it through their already configured inbox

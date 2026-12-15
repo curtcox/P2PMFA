@@ -44,8 +44,8 @@ export async function verifySignedBrowsers(sites, { api, sender, receiver, check
     await verifyBrowserDirection(a, b, pairId, topics[0]);
     await verifyBrowserDirection(b, a, pairId, topics[1]);
     assert.equal(harness.publications.length, 2, 'Each route must have one real encrypted practice');
-    // Setup allowed a dollar a month on this route. DBA reuses that approval for the short page
-    // instead of asking, and charging, the person again.
+    // Setup allowed a dollar a month on both of this person's routes. DBA reuses that approval for
+    // every short page, in either direction, instead of asking, and charging, the person again.
     await b.page.goto(`/#/p/${pairId}/signed-check`);
     await b.page.getByText('Connect my account to ask or answer', { exact: true }).click();
     await b.page.getByTestId('signed-consent').check();

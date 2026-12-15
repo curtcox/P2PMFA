@@ -209,7 +209,7 @@ test('changed service policy or signing keys block sending and clear old saved c
   expect(service.messages).toHaveLength(0);
 });
 
-test('DBA connection pins the saved topic and ten-cent caps, refuses an approval that does not cover it and sends only on a separate tap', async ({ page, context }) => {
+test('DBA connection lists only the saved routes with ten-cent caps, refuses an approval that does not cover it and sends only on a separate tap', async ({ page, context }) => {
   const { service } = await setup(page, context);
   service.approve = grants => grants.map(g => ({ ...g, actions: ['subetha:subscribe'] }));
   await openConnection(page);
@@ -221,9 +221,9 @@ test('DBA connection pins the saved topic and ten-cent caps, refuses an approval
   await page.getByTestId('signed-connect-dba').click();
   await expect(page.getByTestId('signed-status')).toContainText('Connected.');
   const grants = service.frame.grants.at(-1);
-  expect(grants.every(g => g.limits.spend_usd_per_month === 0.10)).toBe(true);
-  expect(grants.filter(g => g.resources).every(g => JSON.stringify(g.resources) === JSON.stringify(['@sender/alerts']))).toBe(true);
-  expect(grants.some(g => g.actions.includes('subetha:publish'))).toBe(true);
+  const limits = { spend_usd_per_month: 0.10 };
+  expect(grants).toEqual([{ audience: 'subetha.us', actions: ['subetha:subscribe'], resources: ['@peer/alerts'], limits },
+    { audience: 'subetha.us', actions: ['subetha:publish', 'subetha:subscribe'], resources: ['@sender/alerts'], limits }]);
   expect(service.messages).toHaveLength(0);
   await page.getByTestId('presence-ask').click();
   await expect(checks(page)).toContainText('Your question: stored by SubEtha');

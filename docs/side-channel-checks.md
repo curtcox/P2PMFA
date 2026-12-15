@@ -16,9 +16,10 @@ the trusted setup above; without a verified sending route it offers local readin
 setup. Opening the page makes no provider request.
 
 Expand **Connect my account to ask or answer**, review the disclosure and agree separately.
-Connect your own DBA device. Only an existing verified sending route is accepted. A new DBA approval pins that route and caps each
-permission group at ten cents per month. A saved approval that already covers the route is
-reused with the limits approved then; one that does not cover it is refused. Connecting sends no signed message.
+Connect your own DBA device. Only an existing verified sending route is accepted. A new DBA approval lists
+every verified route saved here for the same account (see [online alert setup](online-alert-setup.md))
+and caps each permission group at ten cents per month. A saved approval that already covers them
+is reused with the limits approved then; one that leaves out this route is refused. Connecting sends no signed message.
 Leaving, hiding, locking or stopping sharing disconnects the page.
 
 Choose whether the request concerns money, a code, a pickup or something else, then explicitly
