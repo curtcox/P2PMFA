@@ -366,7 +366,7 @@ Instructions for the owner-run device, usability, relay and external-review work
 One task per declared deviation's plan (AGENTS.md, "Deviations"). When a task is done, remove
 its deviation from AGENTS.md in the same commit.
 
-- [ ] Remove the SubEtha bearer-token path; reach services through the DBA frame ^frame-only-tokens
+- [/] Remove the SubEtha bearer-token path; reach services through the DBA frame ^frame-only-tokens who:claude
   §8.3.3, §10.5. Tokens are typed into the app origin today (docs/online-alert-setup.md, `app/js/screens/callback.js`); the frame is built (`app/js/providers/dba-frame.js`).
 - [x] Move service origins into one configuration module a fork can override ^service-origins who:claude done:2026-12-15
   §3.3.4, §3.2.1. Hard-coded in `app/js/providers/http.js`, `hashbin-operation.js`, `hashbin-practice.js`, `evidence-readback.js` and `dba-frame.js`.
