@@ -398,7 +398,8 @@ its deviation from AGENTS.md in the same commit.
   §12.1.1. The app has its own QR, 256t CID, fragment parsing and DBA-frame code.
 - [x] Vendor qrcode-generator's MIT license text ^qrcode-license done:2026-12-15
   §2.2. The npm package ships no license file, so app/vendor/qrcode.LICENSE.txt comes from upstream at a pinned commit; hash in VENDOR.json.
-- [ ] Let a person reconnect after revoking this app's device in DBA ^dba-reconnect needs:decide who:curt
+- [/] Let a person reconnect after revoking this app's device in DBA ^dba-reconnect who:claude
   The frame keeps offering the revoked credential until it expires, so sign-in says "not confirmed". Its "forget" popup would fix that, but our Cross-Origin-Opener-Policy: same-origin cuts the popup off from the frame. Choose same-origin-allow-popups here, or have a DBA frame release drop a credential once it is refused as revoked.
+  Curt decided 2026-12-15: fix it in DBA's frame. Handed to claude.
 - [ ] Ask for one DBA approval that covers all of a person's saved routes ^dba-one-approval needs:decide who:curt
   DBA keeps one approval per app. Switching between a sending topic and a receiving topic replaces it, so the person approves and pays again each time. One approval for every saved route avoids that, at the cost of a wider grant.
