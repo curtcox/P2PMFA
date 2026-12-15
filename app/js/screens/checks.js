@@ -7,6 +7,7 @@ import { fromWords, toWords } from '../core/words.js';
 import { addHistory, deletePair, getPair, historyFor, putPair } from '../store.js';
 import { RELATIONS, relationOf } from '../relations.js';
 import { currentStaff, officeQuestion } from '../office.js';
+import { missingPairScreen, unknownLinkScreen } from './not-found.js';
 import { getOffice, officeNotMe, withStaff } from './office.js';
 import { back, button, formatDate, go, h, link, mount, note, onLeave, trustBadge, wordInputs, wordsBlock } from '../ui.js';
 
@@ -27,9 +28,9 @@ const practiceBanner = (drill) => drill && h('p', { class: 'banner practice', te
 
 export async function checkScreen(id, action, drill) {
   const pair = await getPair(id);
-  if (!pair) return go('#/');
+  if (!pair) return missingPairScreen();
   const screens = { check, mine, ask, answer, details, refresh };
-  if (!screens[action]) return go(`#/p/${id}`);
+  if (!Object.hasOwn(screens, action)) return unknownLinkScreen();
   const office = await getOffice();
   // An office device names who shows or checks words in its log (spec/institution-v1.md §4).
   if (office && action !== 'details') return withStaff(office, `#/p/${pair.id}`, () => screens[action](pair, drill, office));

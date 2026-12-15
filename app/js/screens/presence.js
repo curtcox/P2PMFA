@@ -1,10 +1,11 @@
 import { getPair } from '../store.js';
 import { beginPresenceSetup, inspectPresenceOffer, confirmPresenceSetup } from '../presence-mailbox.js';
 import { back, button, h, link, mount, note, onLeave, wordsBlock } from '../ui.js';
+import { missingPairScreen } from './not-found.js';
 
 export async function presenceSetupScreen(id) {
   const pair = await getPair(id);
-  if (!pair) return mount('Pair not found', back());
+  if (!pair) return missingPairScreen();
   let active = false, candidate = null;
   const own = h('textarea', { readonly: true, rows: 5, testid: 'presence-own' });
   const peer = h('textarea', { rows: 5, maxlength: 600, testid: 'presence-peer', spellcheck: false });

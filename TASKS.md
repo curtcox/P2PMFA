@@ -373,7 +373,10 @@ its deviation from AGENTS.md in the same commit.
 - [x] Vendor jsQR's LICENSE and record its hash ^jsqr-license who:claude done:2026-12-15
   §2.2. `app/vendor/jsQR.js`; `VENDOR.json` records only the license name.
   app/vendor/jsQR.LICENSE.txt, hash in VENDOR.json, checked by npm run check:vendor.
-- [/] Show a visible "link not recognized" screen for unknown routes ^unknown-route who:claude
+- [x] Show a visible "link not recognized" screen for unknown routes ^unknown-route who:claude done:2026-12-15
   §5.3. Unknown `#/…` routes fall through to the home screen (`app/js/app.js`).
+  app/js/screens/not-found.js; unknown routes, sub-routes and missing pairs or sheets say so. tests/e2e/not-found.spec.js.
 - [ ] Adopt Fragment Kit, or keep this as a permanent deviation ^fragment-kit needs:decide who:curt
   §12.1.1. The app has its own QR, 256t CID, fragment parsing and DBA-frame code.
+- [x] Vendor qrcode-generator's MIT license text ^qrcode-license done:2026-12-15
+  §2.2. The npm package ships no license file, so app/vendor/qrcode.LICENSE.txt comes from upstream at a pinned commit; hash in VENDOR.json.

@@ -6,16 +6,18 @@ import { randomBytes } from '../core/bytes.js';
 import * as P from '../core/protocol.js';
 import { addHistory, deleteGrid, getGrid, listGrids, putGrid } from '../store.js';
 import { back, button, formatDate, go, h, link, mount, note, wordsBlock } from '../ui.js';
+import { missingGridScreen, unknownLinkScreen } from './not-found.js';
 
 const CELLS = P.GRID_ROWS.length * P.GRID_COLS;
 const allCells = () => Array.from({ length: CELLS }, (_, i) => [Math.floor(i / P.GRID_COLS), i % P.GRID_COLS]);
 
 export async function gridScreen(id, action) {
-  if (!id) return action === 'new' ? newGrid() : listScreen();
+  if (!id) return action === undefined ? listScreen() : action === 'new' ? newGrid() : unknownLinkScreen();
   const grid = await getGrid(id);
-  if (!grid) return go('#/grid');
+  if (!grid) return missingGridScreen();
   const screens = { print: printScreen, check: checkThem, give: giveCell, view: viewScreen };
-  return (screens[action] || viewScreen)(grid);
+  if (action === undefined) return viewScreen(grid);
+  return Object.hasOwn(screens, action) ? screens[action](grid) : unknownLinkScreen();
 }
 
 async function listScreen() {

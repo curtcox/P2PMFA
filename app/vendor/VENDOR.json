@@ -16,6 +16,14 @@
       "sha256": "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859"
     },
     {
+      "file": "qrcode.LICENSE.txt",
+      "package": "qrcode-generator",
+      "version": "2.0.4",
+      "license": "MIT",
+      "source": "https://github.com/kazuhikoarase/qrcode-generator/blob/83b7e8fe3fddd3b0368dbafd6ce56995bd25e3c8/LICENSE",
+      "sha256": "3a850fa5f08101db6f40676c2786e10bd2cd5fff7b12ffdf1e0c434d4e49d90c"
+    },
+    {
       "file": "jsQR.LICENSE.txt",
       "package": "jsqr",
       "version": "1.4.0",

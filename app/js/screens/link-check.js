@@ -6,7 +6,8 @@ import { parseLinkCheck } from '../link-check-input.js';
 import { addHistory, getPair, listPairs } from '../store.js';
 import { currentStaff } from '../office.js';
 import { getOffice, withStaff } from './office.js';
-import { back, button, go, h, link, mount, note, onLeave, trustBadge, wordInputs, wordsBlock } from '../ui.js';
+import { missingPairScreen } from './not-found.js';
+import { back, button, h, link, mount, note, onLeave, trustBadge, wordInputs, wordsBlock } from '../ui.js';
 
 const address = cid => h('p', { class: 'note receipt', testid: 'link-cid' }, cid);
 const cidInput = value => h('input', { type: 'text', value, maxlength: '94', autocomplete: 'off', spellcheck: 'false', testid: 'link-cid-input' });
@@ -85,7 +86,7 @@ async function verifier(pairId, cid, office) {
 export async function answerLinkScreen(pairId, authorizedOffice) {
   const requestedHash = location.hash, [pair, office] = await Promise.all([getPair(pairId), getOffice()]);
   if (location.hash !== requestedHash) return;
-  if (!pair) return go('#/');
+  if (!pair) return missingPairScreen();
   if (office && !authorizedOffice) return withStaff(office, `#/p/${pairId}`, () => answerLinkScreen(pairId, office));
   const v = view('Answer a shared-link check', `#/p/${pairId}`), input = cidInput(''), typed = wordInputs(2, 'link-word');
   const error = h('p', { role: 'alert', testid: 'link-error' });

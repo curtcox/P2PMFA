@@ -37,8 +37,10 @@ import { accountCircleScreen } from './screens/account-circle.js';
 import { linkCheckScreen, answerLinkScreen } from './screens/link-check.js';
 import { signLinkScreen, verifyLinkScreen } from './screens/link-sign.js';
 import { callLogScreen } from './screens/call-log.js';
+import { unknownLinkScreen } from './screens/not-found.js';
 
 const routes = [
+  [/^#\/$/, () => homeScreen()],
   [/^#\/call-log$/, () => callLogScreen()],
   [/^#\/check(?:\?.*)?$/, () => linkCheckScreen()],
   [/^#\/sign-link(?:\?.*)?$/, () => signLinkScreen()],
@@ -87,12 +89,10 @@ async function route() {
   try {
     if (requireUnlock()) return;
     const publicRoute = ['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down', '#/red-flags', '#/call-log', '#/tokens', '#/listen', '#/guarded-line', '#/payment-change'].includes(hash) || hash.startsWith('#/slow-down?') || /^#\/check(?:\?|$)/.test(hash);
+    const matched = routes.find(([re]) => re.test(hash));
+    if (!matched) return unknownLinkScreen();
     if (!(await getSetting('myName')) && !publicRoute) return setupScreen();
-    for (const [re, fn] of routes) {
-      const m = re.exec(hash);
-      if (m) return await fn(m);
-    }
-    return await homeScreen();
+    return await matched[1](matched[0].exec(hash));
   } catch (error) {
     console.error(error);
     mount('Problem', h('h1', {}, 'Something went wrong'), h('p', {}, String(error.message || error)), h('a', { href: '#/', class: 'btn' }, 'Go to the start'));

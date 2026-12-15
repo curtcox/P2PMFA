@@ -7,6 +7,7 @@ import { createVouchToken, encodeVouchRequest, matchVouchRequests, verifyVouchTo
 import { qrSvg } from '../qr.js';
 import { addHistory, getPair, listPairs, putPair } from '../store.js';
 import { back, button, formatDate, go, h, link, mount, note, trustBadge } from '../ui.js';
+import { missingPairScreen } from './not-found.js';
 
 function copyBlock(text, qrLabel, testid) {
   const area = h('textarea', { readonly: true, rows: '3', testid: `${testid}-text`, class: 'code-text' }, text);
@@ -26,7 +27,7 @@ function copyBlock(text, qrLabel, testid) {
 /** Remote pair holder: share vouch request and accept a vouch from an in-person pair. */
 export async function pairVouchScreen(id) {
   const [pair, localPairs] = await Promise.all([getPair(id), listPairs()]);
-  if (!pair) return mount('Not found', back(), h('h1', {}, 'That pair is not on this device'), link('Go to the start', '#/', 'primary'));
+  if (!pair) return missingPairScreen();
 
   if (pair.trust === 'in-person') {
     return mount('Trust level', back(`#/p/${id}`),

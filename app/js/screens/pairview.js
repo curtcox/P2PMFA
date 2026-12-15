@@ -1,11 +1,12 @@
 import { getPair, historyFor } from '../store.js';
 import { relationGuide } from '../relations.js';
 import { back, formatDate, h, link, mount, trustBadge } from '../ui.js';
+import { missingPairScreen } from './not-found.js';
 import { getOffice, staffLine } from './office.js';
 
 export async function pairViewScreen(id) {
   const pair = await getPair(id);
-  if (!pair) return mount('Not found', back(), h('h1', {}, 'That pair is not on this device'), link('Go to the start', '#/', 'primary'));
+  if (!pair) return missingPairScreen();
   const history = (await historyFor(id)).sort((a, b) => b.at - a.at);
   const lastDrill = history.find((x) => x.drill);
   const guide = relationGuide(pair);

@@ -3,7 +3,8 @@
  * Supplementary check only — never the sole gate for money, codes or passwords.
  */
 import { addHistory, getPair, putPair } from '../store.js';
-import { back, button, formatDate, go, h, link, mount, note } from '../ui.js';
+import { back, button, formatDate, h, link, mount, note } from '../ui.js';
+import { missingPairScreen } from './not-found.js';
 
 const MAX_PROMPTS = 50;
 const MAX_TEXT = 160;
@@ -17,7 +18,7 @@ const COACH_TIPS = [
 
 export async function promptsScreen(pairId) {
   const pair = await getPair(pairId);
-  if (!pair) return go('#/');
+  if (!pair) return missingPairScreen();
   const prompts = Array.isArray(pair.prompts) ? pair.prompts : [];
   const unused = prompts.filter((p) => !p.usedAt);
   const used = prompts.filter((p) => p.usedAt);
