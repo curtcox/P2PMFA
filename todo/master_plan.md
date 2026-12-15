@@ -19,6 +19,8 @@ track.
 | Hardware | **Off-the-shelf only.** No custom electronics. |
 | Phase 2 money (D3) | **Accepted 2026-12-02.** Free local core; metered alerts and voice at cost through users' own accounts. |
 | Sibling enhancements (D9) | **Accepted 2026-12-02.** Add matching plan items in the sibling repos for §8 dependencies. |
+| Signet (D1) | **Accepted 2026-12-15.** Own spec and MIT code, no AGPL code copied; ask the maintainer about a compatible code derivation (draft: [`docs/signet-outreach.md`](../docs/signet-outreach.md)). |
+| Alert escalation | **Decided 2026-12-15.** Alerts stay live, then push. No texts or calls for now; revisit after the production and phone checks. |
 | Delayed weakening | **Accepted 2026-12-02.** Announce a change, wait 24 hours, then apply automatically. The old circle cannot veto its own removal. Stopping disclosure is immediate. New approval authority that weakens an existing quorum gets the same delay. An authenticated DBA dashboard device may start the full 24-hour circle exit without fresh sign-in, including after losing other factors; a stolen authenticated device could also announce that exit. |
 
 Open decisions are listed in §12.
@@ -195,7 +197,7 @@ needed in that repo.
 | Sibling | Use here | Enhancements needed |
 |---------|----------|---------------------|
 | **DBA** (devicebasedauth.org) | Passwordless accounts for people who want the online features. Each app install is a device with its own key, visible and revocable by its owner. The gate engine already has approval requests, vetoes, and timeouts that settle as allow (a veto window) or deny, with `owner`, `dba-device`, `totp`, `webauthn` and `webhook` kinds. Sign-in to the other three sites. | (1) A **`circle` gate**: approvers are named people the owner chose, each on their own DBA account. This is the planned `group` gate (`todo/group_gate.md`) with a roster the owner maintains instead of a vendor group. (2) A **minimum-wait gate**: a delay that applies even when approved. (3) **Delayed weakening**: removing a gate or approver takes effect after a wait and notifies the others. (4) Provider links for Twilio and ElevenLabs alongside the existing model providers, so users bring their own accounts. |
-| **SubEtha** (subetha.us) | The side channel for S3 and the circle alerts for S2, with escalation (live, then push, then SMS, then voice) and acknowledgments. End-to-end encrypted topic keys. Edge transports for in-person pairing: animated QR, sound, Bluetooth. Twilio SMS and voice already integrated. | (1) **Two-way voice bridging** for the guarded line; today voice is outbound notification with keypad acknowledgment. (2) A **telephone-band audio profile** and real-call measurements for A11. (3) US SMS registration (10DLC) is still pending there; SMS alerts depend on it. |
+| **SubEtha** (subetha.us) | The side channel for S3 and the circle alerts for S2, with escalation and acknowledgments. SubEtha can go live, then push, then SMS, then voice; this app uses only live and push (decided 2026-12-15). End-to-end encrypted topic keys. Edge transports for in-person pairing: animated QR, sound, Bluetooth. Twilio SMS and voice already integrated. | (1) **Two-way voice bridging** for the guarded line; today voice is outbound notification with keypad acknowledgment. (2) A **telephone-band audio profile** and real-call measurements for A11. (3) US SMS registration (10DLC) is still pending there; SMS alerts depend on it. |
 | **cronly** (cronly.org) | Scheduled drills and reminders (P7, P5 reviews); check-in jobs ("no check-in from Dad in 3 days"); periodic call-log review (S9); end-of-wait actions for S2 and S4. Already triggers from SubEtha messages. | **One-shot, cancellable runs** ("do this once at time T unless cancelled"). The plan shows cron, manual and webhook triggers only; confirm and add. |
 | **hashbin** (hashbin.org) | Publish every app build by content hash with the signed "built by this workflow from this commit" provenance statement, so anyone can check that the app they load is the public source. Versioned playbooks and printables. Encrypted evidence bundles for S5 with a fixed address to give a bank or the police. | None required. A small client-side encryption helper for evidence bundles would live in this repo. |
 | **PebbleWatchButton** | A ready physical trigger for slow-down (H6). | A webhook target for the slow-down action. |
@@ -277,7 +279,7 @@ Risks to resolve early:
 
 | # | Decision | Proposal |
 |---|----------|----------|
-| D1 | Relationship to Signet (AGPL, Android beta, same core idea) | Write our own spec and MIT code; do not copy AGPL code; contact the maintainer about a shared or compatible code derivation so the two can verify each other. |
+| D1 | Relationship to Signet (AGPL, Android beta, same core idea) | Write our own spec and MIT code; do not copy AGPL code; contact the maintainer about a shared or compatible code derivation so the two can verify each other. **Taken as proposed 2026-12-15.** |
 | D2 | License | MIT, as in hashbin and dba-actions. |
 | D3 | Money | The core is free and local. Metered services (SMS and voice alerts, hosted guarded line) at cost on the siblings' prepaid model. Decide before Phase 2. |
 | D4 | Domains | Confirm p2pmfa.com, .org and .net are registered, and accept the split in §9. |

@@ -267,7 +267,7 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
 - [ ] Try the online features on production with real accounts and phones ^online-production needs:ops who:curt #external
   Steps: docs/owner-checks.md, "Online features on production". Covers DBA sign-in, alert routes, callback, inbox, incoming and signed checks, reminders, their storage checks and circle policy. Automated checks use local Workers at the deployed versions; no signed-in production request has been made.
   HashBin keeps account-circle setup off in production until its CIRCLE_ACTIVATION variable and DBA_API_KEY secret are set (its TASKS.md lists this).
-- [ ] Decide whether alerts may escalate to texts or calls ^alert-escalation needs:decide who:curt
+- [ ] Decide whether alerts may escalate to texts or calls ^alert-escalation who:claude
   The plan (S2) has live, then push, then SMS, then voice. The app sends none by text or call today, and its topics refuse those transports. It would cost the person money per alert and needs its own consent and disclosure.
 
 ## Later phases
@@ -370,11 +370,11 @@ Delayed weakening accepted 2026-12-02: automatic after an announced 24-hour wait
 old-circle approval; disclosure stops immediately. An authenticated DBA dashboard device may start
 the full 24-hour exit without fresh sign-in (accepted 2026-12-02). Runtime implementation in sibling repos
 is authorized; they are merged and deployed (checked 2026-12-15).
-D4 confirmed 2026-12-02 (all three registered; split as §9). D7 taken as proposed 2026-12-03 (bring-your-own Twilio, US first, always announced; hosted only after legal review). Still open: D1 (Signet), D8 (external review of the spec, Phase 0).
+D4 confirmed 2026-12-02 (all three registered; split as §9). D7 taken as proposed 2026-12-03 (bring-your-own Twilio, US first, always announced; hosted only after legal review). D1 (Signet) taken as proposed 2026-12-15. Still open: D8 (external review of the spec, Phase 0).
 Instructions for the owner-run device, usability, relay and external-review work:
 [`docs/owner-checks.md`](docs/owner-checks.md). No live test or external review is claimed yet.
 
-- [ ] Signet ^D1 needs:decide who:curt
+- [ ] Signet ^D1 who:claude
   Master plan §12.
 
 ## Ecosystem principles
@@ -394,7 +394,7 @@ its deviation from AGENTS.md in the same commit.
 - [x] Show a visible "link not recognized" screen for unknown routes ^unknown-route who:claude done:2026-12-15
   §5.3. Unknown `#/…` routes fall through to the home screen (`app/js/app.js`).
   app/js/screens/not-found.js; unknown routes, sub-routes and missing pairs or sheets say so. tests/e2e/not-found.spec.js.
-- [ ] Adopt Fragment Kit, or keep this as a permanent deviation ^fragment-kit needs:decide who:curt
+- [ ] Adopt Fragment Kit, or keep this as a permanent deviation ^fragment-kit who:claude
   §12.1.1. The app has its own QR, 256t CID, fragment parsing and DBA-frame code.
 - [x] Vendor qrcode-generator's MIT license text ^qrcode-license done:2026-12-15
   §2.2. The npm package ships no license file, so app/vendor/qrcode.LICENSE.txt comes from upstream at a pinned commit; hash in VENDOR.json.
@@ -402,5 +402,5 @@ its deviation from AGENTS.md in the same commit.
   The frame keeps offering the revoked credential until it expires, so sign-in says "not confirmed". Its "forget" popup would fix that, but our Cross-Origin-Opener-Policy: same-origin cuts the popup off from the frame. Choose same-origin-allow-popups here, or have a DBA frame release drop a credential once it is refused as revoked.
   Curt decided 2026-12-15: fix it in DBA's frame. Handed to claude.
   DBA frame 1.6 (39a1d98, live) asks DBA before reusing a credential and drops a revoked one. The app pins 1.6 for both uses (was 1.2 and 1.3); test:phase2:browser revokes on the real dashboard, then reconnects with a new approval.
-- [ ] Ask for one DBA approval that covers all of a person's saved routes ^dba-one-approval needs:decide who:curt
+- [ ] Ask for one DBA approval that covers all of a person's saved routes ^dba-one-approval who:claude
   DBA keeps one approval per app. Switching between a sending topic and a receiving topic replaces it, so the person approves and pays again each time. One approval for every saved route avoids that, at the cost of a wider grant.

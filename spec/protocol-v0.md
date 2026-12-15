@@ -194,6 +194,7 @@ attempt after which a wrong answer starts the slow-down procedure.
   check works on a landline, a video call, or in person.
 - In-person pairing needs no PAKE. Remote pairing with a PAKE (A6, CPace) is deferred until an
   audited library exists; see [`docs/spikes/cpace.md`](../docs/spikes/cpace.md).
-- Compatibility with Signet's derivation (master plan D1) is open.
+- This derivation is not compatible with Signet's. Master plan D1 (taken 2026-12-15) keeps this
+  spec independent and asks Signet's maintainer whether a shared profile is worth defining.
 - Review requested: the commitment construction, the 14-bit challenge randomness, and the 24-bit
   confirmation length.
