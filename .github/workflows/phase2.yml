@@ -47,12 +47,17 @@ jobs:
           ref: ${{ fromJSON(steps.revisions.outputs.json).subetha.commit }}
           path: .phase2-services/subetha
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: ${{ fromJSON(steps.revisions.outputs.json).tally.repository }}
-          ref: ${{ fromJSON(steps.revisions.outputs.json).tally.commit }}
-          path: .phase2-services/tally
-          persist-credentials: false
+      # tally uses SHA-256 Git objects too. It is public, so no token is needed.
+      - name: Checkout tally
+        env:
+          REPOSITORY: ${{ fromJSON(steps.revisions.outputs.json).tally.repository }}
+          COMMIT: ${{ fromJSON(steps.revisions.outputs.json).tally.commit }}
+        run: |
+          git init -q --object-format=sha256 .phase2-services/tally
+          cd .phase2-services/tally
+          git fetch -q --depth=1 "https://github.com/${REPOSITORY}.git" "$COMMIT"
+          git checkout -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$COMMIT"
       - uses: pnpm/action-setup@v4
         with:
           version: 10.28.0
