@@ -23,7 +23,7 @@ export async function openBrowserCheckpoint(sites, ownCleanup) {
     browser = await chromium.launch();
     const requests = [], dbaRequests = [], publications = [], failures = [];
     return { close, requests, dbaRequests, publications, failures, async device(name, account) {
-      const faults = { loseNextPublish: false, lostReplies: 0, expectRevoked: false, loseNextActivation: false, loseNextCircleCheck: false, lostCircleReplies: 0 };
+      const faults = { loseNextPublish: false, lostReplies: 0, loseNextActivation: false, loseNextCircleCheck: false, lostCircleReplies: 0 };
       const context = await browser.newContext({ baseURL: origin, viewport: { width: 390, height: 844 } });
       await context.route('**/*', async route => {
         const request = route.request(), url = new URL(request.url());
@@ -51,7 +51,7 @@ export async function openBrowserCheckpoint(sites, ownCleanup) {
           if (!response.ok()) {
             const error = await response.json().catch(() => ({}));
             entry.code = ['error', 'code', 'dba_code'].map(key => error[key]).filter(value => typeof value === 'string' && /^[a-z_]{1,80}$/.test(value)).join('/');
-            if (!(faults.expectRevoked && response.status() === 401 && error.dba_code === 'revoked')) failures.push(`SubEtha ${request.method()} ${url.pathname}: HTTP ${response.status()} (${entry.code})`);
+            failures.push(`SubEtha ${request.method()} ${url.pathname}: HTTP ${response.status()} (${entry.code})`);
           }
           if (request.method() === 'POST') publications.push({ account: name, body: request.postDataJSON() });
           if (request.method() === 'POST' && faults.loseNextPublish && response.status() === 200) {

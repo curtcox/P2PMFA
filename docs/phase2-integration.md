@@ -13,8 +13,8 @@ pages. The accounts are linked to local DBA; browser requests use short-lived, t
 devices approved through the actual pinned DBA frame and local approval page. No
 production request, native notification, text or call is sent.
 
-The browser variant also drives `#/account-circle` through actual immutable DBA frames 1.3
-and 1.2, owner approval pages and HashBin, starting from the real setup-draft handoff page.
+The browser variant also drives `#/account-circle` through the actual immutable DBA frame
+1.6, owner approval pages and HashBin, starting from the real setup-draft handoff page.
 To run just that handoff and screen acceptance with the same
 pins and isolated five-Worker stack, use `npm run test:account-circle:browser`. It shares the
 same checkout environment variables and `-- --port-base N` option described below.
@@ -160,7 +160,7 @@ continue to run independently and need no sibling checkouts.
    it read locally; dismissal and another reload send nothing. A later real inbox read cannot
    restore the dismissed callback. The sender's original receipt opens offline, with no claim
    that the paired person saw it. These callback actions leave the DBA approval pending.
-10. Two browsers connect through the actual immutable DBA frame 1.2 and its real approval
+10. Two browsers connect through the actual immutable DBA frame 1.6 and its real approval
     page, using local account sign-in. The approval page shows the requesting app origin,
     price, exact topic and ten-cent monthly limit. The sender receives only publish/subscribe;
     the receiver receives subscribe only. Connecting does not publish or check the inbox.
@@ -168,8 +168,8 @@ continue to run independently and need no sibling checkouts.
     Worker verifies. One encrypted callback is explicitly sent, saved unread by the paired
     browser and opened offline. The sender reconnects after reload using the saved DBA
     device without another approval. Its owner then revokes it through the real dashboard.
-    After the issuer publishes its updated public status list, a fresh connection is refused
-    specifically as revoked; no extra callback is published. The separate protected DBA
+    The next connection asks for a new approval at once, and works after it; no extra
+    callback is published. The separate protected DBA
     action remains pending throughout. Cache/webhook latency in production is not measured.
 11. The HashBin operation checkpoint also uses the encrypted response-note publishing
     adapter with an invented timeline and a fresh local opening key. Only the unchanged

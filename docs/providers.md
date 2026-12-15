@@ -130,7 +130,7 @@ Foreground connections also validate the approved audience, action/resource list
 against the exact request before making a provider request. Wider or missing scopes/caps fail
 closed, even if the signing frame reports a successful connection.
 
-`providers/dba-frame.js` implements the pinned v1.2 MessagePort client. The inert iframe
+`providers/dba-frame.js` implements the pinned frame 1.6 MessagePort client. The inert iframe
 template is activated only by a future explicit sign-in action, after consent. Exact origin,
 release and embedder binding, visible approval panels, response bounds, aborts and disconnect
 are checked locally. The frame keeps device keys, credentials and DPoP proofs on DBA's origin.

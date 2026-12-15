@@ -90,8 +90,7 @@ export async function verifyAccountCircleBrowser(sites, ownCleanup, { evidence =
     await other.close();
     await connect(device, setup, 'review');
     await expect(page.getByTestId('binding-selected')).toContainText('HashBin saved state: active');
-    assert(harness.dbaRequests.some(r => r.path === '/frame/v1.3/'));
-    assert(harness.dbaRequests.some(r => r.path === '/frame/v1.2/'));
+    assert.deepEqual([...new Set(harness.dbaRequests.map(r => r.path).filter(path => /^\/frame\/v[\d.]+\/$/.test(path)))], ['/frame/v1.6/']);
     assert.equal(posts().length, 1, 'Read-only recovery must not repeat activation');
     const original = (await rows(page))[0].view.binding;
 
@@ -129,7 +128,7 @@ export async function verifyAccountCircleBrowser(sites, ownCleanup, { evidence =
     assert.equal(harness.dbaRequests.length, dbaCount, 'Offline snapshots must not contact DBA');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Account-circle proof must fit a phone viewport');
     assert.deepEqual(harness.failures, []);
-    console.log('ok actual account-circle screen: real frame 1.3/1.2 approvals, exact scopes/prices, two-tab single activation, lost-success recovery, read-only full-day release/cancellation review, separate lost status-update recovery, stop preserves protection and offline proof');
+    console.log('ok actual account-circle screen: real frame 1.6 approvals, exact scopes/prices, two-tab single activation, lost-success recovery, read-only full-day release/cancellation review, separate lost status-update recovery, stop preserves protection and offline proof');
     if (evidence) {
       const { verifyEvidencePublishingBrowser } = await import('./phase2-browser-evidence.mjs');
       await verifyEvidencePublishingBrowser({ sites, harness, device, setup, api, own, helpers });

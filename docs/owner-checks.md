@@ -132,8 +132,8 @@ person, and each needs a funded devicebasedauth.org account linked to subetha.us
    another and cancel it. Only the first may arrive.
 5. Linked to hashbin.org: publish the invented practice file through a circle of two helpers.
    It must wait for both helpers and for the full waiting time.
-6. Remove this app's device in DBA and time how long until the app is refused. Connecting again
-   is expected to fail for now (`^dba-reconnect`).
+6. Remove this app's device in DBA and time how long until the app is refused. Then sign in again:
+   DBA must ask for a new approval, and the app must work after it.
 
 An account circle also needs HashBin's `CIRCLE_ACTIVATION` switched on first; until then its setup
 is expected to say it is unavailable.

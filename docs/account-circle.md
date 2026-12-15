@@ -66,7 +66,7 @@ permission, and a separately authorized one-use status update. Responses are the
 bytes. This adapter check uses disposable scoped devices and an in-memory dispatch hook.
 
 `npm run test:account-circle:browser` uses the same pinned local Workers and drives the actual
-screen through immutable DBA frames 1.3 and 1.2 and their real owner approval page. It checks
+screen through immutable DBA frame 1.6 and its real owner approval page. It checks
 the requesting app origin, fees and exact grants, then connects a second tab using the saved
 device. The tabs race one real activation whose successful reply is deliberately lost.
 Reloading preserves the durable attempt; separately approved read-only recovery confirms

@@ -1,8 +1,8 @@
-/** DBA frame protocol v1.2. Keys, credentials and DPoP proofs stay on DBA's origin. */
+/** DBA frame protocol v1, release 1.6. Keys, credentials and DPoP proofs stay on DBA's origin. */
 import { SERVICES, FRAME_AUDIENCES, audience as host } from '../services.js';
 
 const ORIGIN = SERVICES.dba;
-const RELEASE = '1.2';
+const RELEASE = '1.6';
 const MAX_BODY = 262144;
 const fail = () => new Error('The DBA connection was not confirmed. Try again or use another way.');
 
@@ -31,7 +31,6 @@ export function createDbaPort(port, { embedder, audience = host('subetha'), vali
   circlePolicyGate, requestTimeout = 10000, onShow = () => {}, onHide = () => {}, onClose = () => {} }) {
   if (!FRAME_AUDIENCES.includes(audience) || requestTimeout < 10000 || requestTimeout > 310000) throw fail();
   if (circlePolicyGate !== undefined && (audience !== host('hashbin') || !/^gate_[A-Za-z0-9]{8,64}$/.test(circlePolicyGate))) throw fail();
-  const release = circlePolicyGate ? '1.3' : RELEASE;
   const requests = new Map();
   let closed = false, ready = false, control = null;
   const post = value => { if (closed) throw fail(); port.postMessage(value); };
@@ -63,7 +62,7 @@ export function createDbaPort(port, { embedder, audience = host('subetha'), vali
     try {
       if (!m || typeof m !== 'object' || Array.isArray(m)) throw fail();
       if (m.type === 'ready') {
-        if (ready || m.v !== 1 || m.release !== release || m.embedder !== embedder || !['persistent', 'session'].includes(m.storage)) throw fail();
+        if (ready || m.v !== 1 || m.release !== RELEASE || m.embedder !== embedder || !['persistent', 'session'].includes(m.storage)) throw fail();
         ready = true; control?.finish(null, m); return;
       }
       if (!ready) throw fail();
@@ -146,7 +145,7 @@ export async function openDbaFrame(container, grants, { signal, ...profile }) {
     onShow: height => { iframe.hidden = false; iframe.height = String(height); iframe.scrollIntoView({ block: 'nearest' }); }, onHide: () => { iframe.hidden = true; },
     onClose: () => { iframe.remove(); signal.removeEventListener('abort', abort); },
   });
-  iframe.src = `${ORIGIN}/frame/v${profile.circlePolicyGate ? '1.3' : RELEASE}/`;
+  iframe.src = `${ORIGIN}/frame/v${RELEASE}/`;
   const abort = () => client.disconnect();
   signal.addEventListener('abort', abort, { once: true });
   iframe.addEventListener('load', () => {

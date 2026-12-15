@@ -14,7 +14,7 @@ accounts, enough receiving approvers to meet that quorum, and a wait from fiftee
 through just under four minutes. Pending changes or announcements stop setup.
 
 Preparing is local. The app shows narrowed grants to copy into DBA's **Edit the grants** field.
-Frame v1.3 cannot add `require` itself, so the person adds the gate constraints at DBA. The
+Frame 1.6 cannot add `require` itself, so the person adds the gate constraints at DBA. The
 returned permission must contain exactly three grants, for HashBin and DBA only:
 
 - `hashbin:content:write`: one total use, at most $0.01 monthly spend, exactly the chosen gate,

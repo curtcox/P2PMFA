@@ -44,7 +44,7 @@
       "file": "app/index.html",
       "api": "<iframe src>",
       "target": "devicebasedauth.org",
-      "why": "Pinned approval frame 1.3 loads after practice consent and an explicit sign-in gesture. It signs exact-circle aggregate policy reads and operation-bound HashBin requests; the app receives no credentials."
+      "why": "Pinned approval frame 1.6 loads after practice consent and an explicit sign-in gesture. It signs exact-circle aggregate policy reads and operation-bound HashBin requests; the app receives no credentials."
     }
   ]
 }

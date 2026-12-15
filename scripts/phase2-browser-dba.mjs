@@ -44,37 +44,24 @@ export async function verifyDbaBrowsers(harness, sender, receiver, pairId, check
   await expect(incoming.getByTestId('inbox-items')).toContainText(`${sender.name} asks you to call back. Use the number you already had.`);
   assert.equal(harness.requests.length, requests, 'A DBA-delivered callback must open offline without an acknowledgement');
 
-  // The owner uses the real dashboard to revoke the sending device. The saved frame
-  // credential must fail the next connection, without asking for or exposing a token.
+  // The owner uses the real dashboard to revoke the sending device. The next connection must
+  // ask for a new approval at once, without offering the revoked credential to SubEtha.
   await dashboard.goto(new URL('/app.html#credentials', dashboard.url()).href);
   await dashboard.getByRole('link', { name: sender.approvalName, exact: true }).click();
-  const statusUri = await dashboard.locator('#decoded-payload').evaluate(element => JSON.parse(element.textContent).status.status_list.uri);
-  const statusUrl = new URL(statusUri);
-  assert(statusUrl.protocol === 'http:' && statusUrl.hostname === 'localhost' && statusUrl.origin === new URL(dashboard.url()).origin &&
-    /^\/status\/v1\/lists\/\d+$/.test(statusUrl.pathname) && !statusUrl.search && !statusUrl.hash);
-  const readStatus = async () => {
-    const response = await fetch(statusUri, { redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(5000) });
-    assert.equal(response.status, 200, 'The local public status list must be available');
-    return response.text();
-  };
-  const originalStatus = await readStatus();
   await dashboard.getByRole('button', { name: 'Revoke', exact: true }).click();
   await dashboard.getByRole('button', { name: 'Yes, revoke it', exact: true }).click();
   await expect(dashboard.getByRole('heading', { level: 1 })).toContainText('revoked');
-  // The issuer publishes status lists after a real alarm. Wait for its new public
-  // bytes before reconnecting; this does not bypass the service's signature check.
-  await expect.poll(async () => (await readStatus()) !== originalStatus, { timeout: 15000 }).toBe(true);
-  sender.faults.expectRevoked = true;
-  const beforeRevokeCheck = harness.requests.length;
   await page.reload(); await page.getByTestId('callback-consent').check();
-  await page.getByTestId('callback-connect-dba').click();
-  await expect.poll(() => harness.requests.slice(beforeRevokeCheck).some(row => row.authentication === 'dba' && row.status === 401 && row.code?.split('/').includes('revoked'))).toBe(true);
-  await expect(page.getByTestId('callback-status')).toContainText('not confirmed');
   await expect(page.getByTestId('callback-send')).toBeDisabled();
-  sender.faults.expectRevoked = false;
-  assert.equal(harness.publications.length, start + 1, 'Revocation and failed reconnect must never publish');
+  const revokedName = sender.approvalName, beforeReconnect = harness.requests.length;
+  assertGrants(await signInWithDba(sender, 'callback'), topic, ['subetha:publish', 'subetha:subscribe']);
+  assert.notEqual(sender.approvalName, revokedName, 'A revoked device must need a new visible approval');
+  // Connecting reads the account and route with a signed request: SubEtha must accept the new one.
+  const signed = harness.requests.slice(beforeReconnect).filter(row => row.authentication === 'dba');
+  assert(signed.length && signed.every(row => row.status === 200), 'SubEtha must accept the newly approved device at once');
+  assert.equal(harness.publications.length, start + 1, 'Revoking and reconnecting must never publish');
   await checkProtection();
   assert.deepEqual(harness.failures, []);
-  await dashboard.close(); await receiver.dashboard.close();
-  console.log('ok actual DBA browser frame: visible consent, local approval page, exact route/action/ten-cent grants, real signed SubEtha callback and subscribe-only receiving, offline opening, owner dashboard revocation and refused reconnect; DBA action remains pending');
+  await sender.dashboard.close(); await receiver.dashboard.close();
+  console.log('ok actual DBA browser frame: visible consent, local approval page, exact route/action/ten-cent grants, real signed SubEtha callback and subscribe-only receiving, offline opening, owner dashboard revocation and a new approval to reconnect; DBA action remains pending');
 }

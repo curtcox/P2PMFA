@@ -8,7 +8,7 @@ covered by the local service checkpoint.
 
 In SubEtha, each person first links their own DBA account under Devices. Then, after reading
 P2PMFA's online disclosure, choose **Sign in with my DBA device**. The pinned
-`https://devicebasedauth.org/frame/v1.2/` opens only after that gesture. DBA's visible panel
+`https://devicebasedauth.org/frame/v1.6/` opens only after that gesture. DBA's visible panel
 and top-level approval show the app origin, exact topics, actions and monthly spending caps.
 The app never receives a device credential, signing key or DPoP proof. Device secrets remain
 in DBA's partitioned origin storage; where that storage is unavailable DBA reports session
@@ -28,6 +28,7 @@ Every app-side request still runs through its sharing guard, fixed SubEtha origi
 HTTP/receipt checks. The frame signs the request. Keys and credentials are neither put into
 P2PMFA's database nor handed to its service worker. Disconnecting a page does not revoke the
 saved device: revoke it in DBA's dashboard or SubEtha's Devices screen when appropriate.
+After that, the next sign-in asks for a new approval.
 DBA approval may finish while its popup has hidden/locked P2PMFA; the app suppresses a late UI
 result and disconnects it, and the saved DBA approval can be reused only after another explicit
 sign-in. No notification permission or background connection follows from sign-in alone.

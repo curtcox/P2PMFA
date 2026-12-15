@@ -48,7 +48,7 @@ export async function setupBinding(page, context, service = {}) {
   });
   await context.route('https://devicebasedauth.org/frame/v1.*/', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><script>
     addEventListener('message',e=>{if(e.source!==parent||e.data.dba!=='frame')return;const p=e.ports[0];p.onmessage=async e=>{const m=e.data;
-      if(m.type==='hello')p.postMessage({type:'ready',v:1,release:location.pathname.includes('v1.3')?'1.3':'1.2',embedder:location.ancestorOrigins[0],storage:'persistent'});
+      if(m.type==='hello')p.postMessage({type:'ready',v:1,release:'1.6',embedder:location.ancestorOrigins[0],storage:'persistent'});
       if(m.type==='connect'){const c=await bindingDba(m);p.postMessage({type:'connected',...c,expires_at:Math.floor(Date.now()/1000)+600});}
       if(m.type==='request'){try{const r=await bindingDba(m);p.postMessage({type:'head',id:m.id,status:200,headers:{'content-type':'application/json','cache-control':'no-store'}});p.postMessage({type:'chunk',id:m.id,bytes:new TextEncoder().encode(JSON.stringify(r))});p.postMessage({type:'end',id:m.id});}catch{p.postMessage({type:'error',id:m.id});}}
     };p.start();});</script>` }));

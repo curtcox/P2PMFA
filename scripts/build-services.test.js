@@ -31,7 +31,7 @@ describe('service origins', () => {
     expect(headers).toContain('frame-src https://dba.example;');
     expect(applyHeaders(headers, SERVICES)).toBe(read('app/_headers'));
     const index = applyIndex(read('app/index.html'), fork);
-    expect(index).toContain('<iframe src="https://dba.example/frame/v1.2/"');
+    expect(index).toContain('<iframe src="https://dba.example/frame/v1.6/"');
     expect(applyIndex(index, SERVICES)).toBe(read('app/index.html'));
   });
 

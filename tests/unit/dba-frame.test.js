@@ -10,14 +10,14 @@ function fixture(profile = {}) {
   const receive = data => port.onmessage({ data });
   const ready = async () => {
     const pending = client.ready();
-    receive({ type: 'ready', v: 1, release: profile.circlePolicyGate ? '1.3' : '1.2', embedder: 'https://app.p2pmfa.org', storage: 'persistent' });
+    receive({ type: 'ready', v: 1, release: '1.6', embedder: 'https://app.p2pmfa.org', storage: 'persistent' });
     await pending;
   };
   return { sent, port, client, receive, ready, show };
 }
 
 describe('DBA frame boundary', () => {
-  it('pins circle checks to release 1.3 and only the exact own-origin policy GET', async () => {
+  it('pins release 1.6, and circle checks to only the exact own-origin policy GET', async () => {
     const gate = 'gate_0123456789ABCDEF', f = fixture({ audience: 'hashbin.org', circlePolicyGate: gate });
     await f.ready();
     for (const [url, method] of [[`https://devicebasedauth.org/api/v1/circles/${gate}`, 'GET'],
@@ -31,7 +31,7 @@ describe('DBA frame boundary', () => {
     expect(f.sent.at(-1)).toMatchObject({ type: 'request', url, method: 'GET' });
     controller.abort(); await expect(pending).rejects.toThrow(); f.client.disconnect();
     const wrong = fixture({ audience: 'hashbin.org', circlePolicyGate: gate }), waiting = wrong.client.ready();
-    wrong.receive({ type: 'ready', v: 1, release: '1.2', embedder: 'https://app.p2pmfa.org', storage: 'persistent' });
+    wrong.receive({ type: 'ready', v: 1, release: '1.5', embedder: 'https://app.p2pmfa.org', storage: 'persistent' });
     await expect(waiting).rejects.toThrow();
   });
   it('accepts a saved approval that covers the route and refuses one missing an action, topic or limit', () => {
@@ -94,7 +94,7 @@ describe('DBA frame boundary', () => {
 
   it('rejects foreign ready, secret-bearing replies, malformed sequencing and oversized responses', async () => {
     const wrong = fixture(), waiting = wrong.client.ready();
-    wrong.receive({ type: 'ready', v: 1, release: '1.2', embedder: 'https://other', storage: 'persistent' });
+    wrong.receive({ type: 'ready', v: 1, release: '1.6', embedder: 'https://other', storage: 'persistent' });
     await expect(waiting).rejects.toThrow('not confirmed');
     for (const bad of [{ type: 'head', status: 200, headers: { authorization: 'DBA secret' } },
       { type: 'head', status: 200, headers: { 'content-length': '262145' } }, { type: 'end' },

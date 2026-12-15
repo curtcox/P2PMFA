@@ -11,7 +11,7 @@ const FRAME = `<!doctype html><p>DBA test approval</p><script>
     const p = e.ports[0];
     p.onmessage = async e => {
       const m = e.data;
-      if (m.type === 'hello') p.postMessage({ type: 'ready', v: 1, release: '1.2', embedder: location.ancestorOrigins[0], storage: 'persistent' });
+      if (m.type === 'hello') p.postMessage({ type: 'ready', v: 1, release: '1.6', embedder: location.ancestorOrigins[0], storage: 'persistent' });
       if (m.type === 'connect') {
         p.postMessage({ type: 'show', reason: 'approve', height: 220 });
         const c = await dbaFixture(m);
@@ -56,7 +56,7 @@ export async function fakeDbaFrame(context, host, reply, { approve = grants => g
       return { status: 200, contentType: typeof value === 'string' ? 'application/x-ndjson' : 'application/json',
         body: typeof value === 'string' ? value : JSON.stringify(value) };
     });
-    await context.route('https://devicebasedauth.org/frame/v1.2/', route => route.fulfill({ contentType: 'text/html', body: FRAME }));
+    await context.route('https://devicebasedauth.org/frame/v1.6/', route => route.fulfill({ contentType: 'text/html', body: FRAME }));
   }
   state.hosts.set(host, { reply, approve });
   context.on('request', request => { if (new URL(request.url()).host === host) state.direct.push(request.url()); });
