@@ -370,7 +370,7 @@ its deviation from AGENTS.md in the same commit.
   §8.3.3, §10.5. Tokens are typed into the app origin today (docs/online-alert-setup.md, `app/js/screens/callback.js`); the frame is built (`app/js/providers/dba-frame.js`).
 - [ ] Move service origins into one configuration module a fork can override ^service-origins
   §3.3.4, §3.2.1. Hard-coded in `app/js/providers/http.js`, `hashbin-operation.js`, `hashbin-practice.js`, `evidence-readback.js` and `dba-frame.js`.
-- [ ] Vendor jsQR's LICENSE and record its hash ^jsqr-license
+- [/] Vendor jsQR's LICENSE and record its hash ^jsqr-license who:claude
   §2.2. `app/vendor/jsQR.js`; `VENDOR.json` records only the license name.
 - [ ] Show a visible "link not recognized" screen for unknown routes ^unknown-route
   §5.3. Unknown `#/…` routes fall through to the home screen (`app/js/app.js`).
