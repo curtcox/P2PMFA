@@ -22,21 +22,28 @@ export async function pairScreen(mode) {
         link('They started; I will join', '#/pair/join', '', 'pair-join'),
         link('Vouch for two people pairing at a distance', '#/vouch', 'quiet', 'pair-vouch')));
   }
-  if (!(await x25519Supported())) {
+  const keys = await pairingKeys();
+  if (!keys) {
     return mount('Pair', back('#/pair'), h('h1', {}, 'Please update this browser'),
       h('p', {}, 'Pairing needs a newer browser (Safari 17, Chrome 133, Firefox 130 or later). Your existing pairs still work.'));
   }
-  const state = { role: mode === 'start' ? 'a' : 'b', keys: await P.newPairingKeys(), myName: await getSetting('myName'), remote: false };
+  const state = { role: mode === 'start' ? 'a' : 'b', keys, myName: await getSetting('myName'), remote: false };
   if (state.role === 'a') stepA1(state);
   else stepB1(state);
 }
 
-async function x25519Supported() {
-  try {
-    await crypto.subtle.generateKey({ name: 'X25519' }, false, ['deriveBits']);
-    return true;
-  } catch {
-    return false;
+/**
+ * Keys for one pairing, or null when this browser has no X25519. Only NotSupportedError means
+ * that: a browser that has it can still fail to make a key once, so any other error is tried again.
+ */
+export async function pairingKeys(create = P.newPairingKeys) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await create();
+    } catch (error) {
+      if (error?.name === 'NotSupportedError') return null;
+      if (attempt === 5) throw new Error('This device could not make a pairing key. Nothing was saved. Please try again.', { cause: error });
+    }
   }
 }
 

@@ -83,6 +83,8 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
   CI saves verified artifacts; optional pinned DBA Actions publish with signed workload provenance (`docs/releases.md`).
   Owner must configure a linked-account trust policy via `P2PMFA_HASHBIN_POLICY`; no HashBin build published yet.
   - [ ] Owner's steps (see notes) needs:ops who:curt #external
+- [x] Stop late screens drawing over newer ones; retry failed pairing keys ^late-screens who:claude done:2026-12-15
+  Found in CI's WebKit traces. The router waits for the previous screen before opening the next (tests/e2e/navigation.spec.js). Pairing says "update this browser" only for NotSupportedError and retries other key errors (tests/unit/pairing-keys.test.js).
 
 ## Phase 2: slow down, circle, limits
 

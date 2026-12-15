@@ -83,15 +83,35 @@ const routes = [
   [/^#\/setup$/, () => setupScreen()],
 ];
 
+let showing = null, turn = 0;
+/**
+ * Shows one address at a time. A screen still opening for an old address is refused by mount()
+ * until startRoute() names the new one, so wait for it; never long enough to block the person.
+ */
 async function route() {
+  const mine = ++turn;
+  if (showing) {
+    await Promise.race([showing, new Promise((resolve) => setTimeout(resolve, 2000))]);
+    if (mine !== turn) return;
+  }
+  const current = showRoute();
+  showing = current;
+  await current;
+  if (showing === current) showing = null;
+}
+
+async function showRoute() {
   const hash = location.hash || '#/';
+  const moved = () => (location.hash || '#/') !== hash;
   startRoute();
   try {
     if (requireUnlock()) return;
     const publicRoute = ['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down', '#/red-flags', '#/call-log', '#/tokens', '#/listen', '#/guarded-line', '#/payment-change'].includes(hash) || hash.startsWith('#/slow-down?') || /^#\/check(?:\?|$)/.test(hash);
     const matched = routes.find(([re]) => re.test(hash));
     if (!matched) return unknownLinkScreen();
-    if (!(await getSetting('myName')) && !publicRoute) return setupScreen();
+    const named = await getSetting('myName');
+    if (moved()) return;
+    if (!named && !publicRoute) return await setupScreen();
     return await matched[1](matched[0].exec(hash));
   } catch (error) {
     console.error(error);
