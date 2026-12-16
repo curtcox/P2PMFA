@@ -11,6 +11,14 @@
   "operations": [
     "inspect"
   ],
+  "callbacks": [
+    {
+      "verb": "sign",
+      "returns": [
+        "application/json"
+      ]
+    }
+  ],
   "links": {
     "docs": "https://p2pmfa.org/",
     "source": "https://github.com/curtcox/P2PMFA"

@@ -2,6 +2,7 @@
 import { fromHex } from '../core/bytes.js';
 import { validLinkCid } from '../core/link-check.js';
 import { decodeLinkToken, linkStatus, openLink, sealLink } from '../core/link-sign.js';
+import { buildSignCallbackUrl, takePendingSignCallback } from '../link-callback.js';
 import { parseSignedLinkRoute } from '../link-check-input.js';
 import { listPairs } from '../store.js';
 import { TRUST, back, button, formatDate, h, link, mount, note, onLeave } from '../ui.js';
@@ -28,16 +29,29 @@ function view(title) {
 function problem(error) { return mount('Signed link', back(), h('h1', {}, 'This link could not be used'), note(error.message)); }
 
 export async function signLinkScreen() {
+  let callback = takePendingSignCallback(location.hash);
   let parsed;
-  try { parsed = parseSignedLinkRoute(location.hash); } catch (error) { return problem(error); }
+  try { parsed = parseSignedLinkRoute(location.hash); } catch (error) { callback = null; return problem(error); }
   const requested = location.hash, pairs = (await listPairs()).filter(signable);
-  if (location.hash !== requested) return;
+  if (location.hash !== requested) { callback = null; return; }
   const v = view('Sign a shared link');
+  const clearCallback = () => { callback = null; };
+  const hideCallback = () => { if (document.hidden) clearCallback(); };
+  document.addEventListener('visibilitychange', hideCallback);
+  onLeave(() => { clearCallback(); document.removeEventListener('visibilitychange', hideCallback); });
+  const returnWith = result => {
+    if (!callback || !v.live()) return;
+    const target = buildSignCallbackUrl(callback, location.origin, result);
+    clearCallback();
+    location.assign(target);
+  };
+  const cancelButton = (label) => callback && button(label, () => returnWith({ cancelled: true }), '', 'sign-return-cancel');
   const input = h('input', { type: 'text', value: parsed.cid, maxlength: '94', autocomplete: 'off', spellcheck: 'false', testid: 'sign-cid' });
   const select = h('select', { testid: 'sign-pair' }, h('option', { value: '' }, 'Choose who you are sharing it with'), ...pairs.map(pair => h('option', { value: pair.id }, pair.name)));
   const error = h('p', { role: 'alert', testid: 'sign-error' });
   v.draw(h('h1', {}, 'Make a proof that you shared this document'),
     note('Only the person you choose can check this proof, on their own device. Nothing is sent from here.'),
+    callback && note(`Opened from ${callback.origin}. Nothing is returned until you choose.`),
     h('label', {}, 'Document address (CID)', input), h('label', {}, 'Who are you sharing it with?', select),
     !pairs.length && note('First set up signed checks with that person. Open their name, then “Set up signed checks”.'),
     error, button('Review', () => {
@@ -52,12 +66,21 @@ export async function signLinkScreen() {
           const token = await sealLink(pair.secret, pair.presence.privateKey, context(pair, outgoing(pair)), { cid, issued: now() });
           if (!v.live()) return;
           const box = h('textarea', { readonly: '', rows: '6', testid: 'sign-token' }, token), copied = h('p', { role: 'status', testid: 'sign-copied' });
-          v.draw(h('h1', {}, 'Your proof is ready'), note('Copy it and paste it into the app you came from. It works only together with this document address.'), box,
-            button('Copy the proof', async () => { try { await navigator.clipboard.writeText(token); copied.textContent = 'Copied.'; } catch { box.select(); copied.textContent = 'Select the text and copy it.'; } }, 'primary', 'sign-copy'),
-            copied, notApproval(), link('Done', '#/', '', 'sign-done'));
+          v.draw(h('h1', {}, 'Your proof is ready'),
+            note(callback ? `Copy it, or choose below to return it to ${callback.origin} in its URL fragment. It works only together with this document address.`
+              : 'Copy it and paste it into the app you came from. It works only together with this document address.'),
+            box,
+            callback && button(`Send proof back to ${callback.origin}`, () => returnWith({ ok: { cid, token } }), 'primary', 'sign-return-ok'),
+            button('Copy the proof', async () => { try { await navigator.clipboard.writeText(token); copied.textContent = 'Copied.'; } catch { box.select(); copied.textContent = 'Select the text and copy it.'; } }, callback ? '' : 'primary', 'sign-copy'),
+            copied, cancelButton(`Cancel and go back to ${callback?.origin}`), notApproval(), link('Done', '#/', '', 'sign-done'));
         }, 'primary', 'sign-yes'),
-        button('No', () => { v.draw(h('h1', {}, 'No proof was made'), link('Done', '#/', 'primary', 'sign-done')); }, '', 'sign-no'));
-    }, 'primary', 'sign-review'));
+        button('No', () => {
+          v.draw(h('h1', {}, 'No proof was made'),
+            cancelButton(`Return cancellation to ${callback?.origin}`),
+            link('Done', '#/', callback ? '' : 'primary', 'sign-done'));
+        }, '', 'sign-no'));
+    }, 'primary', 'sign-review'),
+    cancelButton(`Cancel and go back to ${callback?.origin}`));
 }
 
 const REASONS = {

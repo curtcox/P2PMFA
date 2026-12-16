@@ -44,11 +44,25 @@
       "sha256": "9199997bd3d140ce63246fd78ba9eabc0955aa782197fdf2b6334c2d2cf8119d"
     },
     {
+      "file": "fragment-kit/src/core/callbacks.js",
+      "package": "fragment-kit",
+      "version": "0.9.0",
+      "license": "MIT",
+      "sha256": "22471c99f5fa10f41144f5998d8b1911ef858a93d94379115a44278ee219a5e3"
+    },
+    {
       "file": "fragment-kit/src/core/cid.js",
       "package": "fragment-kit",
       "version": "0.9.0",
       "license": "MIT",
       "sha256": "7256f90cd074d4419a9188b1809a0b3893dc9e59caabf583e6e295bb9b0d20ae"
+    },
+    {
+      "file": "fragment-kit/src/core/storage.js",
+      "package": "fragment-kit",
+      "version": "0.9.0",
+      "license": "MIT",
+      "sha256": "9834941e8c12589bd64604e6829eb2001da8597ef643c99deefa6fe0d71b679b"
     },
     {
       "file": "fragment-kit/src/qr/decoder.js",

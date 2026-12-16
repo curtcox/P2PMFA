@@ -15,7 +15,7 @@ Every inbound link follows these rules:
 | Route | Parameters | Purpose | Spec |
 |-------|------------|---------|------|
 | `#/check` or `#/check?cid=<CID>` | Optional `cid` (valid 256t CID); max hash length 512 | Ask whether a paired person sent a shared document using spoken words bound to the full CID. Works before setup. | [spec/link-check-v1.md](../spec/link-check-v1.md) |
-| `#/sign-link` or `#/sign-link?cid=<CID>` | Optional `cid` (valid 256t CID); max hash length 1,024 | Make a `P2PMFA-LINK1.` proof for one paired person who has pinned signing keys. | [spec/link-v1.md](../spec/link-v1.md) |
+| `#/sign-link` or `#/sign-link?cid=<CID>` | Optional `cid` (valid 256t CID); max hash length 1,024; optional `#r1.` query parameters (`return`, `state`, optional `verb=sign`) | Make a `P2PMFA-LINK1.` proof for one paired person who has pinned signing keys. | [spec/link-v1.md](../spec/link-v1.md) |
 | `#/verify-link?cid=<CID>&token=<token>` | Required `cid` and `token`; max hash length 1,024 | Verify a `P2PMFA-LINK1.` proof locally against confirmed pairs; writes no history. | [spec/link-v1.md](../spec/link-v1.md) |
 
 ## Offline safety and token routes
@@ -31,6 +31,19 @@ Every inbound link follows these rules:
 
 Any other `#/…` route, unknown query parameter, or missing pair/sheet ID shows a visible error
 screen and leaves saved state unchanged.
+
+## Return-URL callbacks (`#r1.`)
+
+Another app may open `#/sign-link` with the Fragment Kit `#r1.` query parameters
+(`?return=<URL>&state=<nonce>&verb=sign#/sign-link?cid=<CID>`):
+
+- `return`, `state`, and `verb` are read and stripped from the address bar immediately via
+  `history.replaceState`.
+- Only `#/sign-link` with `verb` omitted or `sign` is accepted; invalid parameters, unsupported
+  verbs, or callbacks on other routes show an error without navigating.
+- Nothing is signed or returned on arrival. After the user chooses a pair and confirms, the screen
+  names the exact return origin and offers explicit buttons to return `#r1.<base64url JSON>` with
+  `{ok: {cid, token}}` or `{cancelled: true}`, alongside Copy.
 
 ## Capability manifest
 

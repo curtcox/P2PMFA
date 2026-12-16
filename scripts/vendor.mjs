@@ -19,7 +19,7 @@ export const MANIFEST = 'app/vendor/VENDOR.json';
 const KIT = [
   'LICENSE',
   'src/connect/config.js', 'src/connect/dba.js', 'src/connect/errors.js', 'src/connect/strict.js',
-  'src/core/bytes.js', 'src/core/cid.js',
+  'src/core/bytes.js', 'src/core/callbacks.js', 'src/core/cid.js', 'src/core/storage.js',
   'src/qr/decoder.js', 'src/qr/encode.js', 'src/qr/scan.js',
   'src/ui/dialog.js',
   'vendor/LICENSE-jsQR', 'vendor/jsqr/jsQR-fk.js', 'vendor/jsqr/package.json',

@@ -36,6 +36,7 @@ import { meetingScreen } from './screens/meeting.js';
 import { accountCircleScreen } from './screens/account-circle.js';
 import { linkCheckScreen, answerLinkScreen } from './screens/link-check.js';
 import { signLinkScreen, verifyLinkScreen } from './screens/link-sign.js';
+import { captureLinkCallback } from './link-callback.js';
 import { callLogScreen } from './screens/call-log.js';
 import { unknownLinkScreen } from './screens/not-found.js';
 
@@ -105,6 +106,11 @@ async function showRoute() {
   const moved = () => (location.hash || '#/') !== hash;
   startRoute();
   try {
+    const callbackIssue = captureLinkCallback();
+    if (callbackIssue) {
+      mount('Signed link', h('h1', {}, 'This link could not be used'), h('p', { class: 'note' }, callbackIssue.error.message), h('a', { href: '#/', class: 'btn' }, 'Go to the start'));
+      return;
+    }
     if (requireUnlock()) return;
     const publicRoute = ['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down', '#/slow-down?from=nfc', '#/red-flags', '#/call-log', '#/tokens', '#/listen', '#/guarded-line', '#/payment-change'].includes(hash) || /^#\/check(?:\?|$)/.test(hash);
     const matched = routes.find(([re]) => re.test(hash));
@@ -127,6 +133,7 @@ function checkSupport() {
 }
 
 async function start() {
+  captureLinkCallback();
   const missing = checkSupport();
   if (missing.length) {
     mount('Not supported', h('h1', {}, 'This browser cannot run the app'), h('p', {}, `It is missing: ${missing.join(', ')}. Please update your browser, or open this page in Safari, Chrome, Edge or Firefox.`));
