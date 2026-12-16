@@ -4,13 +4,13 @@ The work list for this repository, in [Tasklines](https://github.com/curtcox/tod
 the only source of truth for project status. If another document disagrees with it, this file wins.
 Agents: see "Work tracking" in [AGENTS.md](AGENTS.md).
 
-- **Last updated:** 2026-12-15
+- **Last updated:** 2026-12-16
 - **Production update:** CI deployed all three P2PMFA Workers from `3b0895e9` on 2026-12-08.
   All 129 public app/site static files match the committed source byte-for-byte. Live headers,
   cached assets, procedure/print pages, test exclusions and redirects pass independent verification.
   This publishes the app/site code described below, including earlier "not deployed" build
   checkpoints. Later pushes to `main` deploy after CI passes.
-- **Sibling services:** on 2026-12-15 the commits in `scripts/phase2-revisions.json` were each
+- **Sibling services:** on 2026-12-16 the commits in `scripts/phase2-revisions.json` were each
   repository's `main` and its own deploy workflow had succeeded for them. Trying the online
   features there with real accounts and phones is `^online-production`.
 - **Overall (2026-12-08):** [todo/status_overview.md](todo/status_overview.md).
@@ -270,7 +270,8 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
 - [x] Decide whether alerts may escalate to texts or calls ^alert-escalation who:claude done:2026-12-15
   The plan (S2) has live, then push, then SMS, then voice. The app sends none by text or call today, and its topics refuse those transports. It would cost the person money per alert and needs its own consent and disclosure.
   Curt decided 2026-12-15: no texts or calls now. Master plan corrected; revisit after the production and phone checks.
-- [/] Refresh Phase 2 sibling pins to 2026-12-16 deployed commits and re-verify ^phase2-revisions-refresh who:claude
+- [x] Refresh Phase 2 sibling pins to 2026-12-16 deployed commits and re-verify ^phase2-revisions-refresh who:claude done:2026-12-16
+  Updated scripts/phase2-revisions.json to the 2026-12-16 deployed main commits of dba, hashbin, cronly, subetha and tally; replaced hardcoded 100-microdollar assertion in scripts/phase2-service-binding.mjs with bounded live quote check (DBA lowered bind fee to 67 microdollars under §4.2.2). Full npm run test:phase2:browser passes with no app changes.
 
 ## Later phases
 

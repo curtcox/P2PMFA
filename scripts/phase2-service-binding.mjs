@@ -37,7 +37,7 @@ export async function verifyServiceBinding(sites, dbaDir) {
     return verifier.verifyOnline(new Request(url, { method: 'POST', headers: { Authorization: `DBA ${credential}`, DPoP: proof } }), { action, resource: target, service_circle: binding });
   };
   const quote = await api('dba', '/api/v1/service-circles/bind?dry_run=1', { method: 'POST', auth: `ApiKey ${secret}`, body: {} });
-  assert.equal(quote.price_microdollars, 100);
+  assert(Number.isSafeInteger(quote.price_microdollars) && quote.price_microdollars > 0 && quote.price_microdollars <= 10000);
   await status(service_circle.binding, owner, 404);
   const bound = await decide('hashbin:circle:manage', resource);
   assert.equal(bound.allow, true); assert.equal(bound.expires_in, 0); assert.equal(bound.account, owner);
