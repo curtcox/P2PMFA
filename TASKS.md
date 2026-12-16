@@ -49,6 +49,7 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
 - [ ] External review of the spec ^D8 needs:decide who:curt
   D8.
   Questions listed in spec §8.
+  Owner 2026-12-16 (asked in session): outside security reviews are deferred; the app stays in beta and the Internet-Draft stays unsubmitted
 
 ## Phase 1: ID app (`app/`)
 
@@ -382,6 +383,7 @@ Instructions for the owner-run device, usability, relay and external-review work
   Curt decided 2026-12-15: own spec and MIT code; ask about a compatible derivation. Draft in docs/signet-outreach.md, not sent.
 - [ ] Send the Signet message, or drop it ^signet-send who:curt needs:ops
   Edit and post docs/signet-outreach.md as a GitHub issue. It is public.
+  Owner 2026-12-16 (asked in session): send it, after the owner edits the draft
 
 ## Ecosystem principles
 
