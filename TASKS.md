@@ -270,6 +270,7 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
 - [x] Decide whether alerts may escalate to texts or calls ^alert-escalation who:claude done:2026-12-15
   The plan (S2) has live, then push, then SMS, then voice. The app sends none by text or call today, and its topics refuse those transports. It would cost the person money per alert and needs its own consent and disclosure.
   Curt decided 2026-12-15: no texts or calls now. Master plan corrected; revisit after the production and phone checks.
+- [ ] Refresh Phase 2 sibling pins to 2026-12-16 deployed commits and re-verify ^phase2-revisions-refresh
 
 ## Later phases
 
@@ -412,3 +413,6 @@ its deviation from AGENTS.md in the same commit.
   DBA keeps one approval per app. Switching between a sending topic and a receiving topic replaces it, so the person approves and pays again each time. One approval for every saved route avoids that, at the cost of a wider grant.
   Curt decided 2026-12-15: yes, one approval covering all saved routes; say so before sign-in.
   app/js/alert-grants.js: every alert page asks for all verified routes on the account; pages refuse only an approval without their own route. test:phase2:browser: the setup approval serves both directions, and one new approval does again after a real revocation.
+- [/] Finish the remaining ecosystem-principles audit (§3.3.3, §6.2, §7.1, §7.2, §8.3.2, §10.2) ^principles-audit who:claude
+- [ ] Serve /.well-known/256t-app.json capability manifest (§7.9) ^app-manifest
+- [ ] Support #r1. return-URL callbacks on #/sign-link (§7.8) ^r1-sign-callback
