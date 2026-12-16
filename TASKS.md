@@ -270,7 +270,7 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
 - [x] Decide whether alerts may escalate to texts or calls ^alert-escalation who:claude done:2026-12-15
   The plan (S2) has live, then push, then SMS, then voice. The app sends none by text or call today, and its topics refuse those transports. It would cost the person money per alert and needs its own consent and disclosure.
   Curt decided 2026-12-15: no texts or calls now. Master plan corrected; revisit after the production and phone checks.
-- [ ] Refresh Phase 2 sibling pins to 2026-12-16 deployed commits and re-verify ^phase2-revisions-refresh
+- [/] Refresh Phase 2 sibling pins to 2026-12-16 deployed commits and re-verify ^phase2-revisions-refresh who:claude
 
 ## Later phases
 
