@@ -64,7 +64,7 @@ const routes = [
   [/^#\/reminders$/, () => remindersScreen()],
   [/^#\/practice-publish$/, () => practiceScreen()],
   [/^#\/p\/([0-9a-f]{32})\/presence-setup$/, m => presenceSetupScreen(m[1])],
-  [/^#\/slow-down(?:\?.*)?$/, () => slowDownScreen()],
+  [/^#\/slow-down(?:\?from=nfc)?$/, () => slowDownScreen()],
   [/^#\/red-flags$/, () => redFlagsScreen()],
   [/^#\/disclosures$/, () => disclosuresScreen()],
   [/^#\/evidence$/, () => evidenceOpenScreen()],
@@ -106,7 +106,7 @@ async function showRoute() {
   startRoute();
   try {
     if (requireUnlock()) return;
-    const publicRoute = ['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down', '#/red-flags', '#/call-log', '#/tokens', '#/listen', '#/guarded-line', '#/payment-change'].includes(hash) || hash.startsWith('#/slow-down?') || /^#\/check(?:\?|$)/.test(hash);
+    const publicRoute = ['#/setup', '#/about', '#/evidence', '#/disclosures', '#/slow-down', '#/slow-down?from=nfc', '#/red-flags', '#/call-log', '#/tokens', '#/listen', '#/guarded-line', '#/payment-change'].includes(hash) || /^#\/check(?:\?|$)/.test(hash);
     const matched = routes.find(([re]) => re.test(hash));
     if (!matched) return unknownLinkScreen();
     const named = await getSetting('myName');

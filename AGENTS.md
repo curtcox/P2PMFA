@@ -15,6 +15,7 @@ deception is found late. The design is [`todo/master_plan.md`](todo/master_plan.
 | Why and what, for everything | [`todo/master_plan.md`](todo/master_plan.md) |
 | The protocol | [`spec/protocol-v0.md`](spec/protocol-v0.md), vectors in `spec/test-vectors.json` |
 | What leaves the device, per feature | [`disclosures/`](disclosures/) (checked by CI) |
+| Inbound URL forms | [`docs/links.md`](docs/links.md) |
 | Threats and scam scenarios | [`docs/threat-model.md`](docs/threat-model.md), [`docs/scenarios/`](docs/scenarios/) |
 
 ## Repository map
@@ -107,10 +108,8 @@ it here once approved (PRINCIPLES.md §13).
 
 ### Deviations
 
-None open. The first audit against the default branch was on 2026-12-09. Each entry here must be
-backed by evidence in this repository; rules not yet checked are listed below. Remove an entry when
-it is fixed.
+None open. The first audit against the default branch was on 2026-12-09, and the remaining rules
+(§3.3.3, §6.2, §7.1, §7.2, §8.3.2, §10.2) were audited on 2026-12-16. Each entry here must be
+backed by evidence in this repository. Remove an entry when it is fixed.
 
 §4 does not apply: users pay SubEtha through their own accounts (todo/master_plan.md).
-
-Not yet audited: §3.3.3, §6.2, §7.1, §7.2, §8.3.2 (deprecation of frame v1.2 and v1.3), §10.2.

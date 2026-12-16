@@ -65,7 +65,7 @@ export async function practiceScreen() {
       busy = true; actions.forEach(el => { el.disabled = true; });
       try { await fn(); }
       catch (e) { if (active) status.textContent = sharing.state().revision !== revision ? 'Sharing is stopped. Reopen this page to check any unconfirmed practice.' : `${e.message || 'This action stopped.'} Any attempted upload may already have reached HashBin.`; }
-      finally { busy = false; if (active) { actions.forEach(el => { el.disabled = false; }); await refresh(); } }
+      finally { busy = false; if (active) { actions.forEach(el => { el.disabled = false; }); await refresh().catch(() => { status.textContent = 'The saved practices could not be verified.'; }); } }
     }, '', testid);
   }
   const prepare = action('Prepare invented practice bytes', async () => {
@@ -145,7 +145,7 @@ export async function practiceScreen() {
     h('h2', {}, 'Saved practices'), ledger,
     note('Only one publish is allowed by this device permission. Revoke the app device in DBA before setting up a later practice. App stops disconnect this page; they cannot recall public bytes or remove a service wait. A lost reply is checked through the original account, never by uploading again.'));
   if (!active) return;
-  void refresh().catch(() => {});
+  void refresh().catch(() => { if (active) status.textContent = 'The saved practices could not be verified.'; });
   gate.addEventListener('input', () => { invalidate(); intent = null; example.value = ''; bytes.textContent = ''; });
   consent.addEventListener('change', () => { if (!consent.checked) invalidate(); });
   const hidden = () => { if (document.hidden && !approving) invalidate(); };

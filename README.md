@@ -12,6 +12,8 @@ deception is found late.
   without a smartphone.
 - **Open protocol**: [`spec/protocol-v0.md`](spec/protocol-v0.md) with test vectors and an
   independent Python reference.
+- **Deep links & self-hosting**: [`docs/links.md`](docs/links.md),
+  [`docs/self-hosting.md`](docs/self-hosting.md).
 
 Status: [`TASKS.md`](TASKS.md). Plan: [`todo/master_plan.md`](todo/master_plan.md).
 Contributing: [`AGENTS.md`](AGENTS.md). License: MIT.

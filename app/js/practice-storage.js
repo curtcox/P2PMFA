@@ -1,7 +1,7 @@
 /** Local practice ledger. Never retry an attempted upload, even after a lost reply. */
 import { openDatabase } from './store.js';
 import { sharing } from './sharing.js';
-import { newPracticeIntent } from './providers/hashbin-practice.js';
+import { newPracticeIntent, requirePracticeIntent } from './providers/hashbin-practice.js';
 import { verifyOperationReceipt } from './providers/hashbin-operation.js';
 
 async function transaction(work) {
@@ -21,7 +21,11 @@ async function transaction(work) {
     tx.onerror = () => { failure ||= tx.error; };
   });
 }
-export const listPractices = () => transaction(rows => [...rows].sort((a, b) => b.created - a.created));
+export async function listPractices() {
+  const rows = await transaction(list => [...list].sort((a, b) => b.created - a.created));
+  await Promise.all(rows.map(row => requirePracticeIntent(row)));
+  return rows;
+}
 export async function preparePractice(gate, revision) {
   const intent = await newPracticeIntent(gate, revision);
   intent.operationVersion = 1;

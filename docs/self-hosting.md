@@ -32,3 +32,14 @@ redirect Worker sends its routes to `site`; edit its extra domains in `wrangler.
 Any static host works if it sends the headers in `_headers`. See [deploy.md](deploy.md) for the
 Cloudflare setup. The guarded line runs in your own Twilio account
 ([guarded-line.md](guarded-line.md)).
+
+## Local mode
+
+No third-party account is needed to run or test locally:
+
+- `npm run serve` serves the app on `http://localhost:8710` and the public site on
+  `http://localhost:8711` with each root's `_headers` applied. All Phase 1 and offline features work
+  with zero external services.
+- `npm run test:phase2:browser` runs the optional online features against local copies of the five
+  sibling Workers (`device-based-auth`, `hashbin.org`, `cronly`, `subetha`, `tally`) with no live
+  accounts ([phase2-integration.md](phase2-integration.md)).
