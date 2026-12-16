@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SERVICES, audience, audiences } from '../app/js/services.js';
-import { applyHeaders, applyIndex, originProblems, replaceHost, undisclosed } from './build-services.mjs';
+import { applyHeaders, applyIndex, applyManifest, originProblems, replaceHost, undisclosed } from './build-services.mjs';
 
 const fork = Object.fromEntries(Object.keys(SERVICES).map(name => [name, `https://${name}.example`]));
 const read = path => readFileSync(path, 'utf8');
@@ -33,6 +33,10 @@ describe('service origins', () => {
     const index = applyIndex(read('app/index.html'), fork);
     expect(index).toContain('<iframe src="https://dba.example/frame/v1.6/"');
     expect(applyIndex(index, SERVICES)).toBe(read('app/index.html'));
+    const manifest = applyManifest(read('app/.well-known/256t-app.json'), fork);
+    expect(JSON.parse(manifest).origin).toBe('https://app.example');
+    expect(JSON.parse(manifest).links.docs).toBe('https://site.example/');
+    expect(applyManifest(manifest, SERVICES)).toBe(read('app/.well-known/256t-app.json'));
   });
 
   it('replace only whole host names', () => {

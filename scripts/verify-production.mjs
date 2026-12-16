@@ -106,6 +106,15 @@ export async function checks({
     expect(text === readFileSync('app/sw.js', 'utf8'), 'different build: deploy this checkout before running owner checks');
   });
 
+  await check(`${APP}/.well-known/256t-app.json serves the capability manifest with CORS`, async () => {
+    const { res, text } = await get(`${APP}/.well-known/256t-app.json`);
+    expect(res.status === 200, `status ${res.status}`);
+    expect((res.headers.get('content-type') || '').includes('application/json'), 'missing application/json content-type');
+    expect(res.headers.get('access-control-allow-origin') === '*', 'missing CORS allow-origin');
+    expect(res.headers.get('cross-origin-resource-policy') === 'cross-origin', 'missing cross-origin CORP');
+    expect(text === readFileSync('app/.well-known/256t-app.json', 'utf8'), '256t-app.json differs from this checkout');
+  });
+
   const appFiles = cachedAppFiles();
   await check(`${APP} publishes all ${appFiles.length} service-worker cached assets`, async () => {
     const missing = [];

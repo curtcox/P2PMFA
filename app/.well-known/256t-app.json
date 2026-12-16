@@ -1,0 +1,18 @@
+{
+  "format": "256t-app",
+  "version": 1,
+  "name": "P2PMFA",
+  "description": "Person-to-person multi-factor authentication: offline word checks, signed shared links, and slow-down tools.",
+  "origin": "https://app.p2pmfa.org",
+  "path": "/",
+  "opens": [
+    "legacy"
+  ],
+  "operations": [
+    "inspect"
+  ],
+  "links": {
+    "docs": "https://p2pmfa.org/",
+    "source": "https://github.com/curtcox/P2PMFA"
+  }
+}

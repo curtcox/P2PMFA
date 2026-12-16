@@ -31,3 +31,9 @@ Every inbound link follows these rules:
 
 Any other `#/…` route, unknown query parameter, or missing pair/sheet ID shows a visible error
 screen and leaves saved state unchanged.
+
+## Capability manifest
+
+The app serves a data-only [256t capability manifest](../app/.well-known/256t-app.json) at
+`/.well-known/256t-app.json` with `Access-Control-Allow-Origin: *`. `npm run services:write` keeps
+its `origin` and `links.docs` aligned with `app/js/services.js` when self-hosting a fork.

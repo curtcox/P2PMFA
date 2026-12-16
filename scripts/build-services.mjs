@@ -51,6 +51,13 @@ export function applyHeaders(text, services) {
 export const applyIndex = (text, services) =>
   replaceOnce(text, /<iframe src="https:\/\/[^/"]+\//, `<iframe src="${services.dba}/`, 'DBA frame');
 
+export function applyManifest(text, services) {
+  const manifest = JSON.parse(text);
+  manifest.origin = services.app;
+  if (manifest.links && Object.hasOwn(manifest.links, 'docs')) manifest.links.docs = `${services.site}/`;
+  return `${JSON.stringify(manifest, null, 2)}\n`;
+}
+
 const ROUTE = /pattern = "([^"]+)"/;
 /** Replaces a whole host name, never part of a longer one. */
 export const replaceHost = (text, from, to) =>
@@ -65,7 +72,7 @@ function files() {
     const path = `wrangler.${name}.toml`;
     return { path, from: ROUTE.exec(readFileSync(path, 'utf8'))[1], to: new URL(SERVICES[name]).host };
   });
-  return [['app/_headers', applyHeaders], ['app/index.html', applyIndex],
+  return [['app/_headers', applyHeaders], ['app/index.html', applyIndex], ['app/.well-known/256t-app.json', applyManifest],
     ...pages('site').map(path => [path, text => changes.reduce((t, c) => replaceHost(t, c.from, c.to), text)]),
     ...changes.map(c => [c.path, text => replaceOnce(text, ROUTE, `pattern = "${c.to}"`, 'route')])];
 }
