@@ -415,5 +415,5 @@ its deviation from AGENTS.md in the same commit.
   app/js/alert-grants.js: every alert page asks for all verified routes on the account; pages refuse only an approval without their own route. test:phase2:browser: the setup approval serves both directions, and one new approval does again after a real revocation.
 - [x] Finish the remaining ecosystem-principles audit (§3.3.3, §6.2, §7.1, §7.2, §8.3.2, §10.2) ^principles-audit who:claude done:2026-12-16
   Audited §3.3.3 (local mode in docs/self-hosting.md), §6.2 (CID verified on IndexedDB reads in practice-storage.js and evidence-publish-storage.js), §7.1 (docs/links.md), §7.2 (strict #/slow-down query validation), §8.3.2 (pins DBA frame v1.6 only) and §10.2 (immediate Stop all app sharing, DBA v1.6 revocation, push removal). Unit, lint, checks and 25 Chromium e2e tests pass.
-- [ ] Serve /.well-known/256t-app.json capability manifest (§7.9) ^app-manifest
+- [/] Serve /.well-known/256t-app.json capability manifest (§7.9) ^app-manifest who:claude
 - [ ] Support #r1. return-URL callbacks on #/sign-link (§7.8) ^r1-sign-callback
