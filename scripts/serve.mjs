@@ -14,15 +14,17 @@ const TYPES = {
   '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8',
 };
 
-/** Parses a Cloudflare-style _headers file into [pattern, headers] pairs. */
+/** Parses a Cloudflare-style _headers file into { pattern, headers, unset } rules. */
 export function parseHeaders(text) {
   const rules = [];
   let current = null;
   for (const line of text.split('\n')) {
     if (!line.trim() || line.trim().startsWith('#')) continue;
     if (!/^\s/.test(line)) {
-      current = { pattern: line.trim(), headers: {} };
+      current = { pattern: line.trim(), headers: {}, unset: [] };
       rules.push(current);
+    } else if (current && line.trim().startsWith('! ')) {
+      current.unset.push(line.trim().slice(2).trim());
     } else if (current) {
       const i = line.indexOf(':');
       current.headers[line.slice(0, i).trim()] = line.slice(i + 1).trim();
@@ -46,9 +48,17 @@ export function createStaticHandler(root) {
     const found = !blocked && existsSync(file) && statSync(file).isFile();
     if (!found) file = join(root, '404.html');
     const headers = { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' };
+    const ruled = new Set();
     for (const rule of rules) {
       const prefix = rule.pattern.replace(/\*$/, '');
-      if (rule.pattern.endsWith('*') ? path.startsWith(prefix) : path === rule.pattern) Object.assign(headers, rule.headers);
+      if (rule.pattern.endsWith('*') ? path.startsWith(prefix) : path === rule.pattern) {
+        // Like Cloudflare: a later rule adds to an earlier one's header unless it detaches it with "! Name".
+        for (const name of rule.unset) delete headers[name];
+        for (const [name, value] of Object.entries(rule.headers)) {
+          headers[name] = ruled.has(name) && headers[name] !== undefined ? `${headers[name]}, ${value}` : value;
+          ruled.add(name);
+        }
+      }
     }
     if (!existsSync(file)) return { status: 404, headers, body: 'Not found' };
     return { status: found ? 200 : 404, headers, body: readFileSync(file) };

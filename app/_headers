@@ -11,4 +11,5 @@
   Cache-Control: no-cache
 /.well-known/256t-app.json
   Access-Control-Allow-Origin: *
+  ! Cross-Origin-Resource-Policy
   Cross-Origin-Resource-Policy: cross-origin
