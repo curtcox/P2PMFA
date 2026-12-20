@@ -4,7 +4,7 @@ The work list for this repository, in [Tasklines](https://github.com/curtcox/tod
 the only source of truth for project status. If another document disagrees with it, this file wins.
 Agents: see "Work tracking" in [AGENTS.md](AGENTS.md).
 
-- **Last updated:** 2026-12-16
+- **Last updated:** 2026-12-20
 - **Production update:** CI deployed all three P2PMFA Workers from `3b0895e9` on 2026-12-08.
   All 129 public app/site static files match the committed source byte-for-byte. Live headers,
   cached assets, procedure/print pages, test exclusions and redirects pass independent verification.
@@ -422,3 +422,39 @@ its deviation from AGENTS.md in the same commit.
   Serves app/.well-known/256t-app.json with CORS and cross-origin CORP headers in app/_headers, synced with app/js/services.js by scripts/build-services.mjs, verified by scripts/verify-production.mjs, cached by app/sw.js, and checked against fragment-kit's parseAppManifest in tests/unit/app-manifest.test.js.
 - [x] Support #r1. return-URL callbacks on #/sign-link (§7.8) ^r1-sign-callback who:claude done:2026-12-16
   Vendored Fragment Kit core/callbacks.js and core/storage.js; #/sign-link captures and strips return/state/verb synchronously on startup (R1.3), shows exact return origin before explicit return or cancellation (R1.4/R1.5), returns #r1. payloads accepted by createCallbacks().accept, and declares verb sign in app/.well-known/256t-app.json. Unit (258) and Playwright signed-link/link-check/not-found (14) tests pass.
+
+## Architecture: single sources and boundaries
+
+From the 2026-12-20 review: knowledge stated once, in a table or generator, and module boundaries
+a check enforces. Fixes first, then tools that would have flagged each problem.
+
+- [ ] Name a pair's sending and receiving direction once, in core/protocol.js ^pair-direction
+  pair.role === 'a' ? 'a2b' : 'b2a' (or the reverse) is inlined 18 times in 12 files, 5 of them screens; link-sign.js:11 and presence-state.js:3 each define their own helper. Add outgoing(pair)/incoming(pair), use them everywhere, and lint against the inline form.
+- [ ] Make the route table the one source for routes, setup-free routes and the pair-id pattern ^route-table
+  app.js:115 keeps a separate list of routes that work before setup; [0-9a-f]{32} is repeated 16 times; docs/links.md and disclosure panel.route values are not checked against app.js. Put public and id patterns in the table and check docs/links.md and panel routes against it.
+- [ ] Declare online features in the disclosure statements, not in build-disclosures.mjs ^online-disclosure-field
+  build-disclosures.mjs:11 hard-codes six feature names to decide which statements are online. Make it a field of the statement, and export feature IDs as constants instead of bare strings in sharing.mode('…') calls.
+- [ ] Give IndexedDB one transaction helper and store-name constants in store.js ^storage-transactions
+  Seven modules hand-roll db.transaction() with the same boilerplate and raw store names (alert-storage, reminder-storage, push-inbox, practice-storage, evidence-publish-storage, account-circle-storage, store). One storeTransaction(stores, work) in store.js; no other module calls db.transaction.
+- [ ] Build the vectors and vectors:write commands from one list of references ^vectors-commands
+  package.json vectors checks link_ref.py but vectors:write omits it: the two hand-kept lists have drifted. One script that loops over a single list of (reference, vectors file) pairs.
+- [ ] Derive the service worker cache version from the cached files, or check it ^sw-version
+  sw.js:6 VERSION ('…-80') is bumped by hand when any cached file changes, and nothing checks it. Compute it from a hash of FILES' contents with a --check in CI, so a stale cache cannot ship.
+- [ ] Remove the stale API_ROUTES comment from check-file-sizes.mjs ^size-check-comment
+  check-file-sizes.mjs:37 describes a docs:generate/API_ROUTES rule copied from another repository; it sits above the lockfile rule and is wrong here.
+- [ ] Make Phase 2 test scripts use SERVICES and one request-forwarding helper ^test-origins
+  scripts/phase2-*.mjs hard-code https://hashbin.org, subetha.us, 256t.us, devicebasedauth.org and app.p2pmfa.org; the X-P2PMFA-Browser-Origin forwarding block (maxRedirects 0, timeout 15000) is copied 5 times.
+- [ ] Add a single-source rule to AGENTS.md ^single-source-rule
+  New knowledge goes into the existing table, statement or generator, never a second copy or a special case in a validator; name the tables (services.js, disclosures/, route table, store.js, protocol.js).
+- [ ] Identify tools that would have flagged each issue from the 2026-12-20 review ^arch-tools-survey
+  For each task in this section, name a tool or custom check that would have caught it (e.g. copy detection such as jscpd, import rules via ESLint no-restricted-imports, dependency-cruiser or eslint-plugin-boundaries, duplicate-literal lint, generated-list drift checks) and say why it was or was not chosen. Write it up in docs/architecture-checks.md.
+- [ ] Keep screens off store.js and providers/; move domain logic out of screens ^screen-boundaries after:storage-transactions,pair-direction
+  31 of 37 screens import store.js or providers/ directly; checks.js holds key derivation and KIND_TEXT. Decide the layer screens go through, move the logic there, then enforce it with ^import-boundaries.
+- [ ] Enforce module boundaries in lint ^import-boundaries after:arch-tools-survey
+  Screens may not import store.js or providers/; only store.js calls db.transaction; only providers/ call fetch. Run under npm run lint; use a ratcheted baseline until ^screen-boundaries is done, as check:file-sizes does.
+- [ ] Add copy-paste detection with a ratchet to CI ^duplication-check after:arch-tools-survey
+  Covers app/, guarded-line/, scripts/ and tests/; excludes generated files and vendor/. Baseline today's duplicates so the count can only fall, like check:file-sizes.
+- [ ] Check hand-kept lists against their source in CI ^drift-checks after:arch-tools-survey
+  Paired package.json scripts, sw.js VERSION, docs/links.md against the route table, and generators or validators that name features or routes by hand. Each as an npm run check:* script.
+- [ ] Run the new architecture checks in preflight and the release build, not only CI ^arch-checks-release after:import-boundaries,duplication-check,drift-checks
+  Add them to scripts/preflight.mjs and to the checks before npm run deploy / release:build (docs/deploy.md), and list them in the AGENTS.md command table.
