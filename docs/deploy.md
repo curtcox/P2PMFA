@@ -42,6 +42,9 @@ gh secret set CLOUDFLARE_ACCOUNT_ID
 gh variable set P2PMFA_DEPLOY_ENABLED --body true
 ```
 
+If `main` has moved on by the time a push is ready to deploy, its `deploy` job skips and still
+passes, with a "Deploy skipped" notice. The newer push deploys once its own checks pass.
+
 ## Before every deploy
 
 1. If any file in `app/` changed, run `npm run sw:write`. It sets `VERSION` in `app/sw.js` from the

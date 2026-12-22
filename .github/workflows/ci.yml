@@ -140,7 +140,9 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
+      # When main has moved on, the newer push has its own run to deploy it, so this one skips.
       - name: Checkout
+        id: checkout
         env:
           TOKEN: ${{ github.token }}
         run: |
@@ -148,11 +150,19 @@ jobs:
           git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git fetch -q --depth=1 origin "${GITHUB_REF}"
           git checkout -q FETCH_HEAD
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Deploy skipped::main has moved past ${GITHUB_SHA}. The newer push deploys instead."
+          fi
       - uses: actions/setup-node@v4
+        if: steps.checkout.outputs.current == 'true'
         with:
           node-version: '22'
           cache: npm
       - run: npm ci
+        if: steps.checkout.outputs.current == 'true'
       - run: npm run deploy
+        if: steps.checkout.outputs.current == 'true'
       - run: npm run verify:production -- --wait
+        if: steps.checkout.outputs.current == 'true'
