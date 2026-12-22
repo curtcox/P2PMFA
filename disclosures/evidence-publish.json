@@ -3,7 +3,7 @@
   "title": "Publish encrypted response notes",
   "online": true,
   "panel": { "label": "Publish encrypted notes", "route": "#/evidence/publish", "mode": "off", "modes": ["own-account"] },
-  "files": ["app/js/evidence-publication.js", "app/js/evidence-publish-storage.js", "app/js/providers/evidence-readback.js", "app/js/providers/evidence-permissions.js", "app/js/screens/evidence-publish.js", "app/js/providers/hashbin-operation.js", "app/js/providers/circle-policy.js", "app/index.html"],
+  "files": ["app/js/hashbin-session.js", "app/js/evidence-publication.js", "app/js/evidence-publish-storage.js", "app/js/providers/evidence-readback.js", "app/js/providers/evidence-permissions.js", "app/js/screens/evidence-publish.js", "app/js/providers/hashbin-operation.js", "app/js/providers/circle-policy.js", "app/index.html"],
   "summary": "With your agreement, only the encrypted notes file is published to HashBin. The opening key and readable notes stay on this device.",
   "shown_on": "app/js/disclosures-online.js",
   "sends": [{

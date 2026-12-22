@@ -1,16 +1,11 @@
 /** Explicit encrypted-note publishing; opening keys are used locally and never persisted here. */
-import { SERVICES, audience } from '../services.js';
+import { SERVICES } from '../services.js';
 import { MAX_KEY_BYTES } from '../evidence.js';
 import { MAX_PUBLISH_BYTES } from '../evidence-publication.js';
 import { sharing } from '../sharing.js';
 import { DISCLOSURES, FEATURES } from '../disclosures.js';
-import { openDbaFrame } from '../providers/dba-frame.js';
-import { createHashbinOperation } from '../providers/hashbin-operation.js';
-import { createCirclePolicy, circlePracticeGrants, circlePracticeApproval, verifiesCirclePracticeApproval } from '../providers/circle-policy.js';
-import { evidenceRecoveryGrants, verifiesEvidenceRecovery } from '../providers/evidence-permissions.js';
+import { connectPublishing, publishingPermissions, replaceDbaPermission } from '../hashbin-session.js';
 import { listEvidencePublications, prepareEvidencePublication, bindEvidenceAccount, claimEvidencePublication, finishEvidencePublication } from '../evidence-publish-storage.js';
-import { stopBackgroundAlerts } from '../background-alerts.js';
-import { disconnectAllAlertProviders } from '../online-alerts.js';
 import { back, button, h, link, mount, note, onLeave } from '../ui.js';
 
 export function evidencePublishScreen() {
@@ -31,8 +26,6 @@ export function evidencePublishScreen() {
     if (!consent.checked) throw new Error('Read and agree to the encrypted-file sharing details first.');
     sharing.allow(FEATURES.evidencePublish, 'own-account', revision);
   };
-  const adapter = client => createHashbinOperation({ purpose: 'evidence', request: (url, options) => client.request(url, options) });
-  const policy = client => createCirclePolicy({ feature: FEATURES.evidencePublish, request: (url, options) => client.request(url, options) });
   const update = () => {
     for (const field of [file, key, gate, consent]) field.disabled = busy || signal.aborted;
     for (const el of document.querySelectorAll('[data-publish-notes-action]')) el.disabled = busy || signal.aborted;
@@ -56,7 +49,7 @@ export function evidencePublishScreen() {
   const select = row => {
     invalidate(); clearFiles(); intent = { ...row }; gate.value = row.gate;
     selected.textContent = `Encrypted file address: ${row.cid}`;
-    grants.value = JSON.stringify(circlePracticeApproval(row), null, 2);
+    grants.value = publishingPermissions(row);
   };
   async function refresh() {
     const rows = await listEvidencePublications();
@@ -69,7 +62,7 @@ export function evidencePublishScreen() {
       row.state === 'unconfirmed' && action('Check the saved receipt without uploading', 'publish-notes-reconcile', async () => {
         agree(); if (!frame || connectedId !== row.id) throw new Error('Connect this file’s original account first.');
         const combined = AbortSignal.any([signal, connection.signal]);
-        const result = await adapter(frame).reconcile(row, { signal: combined });
+        const result = await frame.reconcile(row, { signal: combined });
         await finishEvidencePublication(row.id, result, revision, combined);
         if (usable()) status.textContent = result.outcome === 'stored' ? 'Encrypted bytes and original charge confirmed. Nothing was uploaded again.' : 'Still unconfirmed. Do not upload again. Keep the encrypted file and use another way to share it.';
       }),
@@ -82,21 +75,16 @@ export function evidencePublishScreen() {
     const prepared = { ...row }; invalidate(); connection = new AbortController();
     const combined = AbortSignal.any([signal, connection.signal]);
     const current = () => usable() && !combined.aborted && consent.checked && (recovery || intent?.id === prepared.id && gate.value.trim() === prepared.gate);
-    await stopBackgroundAlerts(); disconnectAllAlertProviders();
+    await replaceDbaPermission();
     combined.throwIfAborted(); if (!current()) return;
     document.body.append(frameBox); approving = true;
     let client;
     try {
-      client = await sharing.run(FEATURES.evidencePublish, ({ signal: consentSignal }) => openDbaFrame(frameBox,
-        recovery ? evidenceRecoveryGrants(prepared) : circlePracticeGrants(prepared), {
-          signal: AbortSignal.any([combined, consentSignal]), audience: audience('hashbin'), requestTimeout: 310000,
-          ...(recovery ? {} : { circlePolicyGate: prepared.gate }),
-          validateConnection: value => recovery ? verifiesEvidenceRecovery(value, prepared) : verifiesCirclePracticeApproval(value, prepared),
-        }));
+      client = await connectPublishing(frameBox, prepared, { purpose: 'evidence', recovery, signal: combined });
       approving = false;
       if (!current()) { client.disconnect(); return; }
-      const checked = recovery ? null : await policy(client).check(prepared.gate, null, { signal: combined });
-      const account = await adapter(client).inspect(prepared, { signal: combined });
+      const checked = recovery ? null : await client.checkCircle(prepared.gate, null, { signal: combined });
+      const account = await client.inspect(prepared, { signal: combined });
       if (!current()) { client.disconnect(); return; }
       const bound = await bindEvidenceAccount(prepared.id, account.accountId, revision, combined, checked);
       if (!current()) { client.disconnect(); return; }
@@ -128,8 +116,8 @@ export function evidencePublishScreen() {
     if (intent.state !== 'prepared') throw new Error('This file cannot be uploaded again. Check its saved receipt.');
     const prepared = { ...intent }, client = frame, combined = AbortSignal.any([signal, connection.signal]);
     status.textContent = 'Waiting for your DBA circle. Leaving may leave the result unconfirmed. Do not upload again.';
-    const result = await adapter(client).publish(prepared, { signal: combined, beforeDispatch: async dispatchSignal => {
-      const checked = await policy(client).check(prepared.gate, prepared.circlePolicy, { signal: dispatchSignal });
+    const result = await client.publish(prepared, { signal: combined, beforeDispatch: async dispatchSignal => {
+      const checked = await client.checkCircle(prepared.gate, prepared.circlePolicy, { signal: dispatchSignal });
       if (!usable() || frame !== client || intent?.id !== prepared.id || !consent.checked) throw new Error('Connect again for this encrypted file.');
       await claimEvidencePublication(prepared, revision, checked, dispatchSignal);
       intent = { ...prepared, state: 'unconfirmed' };

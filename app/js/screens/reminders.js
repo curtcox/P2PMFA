@@ -3,10 +3,9 @@ import { allProviderAlertChannels } from '../alert-storage.js';
 import { listPairs } from '../pairs.js';
 import { sharing } from '../sharing.js';
 import { DISCLOSURES, FEATURES } from '../disclosures.js';
-import { reminderDefinitions } from '../providers/cronly-setup.js';
 import { listReminders } from '../reminder-storage.js';
 import { reminderStorageMessage } from '../reminder-receipts.js';
-import { connectReminders, disconnectReminders, quoteReminder, scheduleReminder, checkReminder, quoteReminderCancellation, cancelReminder } from '../reminders.js';
+import { connectReminders, disconnectReminders, quoteReminder, scheduleReminder, checkReminder, quoteReminderCancellation, cancelReminder, reminderSettings } from '../reminders.js';
 import { back, button, formatDate, h, link, mount, note, onLeave } from '../ui.js';
 
 const dollars = value => `$${(value / 1000000).toFixed(6)}`;
@@ -96,7 +95,7 @@ export async function remindersScreen() {
     const result = await scheduleReminder(id, { signal });
     if (active) status.textContent = states[result.state];
   });
-  const showDefinitions = () => { try { definitions.textContent = JSON.stringify(reminderDefinitions(job.value.trim()), null, 2); } catch { definitions.textContent = 'Enter the dedicated job name.'; } };
+  const showDefinitions = () => { try { definitions.textContent = reminderSettings(job.value.trim()); } catch { definitions.textContent = 'Enter the dedicated job name.'; } };
   showDefinitions();
   const statement = DISCLOSURES.find(s => s.feature === FEATURES.reminders);
   active = mount('Optional reminders', back(), h('h1', {}, 'Optional PRACTICE reminders'),

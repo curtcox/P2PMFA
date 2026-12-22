@@ -4,10 +4,12 @@ import { FEATURES } from './disclosures.js';
 import { sharing } from './sharing.js';
 import { openDbaFrame } from './providers/dba-frame.js';
 import { createCronlyAdapter } from './providers/cronly.js';
-import { createCronlySetup, cronlyReminderGrants, REMINDER_CAP } from './providers/cronly-setup.js';
-import { stopBackgroundAlerts } from './background-alerts.js';
-import { disconnectAllAlertProviders } from './online-alerts.js';
+import { createCronlySetup, cronlyReminderGrants, reminderDefinitions, REMINDER_CAP } from './providers/cronly-setup.js';
+import { stopAlertConnections } from './background-alerts.js';
 import { prepareReminder, saveReminderQuote, claimReminder, finishReminder, listReminders } from './reminder-storage.js';
+
+/** The job and action to enter in Cronly, as text. Throws when the job name cannot be used. */
+export const reminderSettings = job => JSON.stringify(reminderDefinitions(job), null, 2);
 
 let session = null;
 export function disconnectReminders() { session?.controller.abort(); session?.frame.disconnect(); session = null; }
@@ -19,7 +21,7 @@ export async function connectReminders(job, container, { revision, signal }) {
   const grants = cronlyReminderGrants(job);
   sharing.allow(FEATURES.reminders, 'own-account', revision);
   disconnectReminders();
-  await stopBackgroundAlerts(); disconnectAllAlertProviders();
+  await stopAlertConnections();
   signal.throwIfAborted();
   const controller = new AbortController();
   const frame = await sharing.run(FEATURES.reminders, ({ signal: consent }) => openDbaFrame(container, grants,

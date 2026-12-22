@@ -23,7 +23,8 @@ deception is found late. The design is [`todo/master_plan.md`](todo/master_plan.
 ```
 app/                 The ID app (planned origin app.p2pmfa.org). Static, no build step, offline.
   js/core/           Protocol and words. WebCrypto only. Tests beside the code (*.test.js).
-  js/                App modules: storage, QR, screens. `services.js` is the only place that names
+  js/                App modules: storage, checks, sessions, QR. `js/screens/` only shows things: it may not
+                     import `store.js` or `providers/`, or read a pair's secret (lint). `services.js` is the only place that names
                      service origins (`docs/self-hosting.md`).
   vendor/            Fragment Kit modules (QR, 256t addresses, DBA frame client, dialog) copied
                      from node_modules by `npm run vendor`; never edit. Change them in the kit.

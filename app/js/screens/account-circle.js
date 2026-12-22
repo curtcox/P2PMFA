@@ -1,13 +1,9 @@
 /** Own-session draft import, explicit attachment consent and separate release review. */
-import { SERVICES, audience } from '../services.js';
+import { SERVICES } from '../services.js';
 import { sharing } from '../sharing.js';
-import { DISCLOSURES } from '../disclosures.js';
-import { FEATURE, bindingGrants, verifiesBindingConnection, createAccountCircle } from '../providers/account-circle.js';
-import { createCirclePolicy } from '../providers/circle-policy.js';
-import { openDbaFrame } from '../providers/dba-frame.js';
+import { DISCLOSURES, FEATURES } from '../disclosures.js';
+import { accountCirclePermissions, connectAccountCircle, replaceDbaPermission } from '../hashbin-session.js';
 import { listAccountCircles, importAccountCircle, saveBindingView, claimBindingActivation, saveBindingReview, claimBindingCheck, finishBindingCheck } from '../account-circle-storage.js';
-import { stopBackgroundAlerts } from '../background-alerts.js';
-import { disconnectAllAlertProviders } from '../online-alerts.js';
 import { back, button, h, link, mount, note, onLeave, formatDate } from '../ui.js';
 
 export function accountCircleScreen() {
@@ -25,11 +21,9 @@ export function accountCircleScreen() {
   const invalidate = () => { connection.abort(); frame?.disconnect(); frame = null; mode = null; };
   const agree = () => {
     if (!consent.checked) throw new Error('Read and agree to the account-circle sharing details first.');
-    sharing.allow(FEATURE, 'own-account', revision);
+    sharing.allow(FEATURES.accountCircle, 'own-account', revision);
   };
   const combined = () => AbortSignal.any([controller.signal, connection.signal]);
-  const api = client => createAccountCircle({ request: (url, options) => client.request(url, options) });
-  const policy = client => createCirclePolicy({ feature: FEATURE, request: (url, options) => client.request(url, options) });
   function draw() {
     selected.replaceChildren();
     if (!row) return;
@@ -82,17 +76,14 @@ export function accountCircleScreen() {
   async function connect(chosenMode) {
     agree(); const setup = row.setup; invalidate(); connection = new AbortController(); const signal = combined();
     const current = () => usable() && !signal.aborted && consent.checked && row?.setup.binding === setup.binding;
-    await stopBackgroundAlerts(); disconnectAllAlertProviders(); signal.throwIfAborted(); if (!current()) return;
-    const requested = bindingGrants(setup, chosenMode);
-    grants.value = JSON.stringify(requested.map(({ audience: _a, ...g }) => g), null, 2);
+    await replaceDbaPermission(); signal.throwIfAborted(); if (!current()) return;
+    grants.value = accountCirclePermissions(setup, chosenMode);
     document.body.append(frameBox); approving = true; let client;
     try {
-      client = await sharing.run(FEATURE, ({ signal: consentSignal }) => openDbaFrame(frameBox, requested, { signal: AbortSignal.any([signal, consentSignal]),
-        audience: audience('hashbin'), requestTimeout: 310000, ...(chosenMode === 'setup' ? { circlePolicyGate: setup.gate } : {}),
-        validateConnection: value => verifiesBindingConnection(value, setup, chosenMode) }));
+      client = await connectAccountCircle(frameBox, setup, chosenMode, { signal });
       approving = false; if (!current()) { client.disconnect(); return; }
-      const result = await api(client).call(setup, 'saved', { signal, previous: row.view?.binding });
-      const checked = chosenMode === 'setup' ? await policy(client).check(setup.gate, null, { signal }) : null;
+      const result = await client.call(setup, 'saved', { signal, previous: row.view?.binding });
+      const checked = chosenMode === 'setup' ? await client.checkCircle(setup.gate, null, { signal }) : null;
       if (!current()) { client.disconnect(); return; }
       row = await saveBindingView(setup, result.view, revision, signal, checked);
       // A lost status-update reply may be recovered by a strictly newer saved server check.
@@ -115,23 +106,23 @@ export function accountCircleScreen() {
   const activate = action('Turn on this account circle', 'binding-activate', async () => {
     agree(); if (!row || row.attempted || !frame || mode !== 'setup') throw new Error('Use an unattempted saved draft and connect for setup first.');
     const setup = row.setup, client = frame, signal = combined();
-    const before = await api(client).call(setup, 'saved', { signal, previous: row.view?.binding });
+    const before = await client.call(setup, 'saved', { signal, previous: row.view?.binding });
     row = await saveBindingView(setup, before.view, revision, signal);
-    const checked = await policy(client).check(setup.gate, row.policy, { signal });
-    const result = await api(client).call(setup, 'activate', { signal, beforeDispatch: async dispatchSignal => {
+    const checked = await client.checkCircle(setup.gate, row.policy, { signal });
+    const result = await client.call(setup, 'activate', { signal, beforeDispatch: async dispatchSignal => {
       if (!usable() || !consent.checked || frame !== client) throw new Error('Connect again before turning on protection.');
       row = await claimBindingActivation(setup, checked, revision, dispatchSignal);
       status.textContent = 'Activation requested. If interrupted, review original status; do not turn it on again.';
     } });
     row = await saveBindingView(setup, result.view, revision, signal);
-    const readback = await api(client).call(setup, 'saved', { signal, previous: row.view.binding });
+    const readback = await client.call(setup, 'saved', { signal, previous: row.view.binding });
     row = await saveBindingView(setup, readback.view, revision, signal); invalidate();
     status.textContent = 'HashBin confirmed active protection for publishing and retention extension. The proof is saved on this device.';
   });
   const reviewConnect = action('Connect for read-only review or recovery', 'binding-review-connect', () => connect('review'));
   const review = action('Review original release timing', 'binding-review', async () => {
     agree(); const signal = combined(), started = Date.now();
-    const result = await api(frame).call(row.setup, 'review', { signal, previous: row.view.binding });
+    const result = await frame.call(row.setup, 'review', { signal, previous: row.view.binding });
     row = await saveBindingReview(row.setup, result, revision, signal, started);
     status.textContent = 'Original release status saved. HashBin enforcement was not changed. This is a snapshot, not a live timer.';
   });
@@ -139,14 +130,14 @@ export function accountCircleScreen() {
   const check = action('Update HashBin from original DBA status', 'binding-check', async () => {
     agree(); if (mode !== 'check' || row.check) throw new Error('Connect for a separate update first.');
     const setup = row.setup, client = frame, signal = combined(); let claim;
-    const result = await api(client).call(setup, 'check', { signal, previous: row.view.binding, beforeDispatch: async s => {
+    const result = await client.call(setup, 'check', { signal, previous: row.view.binding, beforeDispatch: async s => {
       if (!usable() || !consent.checked || frame !== client) throw new Error('Connect again before updating.');
       claim = await claimBindingCheck(setup, revision, s); row = { ...row, check: claim };
     } });
     row = await finishBindingCheck(setup, claim, result.view, revision, signal); invalidate();
     status.textContent = `HashBin saved state confirmed: ${row.view.binding.state}. Stopping app sharing does not remove active protection.`;
   });
-  const statement = DISCLOSURES.find(s => s.feature === FEATURE);
+  const statement = DISCLOSURES.find(s => s.feature === FEATURES.accountCircle);
   active = mount('Account circle', back(), h('h1', {}, 'Protect a HashBin account with your circle'),
     note('Local test checkpoint only. Prepare a public draft using your account’s own sign-in in HashBin. Then import it here. No protection is turned on by importing or connecting.'),
     h('a', { class: 'btn', href: `${SERVICES.hashbin}/circle.html`, target: '_blank', rel: 'noopener noreferrer' }, 'Prepare or find my HashBin draft'),

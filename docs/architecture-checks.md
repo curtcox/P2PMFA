@@ -19,7 +19,7 @@ is commit `5773dac`.
 | Service origins in the Phase 2 scripts (`^test-origins`) | The origin test, once it covered `scripts/phase2-*.mjs` | `scripts/build-services.test.js` |
 | Request-forwarding block copied five times (`^test-origins`) | Not jscpd at 50 tokens: it did not report the block. At 30 tokens it links three of the five copies, among 543 reports. | One helper, `scripts/phase2-forward.mjs` |
 | No written rule (`^single-source-rule`) | Not a tool's job | `AGENTS.md` |
-| 30 of 37 screens import `store.js` or `providers/` (`^screen-boundaries`) | An import rule | `scripts/import-boundaries.mjs`, with a baseline until `^screen-boundaries` is done |
+| 30 of 37 screens import `store.js` or `providers/`, and some derive keys (`^screen-boundaries`) | An import rule, and a rule against reading `.secret` in a screen | `scripts/import-boundaries.mjs`; no exceptions |
 
 ## Tools considered
 

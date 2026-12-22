@@ -1,20 +1,21 @@
-import { Linter } from 'eslint';
+import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
-import { crossings, readBaseline, screenRules } from './import-boundaries.mjs';
 
-const lint = (file, code) => new Linter().verify(code, screenRules({ 'old.js': ['store.js'] }), { filename: `app/js/screens/${file}` }).length;
+// The real configuration, so a later block that replaces a rule shows up here.
+const eslint = new ESLint();
+const rules = async (file, code) => (await eslint.lintText(code, { filePath: `app/js/${file}` }))[0].messages.map((m) => m.ruleId);
 
-describe('screen import boundaries', () => {
-  it('has a baseline that matches the code exactly; remove an entry when its screen is fixed', () => {
-    expect(readBaseline()).toEqual(crossings());
+describe('screen boundaries', () => {
+  it('refuses storage, providers and pair secrets in every screen, and allows app modules', async () => {
+    expect(await rules('screens/new.js', "import '../store.js';")).toEqual(['no-restricted-imports']);
+    expect(await rules('screens/new.js', "export * from '../providers/http.js';")).toEqual(['no-restricted-imports']);
+    expect(await rules('screens/new.js', 'export const key = (pair) => pair.secret;')).toEqual(['no-restricted-syntax']);
+    expect(await rules('screens/new.js', "import '../pairs.js';")).toEqual([]);
+    expect(await rules('pairs.js', "import './store.js';\nexport const key = (pair) => pair.secret;")).toEqual([]);
   });
 
-  it('refuses storage and providers in screens, except exactly what the baseline names', () => {
-    const store = "import { a } from '../store.js';", provider = "import { b } from '../providers/http.js';";
-    expect(lint('new.js', store)).toBe(1);
-    expect(lint('new.js', provider)).toBe(1);
-    expect(lint('new.js', "import { c } from '../messages.js';")).toBe(0);
-    expect(lint('old.js', store)).toBe(0);
-    expect(lint('old.js', provider)).toBe(1);
+  it('keeps the rules that apply to all app code', async () => {
+    expect(await rules('screens/new.js', "export const d = (p) => (p.role === 'a' ? 'a2b' : 'b2a');")).toEqual(['no-restricted-syntax', 'no-restricted-syntax']);
+    expect(await rules('screens/new.js', "export const load = () => fetch('/x');")).toEqual(['no-restricted-globals']);
   });
 });

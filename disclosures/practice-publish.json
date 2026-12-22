@@ -11,6 +11,7 @@
     ]
   },
   "files": [
+    "app/js/hashbin-session.js",
     "app/js/providers/hashbin-practice.js",
     "app/js/practice-storage.js",
     "app/js/screens/practice.js",

@@ -13,6 +13,7 @@ export const ONLINE = [
       ]
     },
     "files": [
+      "app/js/hashbin-session.js",
       "app/js/account-circle-storage.js",
       "app/js/providers/account-circle.js",
       "app/js/providers/circle-policy.js",
@@ -139,6 +140,7 @@ export const ONLINE = [
       ]
     },
     "files": [
+      "app/js/hashbin-session.js",
       "app/js/evidence-publication.js",
       "app/js/evidence-publish-storage.js",
       "app/js/providers/evidence-readback.js",
@@ -192,6 +194,7 @@ export const ONLINE = [
       ]
     },
     "files": [
+      "app/js/hashbin-session.js",
       "app/js/providers/hashbin-practice.js",
       "app/js/practice-storage.js",
       "app/js/screens/practice.js",

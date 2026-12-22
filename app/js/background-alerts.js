@@ -1,7 +1,7 @@
 /** Explicit Web Push registration. Browser delivery survives page closure; no token is stored. */
 import { FEATURES } from './disclosures.js';
 import { sharing } from './sharing.js';
-import { providerDeviceSession } from './online-alerts.js';
+import { disconnectAllAlertProviders, providerDeviceSession } from './online-alerts.js';
 import { createProviderHttp } from './providers/http.js';
 import { fromBase64Url, toBase64Url } from './core/bytes.js';
 import { pushTransaction, disablePushRecords, stopWorkerPush } from './push-inbox.js';
@@ -19,6 +19,12 @@ export async function stopBackgroundAlerts() {
   await disablePushRecords();
   const registration = await navigator.serviceWorker.getRegistration();
   if (registration) await stopWorkerPush(registration);
+}
+
+/** This app holds one DBA permission at a time. Call before asking for another: alert routes using it stop. */
+export async function stopAlertConnections() {
+  await stopBackgroundAlerts();
+  disconnectAllAlertProviders();
 }
 
 sharing.subscribe(state => {

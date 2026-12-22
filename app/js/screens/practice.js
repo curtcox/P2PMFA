@@ -1,11 +1,7 @@
-import { SERVICES, audience } from '../services.js';
+import { SERVICES } from '../services.js';
 import { sharing } from '../sharing.js';
 import { DISCLOSURES, FEATURES } from '../disclosures.js';
-import { openDbaFrame } from '../providers/dba-frame.js';
-import { stopBackgroundAlerts } from '../background-alerts.js';
-import { disconnectAllAlertProviders } from '../online-alerts.js';
-import { createHashbinOperation, operationGrants, verifiesOperationApproval } from '../providers/hashbin-operation.js';
-import { createCirclePolicy, circlePracticeApproval, circlePracticeGrants, verifiesCirclePracticeApproval } from '../providers/circle-policy.js';
+import { connectPublishing, publishingPermissions, reconcileOldPractice, replaceDbaPermission } from '../hashbin-session.js';
 import { listPractices, preparePractice, bindPracticeAccount, claimPractice, finishPractice } from '../practice-storage.js';
 import { back, button, h, link, mount, note, onLeave } from '../ui.js';
 
@@ -32,11 +28,6 @@ export async function practiceScreen() {
     if (!consent.checked) throw new Error('Read and agree to the practice sharing details first.');
     sharing.allow(FEATURES.practicePublish, 'own-account', revision);
   };
-  const adapter = (client = frame) => createHashbinOperation({ request: (url, options) => {
-    if (!client) throw new Error('Connect this saved practice’s original account first.');
-    return client.request(url, options);
-  } });
-  const policyAdapter = client => createCirclePolicy({ request: (url, options) => client.request(url, options) });
   const invalidate = () => {
     connectionController.abort(); frame?.disconnect(); frame = null; connectedGate = null; connectedId = null;
     circle.textContent = 'Connect again for a current circle check.';
@@ -52,7 +43,7 @@ export async function practiceScreen() {
       }, 'practice-recovery-connect'),
       row.state === 'unconfirmed' && action('Check these saved bytes without publishing again', async () => {
         if (row.operationVersion === 1 && connectedId !== row.id) throw new Error('Connect this saved practice’s original account first.');
-        agree(); const result = await adapter().reconcile(row, { signal });
+        agree(); const result = await (row.operationVersion === 1 ? frame.reconcile : reconcileOldPractice)(row, { signal });
         await finishPractice(row.id, result, revision);
         if (active) status.textContent = result.outcome === 'stored' ? result.operationReceipt
           ? 'The exact practice bytes and original publishing charge are confirmed. Nothing was published again.'
@@ -71,30 +62,26 @@ export async function practiceScreen() {
   const prepare = action('Prepare invented practice bytes', async () => {
     intent = await preparePractice(gate.value.trim(), revision);
     invalidate();
-    if (active) { bytes.textContent = intent.body; example.value = JSON.stringify(circlePracticeApproval(intent), null, 2); status.textContent = 'Prepared locally. Review these exact public bytes.'; }
+    if (active) { bytes.textContent = intent.body; example.value = publishingPermissions(intent); status.textContent = 'Prepared locally. Review these exact public bytes.'; }
   }, 'practice-prepare');
   async function connectPractice(row, recovery = false) {
     const prepared = { ...row }, chosen = prepared.gate;
     invalidate(); connectionController = new AbortController();
     const attempt = connectionController, networkSignal = AbortSignal.any([signal, attempt.signal]);
     const current = () => active && !document.hidden && !networkSignal.aborted && consent.checked && (recovery || intent?.id === prepared.id && gate.value.trim() === chosen);
-    // The pinned frame stores one credential per app origin. A new audience can replace it.
-    await stopBackgroundAlerts(); disconnectAllAlertProviders();
+    await replaceDbaPermission();
     if (!current()) return;
     frame?.disconnect(); frame = null; connectedGate = null; connectedId = null; connecting = true;
     document.body.append(frameBox);
     try {
       approving = true;
-      const client = await sharing.run(FEATURES.practicePublish, ({ signal: consentSignal }) => openDbaFrame(frameBox, recovery ? operationGrants(prepared) : circlePracticeGrants(prepared), {
-        signal: AbortSignal.any([approvalController.signal, consentSignal, attempt.signal]), audience: audience('hashbin'), circlePolicyGate: chosen, requestTimeout: 310000,
-        validateConnection: value => verifiesCirclePracticeApproval(value, prepared) || recovery && verifiesOperationApproval(value, prepared),
-      }));
+      const client = await connectPublishing(frameBox, prepared, { purpose: 'practice', recovery, signal: AbortSignal.any([approvalController.signal, attempt.signal]) });
       approving = false;
       try {
         if (!current()) { client.disconnect(); return; }
-        const policy = recovery ? null : await policyAdapter(client).check(chosen, null, { signal: networkSignal });
+        const policy = recovery ? null : await client.checkCircle(chosen, null, { signal: networkSignal });
         if (!current()) { client.disconnect(); return; }
-        const identified = await adapter(client).inspect(prepared, { signal: networkSignal });
+        const identified = await client.inspect(prepared, { signal: networkSignal });
         const bound = await bindPracticeAccount(prepared.id, identified.accountId, revision, networkSignal, policy);
         if (!current()) { client.disconnect(); return; }
         frame = client; connectedGate = chosen; connectedId = prepared.id;
@@ -116,8 +103,8 @@ export async function practiceScreen() {
     if (intent.state !== 'prepared') throw new Error('This practice cannot be sent again. Check its saved receipt.');
     const prepared = { ...intent }, client = frame, networkSignal = AbortSignal.any([signal, connectionController.signal]);
     status.textContent = 'Waiting for DBA. Helpers answer in their own DBA dashboard. A signed identity reply does not approve this publish. Leaving may leave the outcome unconfirmed.';
-    const result = await adapter(client).publish(prepared, { signal: networkSignal, beforeDispatch: async combined => {
-      const policy = await policyAdapter(client).check(prepared.gate, prepared.circlePolicy, { signal: combined });
+    const result = await client.publish(prepared, { signal: networkSignal, beforeDispatch: async combined => {
+      const policy = await client.checkCircle(prepared.gate, prepared.circlePolicy, { signal: combined });
       if (!active || frame !== client || intent?.id !== prepared.id || gate.value.trim() !== prepared.gate || !consent.checked) throw new Error('Connect again for this practice.');
       await claimPractice(prepared.id, prepared.gate, revision, policy, combined);
       if (active && intent?.id === prepared.id) intent = { ...intent, state: 'unconfirmed' };
