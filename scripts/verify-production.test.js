@@ -3,7 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import redirectWorker from '../workers/redirect/index.js';
 import { createStaticHandler } from './serve.mjs';
-import { cachedAppFiles, checks, siteHtmlPages } from './verify-production.mjs';
+import { cachedAppFiles, checks, settle, siteHtmlPages } from './verify-production.mjs';
 
 function makeLocalFetch({ appHandler = createStaticHandler('app'), siteHandler = createStaticHandler('site') } = {}) {
   return async (url) => {
@@ -42,6 +42,17 @@ describe('production verifier and static site integrity', () => {
     expect(failedNames).toContain('sw.js matches');
     expect(failedNames).toContain('missing assets: /js/call-log-monitor.js');
     expect(failedNames).toContain('test files public: /sw.test.js');
+  });
+
+  it('waits for a fresh deploy, but never passes a round with a failure', async () => {
+    const bad = [[true, 'a'], [false, 'b']], good = [[true, 'a'], [true, 'b']];
+    let rounds = 0, pauses = 0;
+    const pause = async () => { pauses++; };
+    expect(await settle(async () => (++rounds < 3 ? bad : good), { attempts: 5, pause })).toBe(good);
+    expect([rounds, pauses]).toEqual([3, 2]);
+    rounds = 0;
+    expect(await settle(async () => { rounds++; return bad; }, { attempts: 3, pause })).toBe(bad);
+    expect(rounds).toBe(3);
   });
 
   it('accepts Cloudflare canonical HTML redirects for the cached index and site pages', async () => {

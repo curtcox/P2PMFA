@@ -76,6 +76,9 @@ npm run verify:production
   (accepting at most one exact same-origin `.html`-stripping redirect);
 - all five redirect domains return 301/308 to `https://p2pmfa.org` with HSTS and `no-referrer`.
 
+Right after a deploy, new files can take a few seconds to appear everywhere. CI uses
+`npm run verify:production -- --wait`, which retries for about 90 seconds until every check passes.
+
 Run `npm run verify:production` before the owner tests in [`owner-checks.md`](owner-checks.md).
 Keep Workers' default HTML handling: `html_handling = "none"` causes `/` to return 404 even
 when `index.html` is uploaded.

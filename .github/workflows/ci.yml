@@ -153,4 +153,4 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run deploy
-      - run: npm run verify:production
+      - run: npm run verify:production -- --wait

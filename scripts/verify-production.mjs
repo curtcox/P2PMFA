@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 /**
  * Post-deploy checks for the three origins. Exits non-zero on any failure.
- *   node scripts/verify-production.mjs
+ *   node scripts/verify-production.mjs           check once
+ *   node scripts/verify-production.mjs --wait    just deployed: retry while the new files spread
  * Override hosts for staging with APP_ORIGIN, SITE_ORIGIN (no trailing slash).
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cachedFiles } from './build-sw-version.mjs';
 import { pathToFileURL } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
 import { SERVICES } from '../app/js/services.js';
+import { cachedFiles } from './build-sw-version.mjs';
 
 const DEFAULT_APP = SERVICES.app;
 const DEFAULT_SITE = SERVICES.site;
@@ -177,8 +179,19 @@ export async function checks({
   return results;
 }
 
+/** Repeats the whole set until one round passes completely, or returns the last round's failures. */
+export async function settle(round, { attempts = 10, pause = () => delay(10_000) } = {}) {
+  for (let left = attempts; ; left--) {
+    const results = await round();
+    const failed = results.filter(([ok]) => !ok);
+    if (!failed.length || left <= 1) return results;
+    console.log(`Not ready yet; checking again. ${failed.map(([, name]) => name).join('; ')}`);
+    await pause();
+  }
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  const results = await checks();
+  const results = await settle(checks, process.argv.includes('--wait') ? {} : { attempts: 1 });
   for (const [ok, name] of results) console.log(`${ok ? '✓' : '✗'} ${name}`);
   process.exitCode = results.every(([ok]) => ok) ? 0 : 1;
 }
