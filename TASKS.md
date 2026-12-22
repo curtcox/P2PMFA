@@ -156,11 +156,11 @@ a check enforces. Fixes first, then tools that would have flagged each problem.
   build-disclosures.mjs:11 hard-codes six feature names to decide which statements are online. Make it a field of the statement, and export feature IDs as constants instead of bare strings in sharing.mode('…') calls.
 - [ ] Give IndexedDB one transaction helper and store-name constants in store.js ^storage-transactions
   Seven modules hand-roll db.transaction() with the same boilerplate and raw store names (alert-storage, reminder-storage, push-inbox, practice-storage, evidence-publish-storage, account-circle-storage, store). One storeTransaction(stores, work) in store.js; no other module calls db.transaction.
-- [ ] Build the vectors and vectors:write commands from one list of references ^vectors-commands
+- [/] Build the vectors and vectors:write commands from one list of references ^vectors-commands who:claude
   package.json vectors checks link_ref.py but vectors:write omits it: the two hand-kept lists have drifted. One script that loops over a single list of (reference, vectors file) pairs.
-- [ ] Derive the service worker cache version from the cached files, or check it ^sw-version
+- [/] Derive the service worker cache version from the cached files, or check it ^sw-version who:claude
   sw.js:6 VERSION ('…-80') is bumped by hand when any cached file changes, and nothing checks it. Compute it from a hash of FILES' contents with a --check in CI, so a stale cache cannot ship.
-- [ ] Remove the stale API_ROUTES comment from check-file-sizes.mjs ^size-check-comment
+- [/] Remove the stale API_ROUTES comment from check-file-sizes.mjs ^size-check-comment who:claude
   check-file-sizes.mjs:37 describes a docs:generate/API_ROUTES rule copied from another repository; it sits above the lockfile rule and is wrong here.
 - [ ] Make Phase 2 test scripts use SERVICES and one request-forwarding helper ^test-origins
   scripts/phase2-*.mjs hard-code https://hashbin.org, subetha.us, 256t.us, devicebasedauth.org and app.p2pmfa.org; the X-P2PMFA-Browser-Origin forwarding block (maxRedirects 0, timeout 15000) is copied 5 times.
