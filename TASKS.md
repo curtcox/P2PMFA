@@ -150,9 +150,9 @@ a check enforces. Fixes first, then tools that would have flagged each problem.
 - [x] Name a pair's sending and receiving direction once, in core/protocol.js ^pair-direction who:claude done:2026-12-21
   pair.role === 'a' ? 'a2b' : 'b2a' (or the reverse) is inlined 18 times in 12 files, 5 of them screens; link-sign.js:11 and presence-state.js:3 each define their own helper. Add outgoing(pair)/incoming(pair), use them everywhere, and lint against the inline form.
   outgoing(pair), incoming(pair) and opposite(direction) in core/protocol.js replace every inline copy; ESLint no-restricted-syntax rejects new ones. Unit, vectors and e2e passed.
-- [ ] Make the route table the one source for routes, setup-free routes and the pair-id pattern ^route-table
+- [/] Make the route table the one source for routes, setup-free routes and the pair-id pattern ^route-table who:claude
   app.js:115 keeps a separate list of routes that work before setup; [0-9a-f]{32} is repeated 16 times; docs/links.md and disclosure panel.route values are not checked against app.js. Put public and id patterns in the table and check docs/links.md and panel routes against it.
-- [ ] Declare online features in the disclosure statements, not in build-disclosures.mjs ^online-disclosure-field
+- [/] Declare online features in the disclosure statements, not in build-disclosures.mjs ^online-disclosure-field who:claude
   build-disclosures.mjs:11 hard-codes six feature names to decide which statements are online. Make it a field of the statement, and export feature IDs as constants instead of bare strings in sharing.mode('…') calls.
 - [ ] Give IndexedDB one transaction helper and store-name constants in store.js ^storage-transactions
   Seven modules hand-roll db.transaction() with the same boilerplate and raw store names (alert-storage, reminder-storage, push-inbox, practice-storage, evidence-publish-storage, account-circle-storage, store). One storeTransaction(stores, work) in store.js; no other module calls db.transaction.
