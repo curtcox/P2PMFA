@@ -159,8 +159,9 @@ a check enforces. Fixes first, then tools that would have flagged each problem.
 - [x] Build the vectors and vectors:write commands from one list of references ^vectors-commands who:claude done:2026-12-21
   package.json vectors checks link_ref.py but vectors:write omits it: the two hand-kept lists have drifted. One script that loops over a single list of (reference, vectors file) pairs.
   scripts/vectors.mjs runs one list in parallel for --check and --write; a unit test fails if a reference or vectors file is missing from it.
-- [/] Derive the service worker cache version from the cached files, or check it ^sw-version who:claude
+- [x] Derive the service worker cache version from the cached files, or check it ^sw-version who:claude done:2026-12-21
   sw.js:6 VERSION ('…-80') is bumped by hand when any cached file changes, and nothing checks it. Compute it from a hash of FILES' contents with a --check in CI, so a stale cache cannot ship.
+  scripts/build-sw-version.mjs sets VERSION from a hash of the cached files (npm run sw:write); npm run check:sw fails in CI and preflight when it is stale.
 - [x] Remove the stale API_ROUTES comment from check-file-sizes.mjs ^size-check-comment who:claude done:2026-12-21
   check-file-sizes.mjs:37 describes a docs:generate/API_ROUTES rule copied from another repository; it sits above the lockfile rule and is wrong here.
   Comment removed.

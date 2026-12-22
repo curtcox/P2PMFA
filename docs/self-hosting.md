@@ -13,7 +13,7 @@ a fork, or to point the app at your own service instances, change configuration 
 3. Run `npm run check:services` and `npm run check:disclosures`. They fail until a statement in
    [`disclosures/`](../disclosures/) names each new host. Review those statements by hand, because
    you are telling people who receives their information. Then run `npm run disclosures:write`.
-4. Raise `VERSION` in `app/sw.js` so installed copies fetch the new files.
+4. Run `npm run sw:write` so installed copies fetch the new files.
 
 Each service must accept its own host as its DBA audience. Your DBA instance must list the
 services in its frame; the devicebasedauth.org frames list only the default sites.

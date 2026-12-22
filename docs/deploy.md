@@ -44,8 +44,8 @@ gh variable set P2PMFA_DEPLOY_ENABLED --body true
 
 ## Before every deploy
 
-1. If any file in `app/` changed, bump `VERSION` in `app/sw.js` so installed copies pick up the
-   new files (already checked against `FILES` by `app/sw.test.js`).
+1. If any file in `app/` changed, run `npm run sw:write`. It sets `VERSION` in `app/sw.js` from the
+   cached files so installed copies pick up the new ones; `npm run check:sw` fails in CI if you forget.
 2. Run the local pre-deploy gate and browser tests on a clean checkout:
 
 ```bash
@@ -54,7 +54,7 @@ npm run test:e2e
 ```
 
 `npm run preflight` runs lint, file-size limits, disclosure checks, vendor hashes, printable-guide
-checks, guarded-line asset checks, all seven Python protocol-vector checks, unit tests (including
+checks, guarded-line asset checks, the service worker cache version, all seven Python protocol-vector checks, unit tests (including
 the static site link check and local verification of `scripts/verify-production.mjs`), reproducible
 release packaging (`release:build` + `release:verify`), and Wrangler `--dry-run` packaging for all
 three Workers.

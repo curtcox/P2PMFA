@@ -49,6 +49,7 @@ Node 22.13+ and Python 3 with `cryptography`. Run `npm install` first.
 | `npm run check:file-sizes` | Size limits with a ratchet; also the pre-push hook. |
 | `npm run check:disclosures` | Every network call in `app/`, `site/` and `guarded-line/` is declared in `disclosures/`. |
 | `npm run check:guarded-line` | The bundled guarded-line rules asset matches `app/js/red-flags.js` (`npm run guarded-line:write`). |
+| `npm run check:sw` | `VERSION` in `app/sw.js` matches a hash of the files it caches. After any change in `app/`, run `npm run sw:write` last. |
 | `npm run check:services` | `app/_headers`, `app/index.html`, site pages, Worker routes and disclosures match the origins in `app/js/services.js` (`npm run services:write`). |
 | `npm run check:vendor` | Vendored files match their recorded hashes and node_modules. |
 | `npm run serve` | App on http://localhost:8710, site on http://localhost:8711. |

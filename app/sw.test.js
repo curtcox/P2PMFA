@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { cachedFiles } from '../scripts/build-sw-version.mjs';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const SKIP = /(\.test\.js|^_headers|^\.assetsignore|^sw\.js|VENDOR\.json)$/;
@@ -17,7 +18,7 @@ function walk(dir, out = []) {
 
 describe('service worker', () => {
   it('caches every app file so the app works offline', () => {
-    const listed = [...readFileSync(join(ROOT, 'sw.js'), 'utf8').matchAll(/^\s+'([^']+)',$/gm)].map((m) => m[1]).filter((f) => f !== './');
+    const listed = cachedFiles(readFileSync(join(ROOT, 'sw.js'), 'utf8'));
     expect(listed.sort()).toEqual(walk(ROOT).sort());
   });
 });

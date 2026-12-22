@@ -26,6 +26,7 @@ for (const script of [
   'check:vendor',
   'check:guides',
   'check:guarded-line',
+  'check:sw',
   'vectors',
   'test',
   'release:build',

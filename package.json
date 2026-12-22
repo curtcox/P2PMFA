@@ -20,6 +20,8 @@
     "check:vendor": "node scripts/vendor.mjs --check",
     "check:guides": "node scripts/build-guides.mjs --check",
     "check:guarded-line": "node scripts/build-guarded-line.mjs --check",
+    "check:sw": "node scripts/build-sw-version.mjs --check",
+    "sw:write": "node scripts/build-sw-version.mjs",
     "guarded-line:write": "node scripts/build-guarded-line.mjs",
     "guides:write": "node scripts/build-guides.mjs",
     "vendor": "node scripts/vendor.mjs",

@@ -6,6 +6,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { cachedFiles } from './build-sw-version.mjs';
 import { pathToFileURL } from 'node:url';
 import { SERVICES } from '../app/js/services.js';
 
@@ -24,8 +25,7 @@ const summary = (feature) => JSON.parse(readFileSync(`disclosures/${feature}.jso
 
 /** Every asset path listed in app/sw.js FILES (excluding './'). */
 export function cachedAppFiles() {
-  const sw = readFileSync('app/sw.js', 'utf8');
-  return [...sw.matchAll(/^\s+'([^']+)',$/gm)].map((m) => m[1]).filter((f) => f !== './').map((f) => `/${f}`);
+  return cachedFiles(readFileSync('app/sw.js', 'utf8')).map((f) => `/${f}`);
 }
 
 /** Every HTML guide/printable page in site/procedures/ and site/print/. */
