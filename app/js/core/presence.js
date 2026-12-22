@@ -1,9 +1,9 @@
 /** Draft A4: independently signed, per-pair encrypted questions and answers. WebCrypto only. */
 import { concat, fromBase64Url, toBase64Url, toHex, u64be, utf8 } from './bytes.js';
+import { DIRECTIONS } from './protocol.js';
 import { toWords } from './words.js';
 
 export const PRESENCE_KINDS = Object.freeze(['money', 'secret', 'pickup', 'other']);
-const DIRECTIONS = ['a2b', 'b2a'];
 const PLAIN_SIZE = 512;
 const algorithm = { name: 'ECDSA', hash: 'SHA-256' };
 const nowSeconds = () => Math.floor(Date.now() / 1000);

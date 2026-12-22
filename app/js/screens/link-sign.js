@@ -1,5 +1,6 @@
 /** FK2: make a signed-link proof for one paired person, or verify one on this device. See spec/link-v1.md. */
 import { fromHex } from '../core/bytes.js';
+import { incoming, outgoing } from '../core/protocol.js';
 import { validLinkCid } from '../core/link-check.js';
 import { decodeLinkToken, linkStatus, openLink, sealLink } from '../core/link-sign.js';
 import { buildSignCallbackUrl, takePendingSignCallback } from '../link-callback.js';
@@ -8,8 +9,6 @@ import { listPairs } from '../store.js';
 import { TRUST, back, button, formatDate, h, link, mount, note, onLeave } from '../ui.js';
 
 const signable = pair => Boolean(pair.presence?.binding && pair.presence.privateKey && pair.presence.peerKey);
-const outgoing = pair => pair.role === 'a' ? 'a2b' : 'b2a';
-const incoming = pair => pair.role === 'a' ? 'b2a' : 'a2b';
 const context = (pair, direction) => ({ pairId: fromHex(pair.id), epoch: pair.presence.epoch, direction });
 const now = () => Math.floor(Date.now() / 1000);
 const notApproval = () => note('This only says who shared the document address. It does not mean the document is safe. It never approves a payment.');

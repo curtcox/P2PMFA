@@ -1,6 +1,7 @@
 /** Synchronous signed-check state transitions shared by foreground and worker transactions. */
+import { opposite } from './core/protocol.js';
+
 export const presenceId = (channel, id) => `${channel.pairId}:${channel.epoch}:${id}`;
-export const opposite = direction => direction === 'a2b' ? 'b2a' : 'a2b';
 
 export function requirePresencePair(state, channel) {
   const pair = state.tables.pairs.get(channel.pairId);

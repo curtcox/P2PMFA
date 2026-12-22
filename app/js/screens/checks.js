@@ -20,8 +20,8 @@ const KIND_TEXT = {
 };
 
 const keysFor = async (pair) => ({
-  mine: await P.directionKey(pair.secret, pair.role === 'a' ? 'a2b' : 'b2a'),
-  theirs: await P.directionKey(pair.secret, pair.role === 'a' ? 'b2a' : 'a2b'),
+  mine: await P.directionKey(pair.secret, P.outgoing(pair)),
+  theirs: await P.directionKey(pair.secret, P.incoming(pair)),
 });
 
 const practiceBanner = (drill) => drill && h('p', { class: 'banner practice', testid: 'practice' }, 'PRACTICE. Nothing real is being asked.');

@@ -1,10 +1,11 @@
 /** Signed-check intents use the same crash-safe encrypted outbox as callback alerts. */
 import { fromHex } from './core/bytes.js';
+import { incoming, opposite, outgoing } from './core/protocol.js';
 import { newPresenceKey, exportPresenceKey, makePresenceOffer, readPresenceOffer, presenceConfirmation,
   newPresenceQuestion, presenceDigest, sealPresence } from './core/presence.js';
 import { alertNow, alertTransaction, channelContext, requireChannel, ALERT_OUTBOX_LIMIT } from './alert-storage.js';
 import { commitPresenceBinding } from './store.js';
-import { opposite, presenceId, makeRoomForPresence, requirePresencePair } from './presence-state.js';
+import { presenceId, makeRoomForPresence, requirePresencePair } from './presence-state.js';
 
 export async function beginPresenceSetup(pairId) {
   const keys = await newPresenceKey(), publicRaw = await exportPresenceKey(keys.publicKey);
@@ -15,7 +16,7 @@ export async function beginPresenceSetup(pairId) {
     const updated = { ...pair, pendingPresence: { ...keys, publicRaw } };
     state.put('pairs', updated); return updated;
   });
-  const context = { pairId: fromHex(pairId), epoch: pair.epoch ?? 0, direction: pair.role === 'a' ? 'a2b' : 'b2a' };
+  const context = { pairId: fromHex(pairId), epoch: pair.epoch ?? 0, direction: outgoing(pair) };
   return { offer: await makePresenceOffer(pair.secret, context, pair.pendingPresence.publicKey) };
 }
 
@@ -23,7 +24,7 @@ export async function inspectPresenceOffer(pairId, offer) {
   const pair = await alertTransaction(state => state.tables.pairs.get(pairId));
   if (!pair?.pendingPresence) throw new Error('Start signing setup again.');
   const epoch = pair.epoch ?? 0, ownRaw = pair.pendingPresence.publicRaw;
-  const context = { pairId: fromHex(pairId), epoch, direction: pair.role === 'a' ? 'b2a' : 'a2b' };
+  const context = { pairId: fromHex(pairId), epoch, direction: incoming(pair) };
   const peer = await readPresenceOffer(pair.secret, context, offer.trim());
   const words = await presenceConfirmation(context, ...(pair.role === 'a' ? [ownRaw, peer.raw] : [peer.raw, ownRaw]));
   return { epoch, ownRaw, peerRaw: peer.raw, peerKey: peer.key, words };

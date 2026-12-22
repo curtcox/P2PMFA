@@ -23,6 +23,13 @@ describe('spec vectors', () => {
     expect(V.code_period_seconds).toBe(p.CODE_PERIOD_SECONDS);
   });
 
+  it('names each side\'s directions once: one sends where the other receives', () => {
+    const a = { role: 'a' }, b = { role: 'b' };
+    expect([p.outgoing(a), p.incoming(a)]).toEqual(['a2b', 'b2a']);
+    expect([p.outgoing(b), p.incoming(b)]).toEqual(['b2a', 'a2b']);
+    expect(p.DIRECTIONS.map(p.opposite)).toEqual(['b2a', 'a2b']);
+  });
+
   it('pairing: public keys, commitment, transcript, shared secret, pair id', async () => {
     const { a, b, resultA, resultB } = await pairBoth();
     expect(toHex(a.pub)).toBe(P.a_public);

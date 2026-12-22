@@ -1,7 +1,8 @@
 /** Durable UI intents for signed checks. Cryptography and outbox claims stay in their existing modules. */
 import { PRESENCE_KINDS } from './core/presence.js';
 import { alertNow, alertTransaction, requireChannel } from './alert-storage.js';
-import { requirePresencePair, opposite } from './presence-state.js';
+import { opposite } from './core/protocol.js';
+import { requirePresencePair } from './presence-state.js';
 import { queuePresence } from './presence-mailbox.js';
 
 export async function queuePresenceIntent(handle, { kind, practice = false, requestId = null, decision = null, signal, now = alertNow }) {

@@ -18,6 +18,12 @@ export const GRID_ROWS = 'ABCDEF';
 export const GRID_COLS = 6;
 export const DIRECTIONS = Object.freeze(['a2b', 'b2a']);
 
+/** The direction this device proves or sends in for a saved pair ('a2b' = A to B). */
+export const outgoing = (pair) => (pair.role === 'a' ? 'a2b' : 'b2a');
+/** The direction the other person proves or sends in for a saved pair. */
+export const incoming = (pair) => opposite(outgoing(pair));
+export const opposite = (direction) => (direction === 'a2b' ? 'b2a' : 'a2b');
+
 const subtle = () => globalThis.crypto.subtle;
 const label = (text) => utf8(text);
 

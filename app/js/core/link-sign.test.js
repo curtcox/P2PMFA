@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import vectors from '../../../spec/link-vectors.json';
 import { fromBase64Url, fromHex, toBase64Url } from './bytes.js';
-import { importSecret } from './protocol.js';
+import { importSecret, opposite } from './protocol.js';
 import { importPresenceKey, newPresenceKey } from './presence.js';
 import { LINK_TOKEN_LENGTH, decodeLinkToken, linkStatus, openLink, sealLink } from './link-sign.js';
 
 const context = v => ({ ...v.context, pairId: fromBase64Url(v.context.pairId) });
-const flip = ctx => ({ ...ctx, direction: ctx.direction === 'a2b' ? 'b2a' : 'a2b' });
+const flip = ctx => ({ ...ctx, direction: opposite(ctx.direction) });
 
 describe('FK2 signed links', () => {
   it('opens the independent Python vectors only for their pair, direction and pinned key', async () => {

@@ -1,7 +1,7 @@
 /** Durable local mailbox primitives. They grant no consent and perform no network actions. */
 import { openDatabase } from './store.js';
 import { fromHex, toHex } from './core/bytes.js';
-import { DIRECTIONS } from './core/protocol.js';
+import { DIRECTIONS, incoming, outgoing } from './core/protocol.js';
 import { sharing } from './sharing.js';
 import { subscriptionBinding } from './providers/subetha-setup.js';
 
@@ -77,7 +77,7 @@ export function createAlertChannel({ pairId, epoch, direction }, { now = alertNo
   return alertTransaction(state => {
     const pair = state.tables.pairs.get(binding.pairId);
     if (!pair || (pair.epoch ?? 0) !== epoch) throw new Error('The saved pair and alert epoch must match');
-    if (providerBinding && direction !== (providerBinding.purpose === 'send' ? (pair.role === 'a' ? 'a2b' : 'b2a') : (pair.role === 'a' ? 'b2a' : 'a2b'))) throw new Error('The alert direction must match the saved pair role');
+    if (providerBinding && direction !== (providerBinding.purpose === 'send' ? outgoing(pair) : incoming(pair))) throw new Error('The alert direction must match the saved pair role');
     if (state.tables.alertChannels.size >= ALERT_CHANNEL_LIMIT) throw new Error('Too many alert channels on this device');
     if (!sharing.state().saved || sharing.state().revision !== consent.revision) throw new Error('Sharing settings changed. Set this alert channel up again.');
     state.put('alertChannels', { ...handle, ...binding, sharingRevision: consent.revision, revoked: false, created: state.time, ...(providerBinding ? { providerBinding, verified: false } : {}) });

@@ -1,12 +1,13 @@
 /** Local receiving inbox access. No provider, consent grant, acknowledgement or retry. */
 import { alertNow, alertTransaction, requireChannel } from './alert-storage.js';
 import { openInboxAlert } from './alert-inbox.js';
+import { incoming } from './core/protocol.js';
 
 function receiving(state, handle) {
   const channel = requireChannel(state, handle, { localRead: true });
   const pair = state.tables.pairs.get(channel.pairId);
   if (!pair?.secret || !['a', 'b'].includes(pair.role) || channel.providerBinding?.purpose !== 'receive' ||
-      channel.direction !== (pair.role === 'a' ? 'b2a' : 'a2b')) throw new Error('Choose a saved receiving route for this person.');
+      channel.direction !== incoming(pair)) throw new Error('Choose a saved receiving route for this person.');
   return { channel, pair };
 }
 

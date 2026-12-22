@@ -18,15 +18,15 @@ async function modules(page) {
   await page.evaluate(async () => {
     window.m = { ...await import('/js/presence-mailbox.js'), ...await import('/js/core/presence.js'),
       ...await import('/js/store.js'), ...await import('/js/alert-storage.js'), ...await import('/js/alert-inbox.js'),
-      ...await import('/js/alert-outbox.js'), ...await import('/js/core/bytes.js') };
+      ...await import('/js/alert-outbox.js'), ...await import('/js/core/bytes.js'), ...await import('/js/core/protocol.js') };
   });
 }
 async function channels(page) {
   await modules(page);
   return page.evaluate(async id => {
     const m = window.m, p = await m.getPair(id), pairId = m.fromHex(id);
-    return { send: await m.createAlertChannel({ pairId, epoch: 0, direction: p.role === 'a' ? 'a2b' : 'b2a' }),
-      receive: await m.createAlertChannel({ pairId, epoch: 0, direction: p.role === 'a' ? 'b2a' : 'a2b' }) };
+    return { send: await m.createAlertChannel({ pairId, epoch: 0, direction: m.outgoing(p) }),
+      receive: await m.createAlertChannel({ pairId, epoch: 0, direction: m.incoming(p) }) };
   }, id);
 }
 async function receive(page, handle, row) {

@@ -3,7 +3,7 @@
  * WebCrypto only: HKDF-SHA256 and HMAC-SHA256 over existing non-extractable pair secrets.
  */
 import { concat, equalBytes, fromBase64Url, fromHex, toBase64Url, toHex, u64be, utf8 } from './bytes.js';
-import { DIRECTIONS, importHmac, subBits } from './protocol.js';
+import { DIRECTIONS, importHmac, incoming, outgoing, subBits } from './protocol.js';
 
 export const VOUCH_PREFIX = 'P2PMFAV1.';
 export const MAX_FUTURE_SKEW_SECONDS = 300;
@@ -123,7 +123,7 @@ export async function createVouchToken({ voucherPair, targetPairId, targetRole, 
   if (voucherPair.id === targetPairId) {
     throw new Error('A pair cannot vouch for itself.');
   }
-  const direction = voucherPair.role === 'a' ? 'a2b' : 'b2a';
+  const direction = outgoing(voucherPair);
   const key = await vouchKey(voucherPair.secret, direction);
   const tag = await vouchTag(key, voucherPair.id, targetPairId, issuedAt, targetRole);
   return encodeEnvelope({
@@ -176,7 +176,7 @@ export async function verifyVouchToken({ tokenText, targetPair, localPairs, nowS
   if (nowSeconds - parsed.issuedAt > MAX_AGE_SECONDS) {
     throw new Error('This vouch code is more than 7 days old. Ask for a fresh one.');
   }
-  const incomingDir = voucherPair.role === 'a' ? 'b2a' : 'a2b';
+  const incomingDir = incoming(voucherPair);
   const key = await vouchKey(voucherPair.secret, incomingDir);
   const expected = await vouchTag(key, voucherPair.id, targetPair.id, parsed.issuedAt, targetPair.role);
   if (!equalBytes(expected, parsed.tag)) {

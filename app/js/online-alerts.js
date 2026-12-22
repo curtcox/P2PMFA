@@ -1,6 +1,7 @@
 /** Explicit, tab-only signing sessions. Background receiving is separate; no credentials are saved here. */
 import { getPair } from './store.js';
 import { fromHex } from './core/bytes.js';
+import { incoming, outgoing } from './core/protocol.js';
 import { openDbaFrame, coversSubethaRequest } from './providers/dba-frame.js';
 import { approvalGrants, routeGrants, savedRoutes } from './alert-grants.js';
 import { pushTransaction } from './push-inbox.js';
@@ -71,7 +72,7 @@ export async function connectAlertProvider(pairId, config, { revision, signal, d
       const saved = await readAlertChannel(handle);
       if (saved.pairId !== pairId || JSON.stringify(saved.providerBinding) !== JSON.stringify(binding)) throw new Error('The saved alert route changed. Set it up again.');
     } else {
-      const direction = binding.purpose === 'send' ? (pair.role === 'a' ? 'a2b' : 'b2a') : (pair.role === 'a' ? 'b2a' : 'a2b');
+      const direction = binding.purpose === 'send' ? outgoing(pair) : incoming(pair);
       handle = await createAlertChannel({ pairId: fromHex(pairId), epoch: pair.epoch ?? 0, direction }, { providerBinding: binding });
     }
     combined.throwIfAborted();

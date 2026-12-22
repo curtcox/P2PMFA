@@ -3,6 +3,7 @@ import { openDatabase } from './store.js';
 import { receivePairedMessage } from './paired-message.js';
 import { applyPresenceIncoming } from './presence-state.js';
 import { ALERT_INBOX_LIMIT, ALERT_REPLAY_LIMIT } from './alert-storage.js';
+import { incoming } from './core/protocol.js';
 
 const STORES = ['alertPush', 'alertChannels', 'pairs', 'alertInbox', 'alertReplay', 'alertMeta', 'presence'];
 const now = () => Math.floor(Date.now() / 1000);
@@ -38,7 +39,7 @@ function active(state, id, time) {
       !channel?.verified || channel.revoked || channel.generation !== config.generation || channel.sharingRevision !== config.revision ||
       channel.providerBinding?.topology !== 'receiver-inbox' || channel.providerBinding.purpose !== 'receive' ||
       !pair?.secret || !['a', 'b'].includes(pair.role) || (pair.epoch ?? 0) !== channel.epoch ||
-      channel.direction !== (pair.role === 'a' ? 'b2a' : 'a2b') || time < (state.tables.alertMeta.get('clock')?.at ?? 0)) return null;
+      channel.direction !== incoming(pair) || time < (state.tables.alertMeta.get('clock')?.at ?? 0)) return null;
   return { channel, pair };
 }
 

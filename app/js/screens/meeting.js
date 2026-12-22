@@ -71,7 +71,7 @@ async function start(people, kind) {
 
 async function cards(people, kind, office) {
   const rows = await Promise.all(people.map(async (pair) => {
-    const theirs = await P.directionKey(pair.secret, pair.role === 'a' ? 'b2a' : 'a2b');
+    const theirs = await P.directionKey(pair.secret, P.incoming(pair));
     const challenge = P.makeChallenge(kind);
     return { pair, name: pair.name, result: null, challenge: toWords(challenge), expected: await P.responseWords(theirs, challenge) };
   }));

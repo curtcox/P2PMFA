@@ -1,5 +1,5 @@
 /** FK1: an explicit local check of one shared document with a user-selected pair. */
-import { directionKey, makeChallenge } from '../core/protocol.js';
+import { directionKey, incoming, makeChallenge, outgoing } from '../core/protocol.js';
 import { linkResponseWords, validLinkCid } from '../core/link-check.js';
 import { fromWords, toWords } from '../core/words.js';
 import { parseLinkCheck } from '../link-check-input.js';
@@ -63,7 +63,7 @@ async function verifier(pairId, cid, office) {
   const v = view('Shared-document question'), pair = await getPair(pairId);
   if (!v.live()) return;
   if (!pair) return v.draw(h('h1', {}, 'That pair is no longer on this device'));
-  const challenge = makeChallenge('other'), key = await directionKey(pair.secret, pair.role === 'a' ? 'b2a' : 'a2b');
+  const challenge = makeChallenge('other'), key = await directionKey(pair.secret, incoming(pair));
   const expected = await linkResponseWords(key, challenge, cid);
   const answer = result => async () => {
     if (!v.live()) return;
@@ -103,7 +103,7 @@ export async function answerLinkScreen(pairId, authorizedOffice) {
         h('p', { class: 'big' }, office ? `Did anyone at ${office.name} send this exact document to ${pair.name}?` : `Did you send this exact document to ${pair.name}?`),
         button(office ? 'Yes, we sent it' : 'Yes, I sent it', async () => {
           if (!v.live()) return;
-          const key = await directionKey(pair.secret, pair.role === 'a' ? 'a2b' : 'b2a');
+          const key = await directionKey(pair.secret, outgoing(pair));
           const response = await linkResponseWords(key, challenge, cid);
           if (!v.live()) return;
           await history(pair, 'answered', office);
