@@ -147,7 +147,7 @@ its deviation from AGENTS.md in the same commit.
 From the 2026-12-20 review: knowledge stated once, in a table or generator, and module boundaries
 a check enforces. Fixes first, then tools that would have flagged each problem.
 
-- [ ] Name a pair's sending and receiving direction once, in core/protocol.js ^pair-direction
+- [/] Name a pair's sending and receiving direction once, in core/protocol.js ^pair-direction who:claude
   pair.role === 'a' ? 'a2b' : 'b2a' (or the reverse) is inlined 18 times in 12 files, 5 of them screens; link-sign.js:11 and presence-state.js:3 each define their own helper. Add outgoing(pair)/incoming(pair), use them everywhere, and lint against the inline form.
 - [ ] Make the route table the one source for routes, setup-free routes and the pair-id pattern ^route-table
   app.js:115 keeps a separate list of routes that work before setup; [0-9a-f]{32} is repeated 16 times; docs/links.md and disclosure panel.route values are not checked against app.js. Put public and id patterns in the table and check docs/links.md and panel routes against it.
