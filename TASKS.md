@@ -192,3 +192,5 @@ a check enforces. Fixes first, then tools that would have flagged each problem.
 - [x] Run the new architecture checks in preflight and the release build, not only CI ^arch-checks-release after:import-boundaries,duplication-check,drift-checks who:claude done:2026-12-21
   Add them to scripts/preflight.mjs and to the checks before npm run deploy / release:build (docs/deploy.md), and list them in the AGENTS.md command table.
   check:duplication and check:drift run in scripts/preflight.mjs (before release:build) and in CI verify, which deploy needs; lint carries the boundaries. check:drift fails if a check is missing from either. Preflight passed.
+- [/] Share the code copied between screens ^screen-copies who:claude
+  The callback, receive and signed-check screens repeat one connection flow; account-circle and evidence-publish repeat another; the two link screens repeat their clearing view. Lower scripts/duplication-baseline.json by all 16 screen copies.
