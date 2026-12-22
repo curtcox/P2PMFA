@@ -179,11 +179,11 @@ a check enforces. Fixes first, then tools that would have flagged each problem.
   docs/architecture-checks.md: ESLint core rules for boundaries, jscpd at 50 tokens with a per-file-pair ratchet for copies, our own --check generators for drift.
 - [ ] Keep screens off store.js and providers/; move domain logic out of screens ^screen-boundaries after:storage-transactions,pair-direction
   31 of 37 screens import store.js or providers/ directly; checks.js holds key derivation and KIND_TEXT. Decide the layer screens go through, move the logic there, then enforce it with ^import-boundaries.
-- [ ] Enforce module boundaries in lint ^import-boundaries after:arch-tools-survey
+- [/] Enforce module boundaries in lint ^import-boundaries after:arch-tools-survey who:claude
   Screens may not import store.js or providers/; only store.js calls db.transaction; only providers/ call fetch. Run under npm run lint; use a ratcheted baseline until ^screen-boundaries is done, as check:file-sizes does.
-- [ ] Add copy-paste detection with a ratchet to CI ^duplication-check after:arch-tools-survey
+- [/] Add copy-paste detection with a ratchet to CI ^duplication-check after:arch-tools-survey who:claude
   Covers app/, guarded-line/, scripts/ and tests/; excludes generated files and vendor/. Baseline today's duplicates so the count can only fall, like check:file-sizes.
-- [ ] Check hand-kept lists against their source in CI ^drift-checks after:arch-tools-survey
+- [/] Check hand-kept lists against their source in CI ^drift-checks after:arch-tools-survey who:claude
   Paired package.json scripts, sw.js VERSION, docs/links.md against the route table, and generators or validators that name features or routes by hand. Each as an npm run check:* script.
 - [ ] Run the new architecture checks in preflight and the release build, not only CI ^arch-checks-release after:import-boundaries,duplication-check,drift-checks
   Add them to scripts/preflight.mjs and to the checks before npm run deploy / release:build (docs/deploy.md), and list them in the AGENTS.md command table.
