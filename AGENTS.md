@@ -68,6 +68,14 @@ Node 22.13+ and Python 3 with `cryptography`. Run `npm install` first.
 - **Plain words for people over 70.** Short sentences, large type, words not digits. No alarming
   verdicts: a failed check means "slow down and use another way", never "this is a fraud".
 - **No covert features.** Nothing that hides from the person it concerns.
+- **State each fact once.** New knowledge goes into the table, statement or generator that already
+  holds that kind of fact, never a second copy or a special case in a validator:
+  service origins in `app/js/services.js`; what a feature sends, and whether it is online, in
+  `disclosures/` (use the generated `FEATURES`); addresses and which work before setup in
+  `app/js/routes.js`; the database and its stores in `app/js/store.js`; directions, the pair-id
+  pattern and other protocol constants in `app/js/core/protocol.js`; vectors in
+  `scripts/vectors.mjs`. Import it or generate from it. If neither is possible, add a check that
+  fails when the copy differs.
 - Keep files under the size limits; split instead of growing.
 - Commit small and often; pushes to `main` deploy all three Workers after CI passes (`docs/deploy.md`).
 

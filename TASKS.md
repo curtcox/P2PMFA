@@ -167,10 +167,11 @@ a check enforces. Fixes first, then tools that would have flagged each problem.
 - [x] Remove the stale API_ROUTES comment from check-file-sizes.mjs ^size-check-comment who:claude done:2026-12-21
   check-file-sizes.mjs:37 describes a docs:generate/API_ROUTES rule copied from another repository; it sits above the lockfile rule and is wrong here.
   Comment removed.
-- [ ] Make Phase 2 test scripts use SERVICES and one request-forwarding helper ^test-origins
+- [/] Make Phase 2 test scripts use SERVICES and one request-forwarding helper ^test-origins who:claude
   scripts/phase2-*.mjs hard-code https://hashbin.org, subetha.us, 256t.us, devicebasedauth.org and app.p2pmfa.org; the X-P2PMFA-Browser-Origin forwarding block (maxRedirects 0, timeout 15000) is copied 5 times.
-- [/] Add a single-source rule to AGENTS.md ^single-source-rule who:claude
+- [x] Add a single-source rule to AGENTS.md ^single-source-rule who:claude done:2026-12-21
   New knowledge goes into the existing table, statement or generator, never a second copy or a special case in a validator; name the tables (services.js, disclosures/, route table, store.js, protocol.js).
+  Added to AGENTS.md Rules, naming each table.
 - [ ] Identify tools that would have flagged each issue from the 2026-12-20 review ^arch-tools-survey
   For each task in this section, name a tool or custom check that would have caught it (e.g. copy detection such as jscpd, import rules via ESLint no-restricted-imports, dependency-cruiser or eslint-plugin-boundaries, duplicate-literal lint, generated-list drift checks) and say why it was or was not chosen. Write it up in docs/architecture-checks.md.
 - [ ] Keep screens off store.js and providers/; move domain logic out of screens ^screen-boundaries after:storage-transactions,pair-direction
