@@ -188,5 +188,6 @@ a check enforces. Fixes first, then tools that would have flagged each problem.
 - [x] Check hand-kept lists against their source in CI ^drift-checks after:arch-tools-survey who:claude done:2026-12-21
   Paired package.json scripts, sw.js VERSION, docs/links.md against the route table, and generators or validators that name features or routes by hand. Each as an npm run check:* script.
   npm run check:drift covers paired scripts, CI/preflight/AGENTS.md lists and names in generators; check:sw and routes.test.js cover the rest.
-- [/] Run the new architecture checks in preflight and the release build, not only CI ^arch-checks-release after:import-boundaries,duplication-check,drift-checks who:claude
+- [x] Run the new architecture checks in preflight and the release build, not only CI ^arch-checks-release after:import-boundaries,duplication-check,drift-checks who:claude done:2026-12-21
   Add them to scripts/preflight.mjs and to the checks before npm run deploy / release:build (docs/deploy.md), and list them in the AGENTS.md command table.
+  check:duplication and check:drift run in scripts/preflight.mjs (before release:build) and in CI verify, which deploy needs; lint carries the boundaries. check:drift fails if a check is missing from either. Preflight passed.
