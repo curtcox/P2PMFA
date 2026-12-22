@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import { bindingGrants, createAccountCircle, verifySetup } from '../app/js/providers/account-circle.js';
 import { createCirclePolicy } from '../app/js/providers/circle-policy.js';
+import { SERVICES, audience } from '../app/js/services.js';
 
 export function publicCircleSetup(draft) {
-  return verifySetup({ version: 1, service: 'hashbin.org', binding: draft.id, gate: draft.gate,
+  return verifySetup({ version: 1, service: audience('hashbin'), binding: draft.id, gate: draft.gate,
     account_id: draft.service_account, dba_account: draft.account, issuer: draft.issuer,
     price_microdollars: draft.price_microdollars, scopes: draft.scopes }, { allowLocal: true });
 }
@@ -15,7 +16,7 @@ export async function accountCircleClient({ sites, sdk, enroll, setup, mode, los
   const signal = new AbortController().signal, sent = [];
   let lost = false;
   const request = async (url, options) => {
-    const u = new URL(url), site = { 'https://hashbin.org': 'hashbin', 'https://devicebasedauth.org': 'dba' }[u.origin];
+    const u = new URL(url), site = { [SERVICES.hashbin]: 'hashbin', [SERVICES.dba]: 'dba' }[u.origin];
     assert(site, 'The app must only address the fixed services');
     assert(!new Headers(options.headers).has('Authorization'));
     const local = sites[site] + u.pathname + u.search;

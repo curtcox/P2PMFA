@@ -5,12 +5,12 @@ import { fromDbaFrame } from './phase2-browser-dba-route.mjs';
 import { routeHashbinBrowser } from './phase2-browser-hashbin-route.mjs';
 import { publicCircleSetup } from './phase2-account-circle-adapter.mjs';
 import { verifySetup } from '../app/js/providers/account-circle.js';
+import { SERVICES } from '../app/js/services.js';
+import { forwardLocal } from './phase2-forward.mjs';
 
 export async function verifyDraftHandoff(sites, harness, device, { owner, gate, own }) {
   const { context, page } = device, appOrigin = new URL(page.url()).origin, requests = [];
-  const local = new URL(sites.hashbin);
-  assert.equal(local.protocol, 'http:'); assert.equal(local.hostname, 'localhost');
-  await context.route('https://hashbin.org/**', async route => {
+  await context.route(`${SERVICES.hashbin}/**`, async route => {
     let entry;
     try {
       const request = route.request(), url = new URL(request.url());
@@ -22,8 +22,7 @@ export async function verifyDraftHandoff(sites, harness, device, { owner, gate, 
       assert(entry.method === 'GET' || entry.method === 'POST' && entry.path === '/api/account/circle/prepare', 'The handoff must not activate, update or publish');
       let target = url, response;
       for (let redirects = 0; redirects <= 4; redirects++) {
-        response = await route.fetch({ url: `${local.origin}${target.pathname}${target.search}`,
-          headers: { ...request.headers(), 'X-P2PMFA-Browser-Origin': 'https://hashbin.org' }, maxRedirects: 0, maxRetries: 0, timeout: 15000 });
+        response = await forwardLocal(route, sites.hashbin, target, 'hashbin');
         entry.status = response.status();
         if (response.ok()) break;
         const location = response.headers().location;
@@ -39,7 +38,7 @@ export async function verifyDraftHandoff(sites, harness, device, { owner, gate, 
       harness.failures.push(`Local HashBin handoff transport failed (${entry?.path || 'frame'}: ${entry?.status || 'no response'})`); await route.abort('failed').catch(() => {});
     }
   });
-  await context.route('https://app.p2pmfa.org/**', async route => {
+  await context.route(`${SERVICES.app}/**`, async route => {
     try {
       const request = route.request(), url = new URL(request.url());
       assert(request.isNavigationRequest() && request.method() === 'GET' && url.pathname === '/' && !url.search);
@@ -65,7 +64,7 @@ export async function verifyDraftHandoff(sites, harness, device, { owner, gate, 
   await Promise.all([dialog, handoff.locator('#sign-in-btn').click()]);
   await expect(handoff.locator('.user-name')).toHaveText(owner);
   // HashBin's local sign-in leaves the home page open. Revisit the original handoff URL.
-  await handoff.goto('https://hashbin.org/circle.html');
+  await handoff.goto(`${SERVICES.hashbin}/circle.html`);
   await expect(handoff.locator('#circle-status')).toContainText('Ready to prepare');
   await handoff.getByLabel('Your DBA circle gate ID').fill(gate);
   await handoff.getByRole('button', { name: 'Prepare a draft and price', exact: true }).click();
@@ -98,7 +97,7 @@ export async function verifyDraftHandoff(sites, harness, device, { owner, gate, 
   await expect(page.getByTestId('binding-status')).toContainText('Draft saved locally');
   await expect(page.getByTestId('binding-draft')).toHaveValue('');
   const link = handoff.getByRole('link', { name: 'Open P2PMFA account circle setup', exact: true });
-  await expect(link).toHaveAttribute('href', 'https://app.p2pmfa.org/#/account-circle');
+  await expect(link).toHaveAttribute('href', `${SERVICES.app}/#/account-circle`);
   const appEvent = context.waitForEvent('page'); await link.click(); const app = await appEvent;
   await expect(app).toHaveURL(`${appOrigin}/#/account-circle`);
   await app.getByTestId('binding-file').setInputFiles({ name: download.suggestedFilename(), mimeType: 'application/json', buffer: bytes });

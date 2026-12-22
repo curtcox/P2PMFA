@@ -6,6 +6,7 @@ import { routeEvidenceBrowser } from './phase2-browser-evidence-route.mjs';
 import { operationResource } from '../app/js/providers/hashbin-operation.js';
 import { circlePracticeApproval, circlePracticeGrants } from '../app/js/providers/circle-policy.js';
 import { evidenceRecoveryGrants } from '../app/js/providers/evidence-permissions.js';
+import { audience } from '../app/js/services.js';
 
 const saved = page => page.evaluate(async () => (await import('/js/evidence-publish-storage.js')).listEvidencePublications());
 async function downloadText(page, id) {
@@ -20,9 +21,9 @@ async function approve(device, intent, recovery = false) {
   await page.getByTestId('publish-notes-consent').check();
   await page.getByTestId(recovery ? 'publish-notes-recovery-connect' : 'publish-notes-connect').click();
   const frame = page.frameLocator('iframe[title="DBA device approval"]');
-  await expect(frame.getByRole('heading', { name: 'Connect to devicebasedauth.org?' })).toBeVisible();
+  await expect(frame.getByRole('heading', { name: `Connect to ${audience('dba')}?` })).toBeVisible();
   const event = context.waitForEvent('page');
-  await frame.getByRole('button', { name: 'Review on devicebasedauth.org…', exact: true }).click();
+  await frame.getByRole('button', { name: `Review on ${audience('dba')}…`, exact: true }).click();
   const popup = await event;
   await expect(popup.getByLabel('Device name')).toBeVisible();
   await expect(popup.locator('#requested-by')).toContainText(new URL(page.url()).origin);
@@ -77,7 +78,7 @@ export async function verifyEvidencePublishingBrowser({ sites, harness, device, 
       const inbox = await until(() => api('dba', '/api/v1/group-invites', { auth: `LocalDev ${account}` }), r => r.items.some(item => item.resource === operationResource(intent)), 'encrypted-note exact approval');
       const item = inbox.items.find(item => item.resource === operationResource(intent));
       deadline = Math.max(deadline, item.not_before);
-      assert.equal(item.audience, 'hashbin.org'); assert.equal(item.action, 'hashbin:content:write');
+      assert.equal(item.audience, audience('hashbin')); assert.equal(item.action, 'hashbin:content:write');
       await api('dba', `/api/v1/group-invites/${item.id}/answer`, { method: 'POST', auth: `LocalDev ${account}`, body: { decision: 'allow' } });
       assert(Date.now() < deadline, 'The browser test must approve before the minimum wait expires');
       assert.deepEqual(await snapshot(), initial, 'Quorum must not skip the server wait');

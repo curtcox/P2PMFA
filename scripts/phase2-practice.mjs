@@ -6,6 +6,7 @@ import { until } from './phase2-api.mjs';
 import { circlePolicyGrant, createCirclePolicy } from '../app/js/providers/circle-policy.js';
 import { sealEvidence, openEvidence } from '../app/js/evidence.js';
 import { newEvidencePublication } from '../app/js/evidence-publication.js';
+import { SERVICES, audience } from '../app/js/services.js';
 
 export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll, snapshot, createProof, loseReply = true, ownerAuth, purpose = 'practice' }) {
   const notes = `Invented encrypted response notes ${crypto.randomUUID()}: called the bank.`, files = await sealEvidence(notes);
@@ -27,7 +28,7 @@ export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll,
   let authorized = false, pendingId = null, finalLost = false, polls = 0;
   const request = async (url, options) => {
     const u = new URL(url);
-    if (u.origin === 'https://devicebasedauth.org') {
+    if (u.origin === SERVICES.dba) {
       assert.equal(u.pathname, `/api/v1/circles/${gate}/policy`); assert.equal(options.method, 'GET');
       const localUrl = `${sites.dba}${u.pathname}`;
       const send = async nonce => fetch(localUrl, { ...options, headers: { ...options.headers, Authorization: `DBA ${device.credential}`,
@@ -39,7 +40,7 @@ export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll,
       }
       return new Response(response.body, { status: response.status, headers: response.headers });
     }
-    assert.equal(u.origin, 'https://hashbin.org');
+    assert.equal(u.origin, SERVICES.hashbin);
     if (options.method === 'POST') {
       assert.equal(options.body, intent.body);
       if (purpose === 'evidence') {
@@ -67,7 +68,7 @@ export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll,
       const inbox = await until(() => api('dba', '/api/v1/group-invites', { auth: `LocalDev ${account}` }),
         value => value.items.some(item => !priorInvites.get(account).has(item.id)), 'app practice circle invitation');
       const invitation = inbox.items.find(item => !priorInvites.get(account).has(item.id));
-      assert.equal(invitation.n, 2); assert.equal(invitation.audience, 'hashbin.org'); assert.equal(invitation.action, 'hashbin:content:write');
+      assert.equal(invitation.n, 2); assert.equal(invitation.audience, audience('hashbin')); assert.equal(invitation.action, 'hashbin:content:write');
       assert.equal(invitation.resource, operationResource(intent), 'Circle approvers must see the exact content address');
       await api('dba', `/api/v1/group-invites/${invitation.id}/answer`, { method: 'POST', auth: `LocalDev ${account}`, body: { decision: 'allow' } });
       response = await once(); assert.equal(response.status, 403);
@@ -96,11 +97,11 @@ export async function verifyPracticeAdapter({ api, sites, helpers, gate, enroll,
   };
   let limited = false;
   const publicTransport = async (url, options) => {
-    const u = new URL(url); assert(['https://hashbin.org', 'https://256t.us'].includes(u.origin));
+    const u = new URL(url); assert([SERVICES.hashbin, SERVICES.content].includes(u.origin));
     assert.equal(options.method, 'GET'); assert(!options.headers);
     const response = await fetch(`${sites.hashbin}${u.pathname}${u.search}`, options);
-    if (purpose === 'evidence' && u.origin === 'https://256t.us' && response.status === 200) assert.equal(await openEvidence(await response.clone().text(), files.keyFile), notes);
-    if (u.origin === 'https://256t.us' && response.status === 429) limited = true;
+    if (purpose === 'evidence' && u.origin === SERVICES.content && response.status === 200) assert.equal(await openEvidence(await response.clone().text(), files.keyFile), notes);
+    if (u.origin === SERVICES.content && response.status === 429) limited = true;
     return new Response(response.body, { status: response.status, headers: response.headers });
   };
   const feature = purpose === 'evidence' ? 'evidence-publish' : 'practice-publish';

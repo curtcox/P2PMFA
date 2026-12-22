@@ -1,12 +1,13 @@
 /** Visible sign-in through the actual pinned DBA frame and local approval page. No invented replies. */
 import assert from 'node:assert/strict';
 import { expect } from '@playwright/test';
+import { audience } from '../app/js/services.js';
 
 /** Connects one screen and reports the grants DBA asked the person to approve, or null when a saved approval covers it. */
 export async function signInWithDba(device, prefix, connected = 'Connected.') {
   const { page } = device, status = page.getByTestId(`${prefix}-status`);
   const frame = page.frameLocator('iframe[title="DBA device approval"]');
-  const consent = frame.getByRole('heading', { name: 'Connect to devicebasedauth.org?' });
+  const consent = frame.getByRole('heading', { name: `Connect to ${audience('dba')}?` });
   const state = async () => (await status.innerText()).includes(connected) ? 'connected' : await consent.isVisible() ? 'consent' : 'waiting';
   await page.getByTestId(prefix === 'alert' ? 'alert-dba-connect' : `${prefix}-connect-dba`).click();
   await expect.poll(state, { timeout: 30000 }).not.toBe('waiting');
@@ -18,7 +19,7 @@ export async function signInWithDba(device, prefix, connected = 'Connected.') {
 
 async function approve(device) {
   const opened = device.context.waitForEvent('page');
-  await device.page.frameLocator('iframe[title="DBA device approval"]').getByRole('button', { name: 'Review on devicebasedauth.org…' }).click();
+  await device.page.frameLocator('iframe[title="DBA device approval"]').getByRole('button', { name: `Review on ${audience('dba')}…` }).click();
   const popup = await opened;
   const name = popup.getByLabel('Local account name'), form = popup.locator('#approve-form');
   await expect(name.or(form).first()).toBeVisible();

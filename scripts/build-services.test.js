@@ -16,7 +16,9 @@ describe('service origins', () => {
     // The generated disclosure statements are text for people, not destinations.
     const skip = /(\.test\.js|services\.js|disclosures-(online|local)\.js)$/;
     const hosts = new RegExp(Object.values(SERVICES).map(o => new URL(o).host.replaceAll('.', '\\.')).join('|'));
-    const named = walk('app/js').filter(path => !skip.test(path) && hosts.test(read(path)));
+    const phase2 = walk('scripts').filter(path => /\/phase2-[^/]*\.mjs$/.test(path));
+    expect(phase2.length).toBeGreaterThan(20);
+    const named = [...walk('app/js'), ...phase2].filter(path => !skip.test(path) && hosts.test(read(path)));
     expect(named).toEqual([]);
   });
 

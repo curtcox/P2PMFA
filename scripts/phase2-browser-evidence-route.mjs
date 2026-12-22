@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { DBA_ORIGIN, fromDbaFrame } from './phase2-browser-dba-route.mjs';
 import { operationUrl } from '../app/js/providers/hashbin-operation.js';
+import { SERVICES } from '../app/js/services.js';
+import { forwardLocal } from './phase2-forward.mjs';
 
 export async function routeEvidenceBrowser(context, sites, appOrigin, intent, account) {
   const requests = [], failures = [];
@@ -11,7 +13,7 @@ export async function routeEvidenceBrowser(context, sites, appOrigin, intent, ac
     try {
       const request = route.request(), url = new URL(request.url()), headers = request.headers();
       const operation = [operationUrl(intent), operationUrl({ ...intent, accountId: account })].includes(url.href);
-      const meta = url.href === `https://hashbin.org/api/content/${intent.cid}`, raw = url.href === `https://256t.us/${intent.cid}`;
+      const meta = url.href === `${SERVICES.hashbin}/api/content/${intent.cid}`, raw = url.href === `${SERVICES.content}/${intent.cid}`;
       assert(operation || meta || raw, 'Only this encrypted operation and exact public bytes may be requested');
       const framed = fromDbaFrame(request);
       assert(operation ? framed && headers.authorization?.startsWith('DBA ') && headers.dpop : !framed && !headers.authorization && !headers.dpop);
@@ -19,8 +21,7 @@ export async function routeEvidenceBrowser(context, sites, appOrigin, intent, ac
       if (request.method() === 'POST') assert.equal(request.postData(), intent.body, 'Only unchanged ciphertext may be posted');
       entry = { method: request.method(), path: url.pathname, kind: operation ? 'operation' : raw ? 'raw' : 'metadata' };
       requests.push(entry);
-      const response = await route.fetch({ url: sites.hashbin + url.pathname + url.search,
-        ...(raw ? {} : { headers: { ...headers, 'X-P2PMFA-Browser-Origin': 'https://hashbin.org' } }), maxRedirects: 0, maxRetries: 0, timeout: 15000 });
+      const response = await forwardLocal(route, sites.hashbin, url, raw ? null : 'hashbin');
       entry.status = response.status();
       if (operation) {
         const reply = await response.json();
@@ -44,7 +45,7 @@ export async function routeEvidenceBrowser(context, sites, appOrigin, intent, ac
       await route.abort('failed').catch(() => {});
     }
   };
-  await context.route('https://hashbin.org/**', handle);
-  await context.route('https://256t.us/**', handle);
+  await context.route(`${SERVICES.hashbin}/**`, handle);
+  await context.route(`${SERVICES.content}/**`, handle);
   return state;
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { localApi, linkLocal, until } from './phase2-api.mjs';
 import { verifyPracticeAdapter } from './phase2-practice.mjs';
+import { audience as serviceHost } from '../app/js/services.js';
 
 export async function verifyProtectedService(sites, dbaDir) {
   const api = localApi(sites);
@@ -27,7 +28,7 @@ export async function verifyProtectedService(sites, dbaDir) {
   const enroll = async (require, limits, resources, additional = []) => {
     const pair = await generateKeyPair(false), publicJwk = await exportPublicJwk(pair.publicKey);
     const request = await signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, {
-      iat: Math.floor(Date.now() / 1000), aud: additional.some(g => g.actions.some(a => a.startsWith('dba:'))) ? ['hashbin.org', 'devicebasedauth.org'] : ['hashbin.org'],
+      iat: Math.floor(Date.now() / 1000), aud: additional.some(g => g.actions.some(a => a.startsWith('dba:'))) ? [serviceHost('hashbin'), serviceHost('dba')] : [serviceHost('hashbin')],
       grants: [{ actions: [action], ...(require ? { require } : {}), ...(limits ? { limits } : {}), ...(resources ? { resources } : {}) }, ...additional],
       device: { name: 'Local protected publisher', kind: 'server' },
     }, pair.privateKey);
@@ -39,9 +40,9 @@ export async function verifyProtectedService(sites, dbaDir) {
   const gated = await enroll({ gates: [{ any: [gate], timeout_s: 120 }] });
   const ungated = await enroll();
   const ownerAlternative = await enroll({ gates: [{ any: [gate, 'owner'], timeout_s: 120 }] });
-  const audience = await api('dba', '/api/v1/audiences/hashbin.org');
+  const audience = await api('dba', `/api/v1/audiences/${serviceHost('hashbin')}`);
   assert(audience.catalog.some(entry => entry.action === action));
-  await api('dba', '/api/v1/audiences/hashbin.org', { method: 'PATCH', auth: 'LocalDev operator', body: {
+  await api('dba', `/api/v1/audiences/${serviceHost('hashbin')}`, { method: 'PATCH', auth: 'LocalDev operator', body: {
     catalog: audience.catalog.map(entry => entry.action === action ? { ...entry, gates: { require: true, kinds: ['circle'], fail_open: false } } : entry),
   } });
 

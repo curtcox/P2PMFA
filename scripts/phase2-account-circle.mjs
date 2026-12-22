@@ -5,6 +5,7 @@ import { localApi, linkLocal, until } from './phase2-api.mjs';
 import { newPracticeIntent } from '../app/js/providers/hashbin-practice.js';
 import { operationResource } from '../app/js/providers/hashbin-operation.js';
 import { publicCircleSetup, accountCircleClient } from './phase2-account-circle-adapter.mjs';
+import { audience } from '../app/js/services.js';
 
 export async function prepareAccountCircle(sites, dbaDir) {
   const api = localApi(sites), owner = 'phase2-account-circle', helpers = ['phase2-bound-pat', 'phase2-bound-sam'];
@@ -21,7 +22,7 @@ export async function prepareAccountCircle(sites, dbaDir) {
   }
   await own('dba', `/api/v1/gates/${gate}/activate`, { method: 'POST', body: {} });
   const sdk = await import(pathToFileURL(`${dbaDir}/packages/verify/src/index.js`).href);
-  const enroll = async (grants, audiences = ['hashbin.org']) => {
+  const enroll = async (grants, audiences = [audience('hashbin')]) => {
     const pair = await sdk.generateKeyPair(false), publicJwk = await sdk.exportPublicJwk(pair.publicKey);
     const request = await sdk.signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, {
       iat: Math.floor(Date.now() / 1000), aud: audiences, grants, device: { name: 'Account binding checkpoint', kind: 'server' },

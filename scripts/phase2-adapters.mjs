@@ -7,6 +7,7 @@ import { createSubethaAdapter } from '../app/js/providers/subetha.js';
 import { createSubethaSetup } from '../app/js/providers/subetha-setup.js';
 import { createCronlyAdapter } from '../app/js/providers/cronly.js';
 import { prepareEncryptedReminder } from './phase2-alert.mjs';
+import { SERVICES, audience } from '../app/js/services.js';
 
 export function localProviderOptions(sites, authorization) {
   const values = new Map();
@@ -20,7 +21,7 @@ export function localProviderOptions(sites, authorization) {
     controls,
     signedTransport: async (url, options) => {
       assert(!new Headers(options.headers).has('Authorization'), 'The app-side transport must not hold credentials');
-      const target = new URL(url), site = { 'subetha.us': 'subetha', 'cronly.org': 'cronly' }[target.hostname];
+      const target = new URL(url), site = { [audience('subetha')]: 'subetha', [audience('cronly')]: 'cronly' }[target.hostname];
       assert(site && target.protocol === 'https:' && target.origin === `https://${target.hostname}`);
       const local = new URL(sites[site]); assert.equal(local.protocol, 'http:'); assert.equal(local.hostname, 'localhost');
       const response = await fetch(`${local.origin}${target.pathname}${target.search}`,
@@ -47,11 +48,11 @@ export async function verifySubethaAdapter(api, sites, pubAuth, readAuth, reader
     body: { scopes: [`subscribe:${topic}`], daily_cap_usd: 0.05, expires_in_s: 3600 }, expected: 201 });
   const senderAuthorization = `Bearer ${senderToken.token}`, readerAuthorization = `Bearer ${readerToken.token}`;
   const preflight = await fetch(sites.subetha, { method: 'OPTIONS', headers: {
-    Origin: 'https://app.p2pmfa.org', 'Access-Control-Request-Method': 'POST',
+    Origin: SERVICES.app, 'Access-Control-Request-Method': 'POST',
     'Access-Control-Request-Headers': 'authorization, content-type, idempotency-key',
   }, redirect: 'error', signal: AbortSignal.timeout(10000) });
   assert.equal(preflight.status, 204);
-  assert.equal(preflight.headers.get('access-control-allow-origin'), 'https://app.p2pmfa.org');
+  assert.equal(preflight.headers.get('access-control-allow-origin'), SERVICES.app);
   for (const header of ['authorization', 'content-type', 'idempotency-key']) {
     assert(preflight.headers.get('access-control-allow-headers').split(',').map(value => value.trim().toLowerCase()).includes(header));
   }

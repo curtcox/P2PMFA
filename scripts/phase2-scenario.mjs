@@ -7,6 +7,7 @@ import { verifyDeviceAlerts } from './phase2-device.mjs';
 import { verifyCronlyAdapter, verifySubethaAdapter } from './phase2-adapters.mjs';
 import { verifyReminderSetup } from './phase2-reminders.mjs';
 import { verifyCirclePolicy } from './phase2-circle-policy.mjs';
+import { SERVICES, audience } from '../app/js/services.js';
 
 export async function verifyPhase2(sites, dbaDir, { browserCheck = null } = {}) {
   const api = localApi(sites);
@@ -43,7 +44,7 @@ export async function verifyPhase2(sites, dbaDir, { browserCheck = null } = {}) 
   const pair = await generateKeyPair(false), publicJwk = await exportPublicJwk(pair.publicKey);
   const action = 'hashbin:content:delete';
   const ticket = await signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, {
-    iat: Math.floor(Date.now() / 1000), aud: ['hashbin.org'],
+    iat: Math.floor(Date.now() / 1000), aud: [audience('hashbin')],
     grants: [{ actions: [action], require: { gates: [{ any: [gate], timeout_s: 180 }] } }],
     device: { name: 'Phase 2 local check', kind: 'server' },
   }, pair.privateKey);
@@ -51,9 +52,9 @@ export async function verifyPhase2(sites, dbaDir, { browserCheck = null } = {}) 
   const issued = await api('dba', '/api/v1/enrollments/approve', { method: 'POST', body: { request: started.request } });
   const verifier = await api('dba', '/api/v1/keys', { method: 'POST', auth: 'LocalDev operator', body: { name: 'Local phase 2 verifier', scopes: ['authorize'] } });
   const ask = async () => {
-    const url = 'https://hashbin.org/api/content';
+    const url = `${SERVICES.hashbin}/api/content`;
     const proof = await createProof({ privateKey: pair.privateKey, publicJwk, method: 'POST', url, credential: issued.credential });
-    return api('dba', '/api/v1/authorize', { method: 'POST', auth: `ApiKey ${verifier.secret}`, body: { credential: issued.credential, proof, request: { method: 'POST', url }, audience: 'hashbin.org', action } });
+    return api('dba', '/api/v1/authorize', { method: 'POST', auth: `ApiKey ${verifier.secret}`, body: { credential: issued.credential, proof, request: { method: 'POST', url }, audience: audience('hashbin'), action } });
   };
 
   // A real broker-enrolled Cronly job holds only an encrypted, invented practice alert.
@@ -63,10 +64,10 @@ export async function verifyPhase2(sites, dbaDir, { browserCheck = null } = {}) 
   await api('subetha', topicPath, { method: 'PUT', auth: pubAuth, body: { policy }, expected: 201 });
   const job = 'phase2-reminder', jobPath = `/api/jobs/${job}`, oncePath = `${jobPath}/once`;
   const reminder = await prepareEncryptedReminder();
-  await api('cronly', `/api/actions/${job}`, { method: 'PUT', body: { type: 'http', method: 'POST', url: `https://subetha.us/${topic}`, headers: { Authorization: '{{dba.subetha.us}}', 'Content-Type': 'text/plain' }, body: reminder.envelope } });
+  await api('cronly', `/api/actions/${job}`, { method: 'PUT', body: { type: 'http', method: 'POST', url: `${SERVICES.subetha}/${topic}`, headers: { Authorization: `{{dba.${audience('subetha')}}}`, 'Content-Type': 'text/plain' }, body: reminder.envelope } });
   assert.equal((await api('cronly', `/api/actions/${job}`)).value.body, reminder.envelope, 'The stored job must hold ciphertext only');
   await api('cronly', jobPath, { method: 'PUT', body: { action: job, cron: null, budget: { month: 100000 } } });
-  const access = { aud: ['subetha.us'], grants: [{ actions: ['subetha:publish'], resources: [topic], limits: { spend_usd_per_month: 1 } }], lifetime_seconds: 3600 };
+  const access = { aud: [audience('subetha')], grants: [{ actions: ['subetha:publish'], resources: [topic], limits: { spend_usd_per_month: 1 } }], lifetime_seconds: 3600 };
   const pending = await api('cronly', `${jobPath}/dba`, { method: 'POST', id: 'broker-enrollment', body: { access } });
   const approval = new URL(pending.approval_url); assert.equal(approval.origin, sites.dba);
   await api('dba', '/api/v1/enrollments/approve', { method: 'POST', body: { request: approval.hash.slice(1) } });

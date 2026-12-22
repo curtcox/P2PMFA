@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { localApi, until } from './phase2-api.mjs';
+import { SERVICES, audience } from '../app/js/services.js';
 
 export async function verifyServiceBinding(sites, dbaDir) {
   const api = localApi(sites), owner = 'phase2-binding-owner';
@@ -21,18 +22,18 @@ export async function verifyServiceBinding(sites, dbaDir) {
   const resource = `service-circle:${service_circle.binding}:${gate}:${service_circle.service_account}`;
   const pair = await sdk.generateKeyPair(false), publicJwk = await sdk.exportPublicJwk(pair.publicKey);
   const signed = await sdk.signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, {
-    iat: Math.floor(Date.now() / 1000), aud: ['hashbin.org'], device: { name: 'Service binding checkpoint', kind: 'server' },
+    iat: Math.floor(Date.now() / 1000), aud: [audience('hashbin')], device: { name: 'Service binding checkpoint', kind: 'server' },
     grants: [{ actions: ['hashbin:circle:manage'], resources: [resource] }, { actions: ['hashbin:content:delete'] }],
   }, pair.privateKey);
   const started = await api('dba', '/api/v1/enrollments', { method: 'POST', auth: '', body: { request: signed } });
   const { credential } = await own('/api/v1/enrollments/approve', { method: 'POST', body: { request: started.request } });
   const { secret } = await api('dba', '/api/v1/keys', { method: 'POST', auth: 'LocalDev operator', body: { name: 'Service attachment checkpoint', scopes: ['authorize'] } });
-  const verifier = sdk.createVerifier({ audience: 'hashbin.org', issuer: sites.dba, online: { apiKey: secret } });
+  const verifier = sdk.createVerifier({ audience: audience('hashbin'), issuer: sites.dba, online: { apiKey: secret } });
   const status = (binding = service_circle.binding, account = owner, expected = 200) => api('dba', '/api/v1/service-circles/status', {
-    method: 'POST', auth: `ApiKey ${secret}`, body: { audience: 'hashbin.org', account, binding }, expected,
+    method: 'POST', auth: `ApiKey ${secret}`, body: { audience: audience('hashbin'), account, binding }, expected,
   });
   const decide = async (action, target, binding = service_circle) => {
-    const url = 'https://hashbin.org/api/content';
+    const url = `${SERVICES.hashbin}/api/content`;
     const proof = await sdk.createProof({ privateKey: pair.privateKey, publicJwk, method: 'POST', url, credential });
     return verifier.verifyOnline(new Request(url, { method: 'POST', headers: { Authorization: `DBA ${credential}`, DPoP: proof } }), { action, resource: target, service_circle: binding });
   };
@@ -42,7 +43,7 @@ export async function verifyServiceBinding(sites, dbaDir) {
   const bound = await decide('hashbin:circle:manage', resource);
   assert.equal(bound.allow, true); assert.equal(bound.expires_in, 0); assert.equal(bound.account, owner);
   assert.equal(bound.cost_microdollars, quote.price_microdollars);
-  assert.deepEqual(bound.circle_binding, { id: service_circle.binding, gate, audience: 'hashbin.org', service_account: service_circle.service_account, state: 'active', created_at: bound.circle_binding.created_at, released_at: null });
+  assert.deepEqual(bound.circle_binding, { id: service_circle.binding, gate, audience: audience('hashbin'), service_account: service_circle.service_account, state: 'active', created_at: bound.circle_binding.created_at, released_at: null });
   assert(!helpers.some(name => JSON.stringify(bound).includes(name)), 'Binding leaked a private circle roster');
   assert.deepEqual((await status()).binding, bound.circle_binding);
   await status(service_circle.binding, helpers[0], 404);

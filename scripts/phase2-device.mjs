@@ -6,6 +6,7 @@ import { createSubethaAdapter } from '../app/js/providers/subetha.js';
 import { createSubethaSetup } from '../app/js/providers/subetha-setup.js';
 import { localProviderOptions } from './phase2-adapters.mjs';
 import { prepareSignedPractice } from './phase2-alert.mjs';
+import { SERVICES, audience } from '../app/js/services.js';
 
 export async function verifyDeviceAlerts(api, sites, dbaDir, sender, receiver) {
   const topic = '@phase2bob/device_inbox';
@@ -15,7 +16,7 @@ export async function verifyDeviceAlerts(api, sites, dbaDir, sender, receiver) {
   const sdk = await import(pathToFileURL(`${dbaDir}/packages/verify/src/index.js`).href);
   const enroll = async (account, actions) => {
     const keys = await sdk.generateKeyPair(false), jwk = await sdk.exportPublicJwk(keys.publicKey);
-    const request = await sdk.signJws({ typ: 'dba-enroll+jwt', jwk }, { iat: Math.floor(Date.now() / 1000), aud: ['subetha.us'],
+    const request = await sdk.signJws({ typ: 'dba-enroll+jwt', jwk }, { iat: Math.floor(Date.now() / 1000), aud: [audience('subetha')],
       device: { name: 'P2PMFA scoped device checkpoint', kind: 'browser' },
       grants: [{ actions, resources: [topic], limits: { spend_usd_per_month: 1 } }],
     }, keys.privateKey);
@@ -23,7 +24,7 @@ export async function verifyDeviceAlerts(api, sites, dbaDir, sender, receiver) {
     const issued = await api('dba', '/api/v1/enrollments/approve', { method: 'POST', auth: `LocalDev ${account}`, body: { request: started.request } });
     const { controls } = localProviderOptions(sites, '');
     return { controls, signedTransport: async (url, options) => {
-      const u = new URL(url); assert.equal(u.origin, 'https://subetha.us');
+      const u = new URL(url); assert.equal(u.origin, SERVICES.subetha);
       assert(!new Headers(options.headers).has('Authorization'), 'The app-side transport must not receive credentials');
       // The disposable verifier receives the mapped loopback URL. Production frames sign
       // the canonical HTTPS request; only this local harness signs its actual local URL.

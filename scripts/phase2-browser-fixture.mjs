@@ -6,10 +6,10 @@ import { createStaticServer } from './serve.mjs';
 import { DBA_ORIGIN, fromDbaFrame, routeDbaBrowser } from './phase2-browser-dba-route.mjs';
 import { signInWithDba } from './phase2-browser-signin.mjs';
 import { routeHashbinBrowser } from './phase2-browser-hashbin-route.mjs';
+import { SERVICES } from '../app/js/services.js';
+import { forwardLocal } from './phase2-forward.mjs';
 
 export async function openBrowserCheckpoint(sites, ownCleanup) {
-  const local = new URL(sites.subetha);
-  assert(local.protocol === 'http:' && local.hostname === 'localhost' && local.origin === sites.subetha);
   const server = createStaticServer(fileURLToPath(new URL('../app', import.meta.url)));
   let browser, closing;
   const close = () => closing ||= (async () => {
@@ -33,8 +33,8 @@ export async function openBrowserCheckpoint(sites, ownCleanup) {
           try { return await routeDbaBrowser(route, sites); }
           catch { failures.push('Local DBA browser transport failed'); return route.abort('failed').catch(() => {}); }
         }
-        if (url.origin === 'https://hashbin.org') return routeHashbinBrowser(route, sites, { name, faults, requests, failures });
-        if (url.origin !== 'https://subetha.us') {
+        if (url.origin === SERVICES.hashbin) return routeHashbinBrowser(route, sites, { name, faults, requests, failures });
+        if (url.origin !== SERVICES.subetha) {
           failures.push(`Unexpected non-local browser destination: ${url.origin}${url.pathname}`); return route.abort('blockedbyclient');
         }
         const framed = fromDbaFrame(request), entry = { account: name, method: request.method(), path: url.pathname, authentication: framed ? 'dba' : 'none' };
@@ -45,8 +45,7 @@ export async function openBrowserCheckpoint(sites, ownCleanup) {
         try {
           // Only URL routing and local-origin CORS change. Statuses, receipts and ciphertext
           // come from the real Worker. No cookie, production request or external push is used.
-          const response = await route.fetch({ url: `${local.origin}${url.pathname}${url.search}`,
-            headers: { ...request.headers(), 'X-P2PMFA-Browser-Origin': 'https://subetha.us' }, maxRedirects: 0, maxRetries: 0, timeout: 15000 });
+          const response = await forwardLocal(route, sites.subetha, url, 'subetha');
           entry.status = response.status();
           if (!response.ok()) {
             const error = await response.json().catch(() => ({}));

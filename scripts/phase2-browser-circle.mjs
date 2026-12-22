@@ -5,6 +5,7 @@ import { localApi, linkLocal, until } from './phase2-api.mjs';
 import { openBrowserCheckpoint } from './phase2-browser-fixture.mjs';
 import { bindingGrants } from '../app/js/providers/account-circle.js';
 import { verifyDraftHandoff } from './phase2-browser-handoff.mjs';
+import { audience } from '../app/js/services.js';
 
 const rows = page => page.evaluate(async () => (await import('/js/account-circle-storage.js')).listAccountCircles());
 const selectSaved = async (page, setup) => {
@@ -18,9 +19,9 @@ async function connect(device, setup, mode, { reuse = false } = {}) {
   const status = { setup: 'Exact draft and live circle checked', review: 'Connected for read-only review', check: 'Connected for one separate HashBin status update' }[mode];
   if (!reuse) {
     const frame = page.frameLocator('iframe[title="DBA device approval"]');
-    await expect(frame.getByRole('heading', { name: 'Connect to devicebasedauth.org?' })).toBeVisible();
+    await expect(frame.getByRole('heading', { name: `Connect to ${audience('dba')}?` })).toBeVisible();
     const popupEvent = context.waitForEvent('page');
-    await frame.getByRole('button', { name: 'Review on devicebasedauth.org…', exact: true }).click();
+    await frame.getByRole('button', { name: `Review on ${audience('dba')}…`, exact: true }).click();
     const popup = await popupEvent;
     // Approval pages in the same browser retain the local owner's sign-in.
     await expect(popup.getByLabel('Local account name').or(popup.getByLabel('Device name'))).toBeVisible();

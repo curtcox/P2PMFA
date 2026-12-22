@@ -167,8 +167,9 @@ a check enforces. Fixes first, then tools that would have flagged each problem.
 - [x] Remove the stale API_ROUTES comment from check-file-sizes.mjs ^size-check-comment who:claude done:2026-12-21
   check-file-sizes.mjs:37 describes a docs:generate/API_ROUTES rule copied from another repository; it sits above the lockfile rule and is wrong here.
   Comment removed.
-- [/] Make Phase 2 test scripts use SERVICES and one request-forwarding helper ^test-origins who:claude
+- [x] Make Phase 2 test scripts use SERVICES and one request-forwarding helper ^test-origins who:claude done:2026-12-21
   scripts/phase2-*.mjs hard-code https://hashbin.org, subetha.us, 256t.us, devicebasedauth.org and app.p2pmfa.org; the X-P2PMFA-Browser-Origin forwarding block (maxRedirects 0, timeout 15000) is copied 5 times.
+  scripts/phase2-forward.mjs is the one forwarder; Phase 2 scripts take origins and audiences from services.js, checked by build-services.test.js. Browser acceptance runs in CI (phase2.yml).
 - [x] Add a single-source rule to AGENTS.md ^single-source-rule who:claude done:2026-12-21
   New knowledge goes into the existing table, statement or generator, never a second copy or a special case in a validator; name the tables (services.js, disclosures/, route table, store.js, protocol.js).
   Added to AGENTS.md Rules, naming each table.

@@ -2,12 +2,13 @@
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { createCirclePolicy } from '../app/js/providers/circle-policy.js';
+import { SERVICES, audience } from '../app/js/services.js';
 
 export async function verifyCirclePolicy(api, sites, dbaDir, gate, owner, helpers) {
   const sdk = await import(pathToFileURL(`${dbaDir}/packages/verify/src/index.js`).href);
   const keys = await sdk.generateKeyPair(false), publicJwk = await sdk.exportPublicJwk(keys.publicKey);
   const request = await sdk.signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, {
-    iat: Math.floor(Date.now() / 1000), aud: ['devicebasedauth.org'], lifetime_seconds: 3600,
+    iat: Math.floor(Date.now() / 1000), aud: [audience('dba')], lifetime_seconds: 3600,
     grants: [{ actions: ['dba:circles:read'], resources: [gate] }],
     device: { name: 'Local aggregate circle check', kind: 'server' },
   }, keys.privateKey);
@@ -52,7 +53,7 @@ export async function verifyCirclePolicy(api, sites, dbaDir, gate, owner, helper
   console.log('ok exact-circle DBA read grant, aggregate server policy, private roster exclusion and denied dashboard/edit powers');
   const signal = new AbortController().signal;
   const adapter = createCirclePolicy({ controls: { run: (_feature, work) => work({ signal }) }, request: async (url, options) => {
-    assert.equal(url, `https://devicebasedauth.org/api/v1/circles/${gate}/policy`); assert.equal(options.method, 'GET');
+    assert.equal(url, `${SERVICES.dba}/api/v1/circles/${gate}/policy`); assert.equal(options.method, 'GET');
     const { response, value } = await call('GET', `/api/v1/circles/${gate}/policy`);
     return Response.json(value, { status: response.status, headers: response.headers });
   } });
