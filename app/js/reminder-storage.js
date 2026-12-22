@@ -1,5 +1,5 @@
 /** Durable reminder intents. No credentials, automatic dispatch or automatic retries. */
-import { openDatabase } from './store.js';
+import { STORES, storeTransaction } from './store.js';
 import { FEATURES } from './disclosures.js';
 import { sharing } from './sharing.js';
 import { sealCircleAlert } from './core/circle-alert.js';
@@ -13,27 +13,17 @@ function consent(revision) {
   const state = sharing.state();
   if (!state.saved || state.revision !== revision || sharing.mode(FEATURES.reminders, state) !== 'own-account') throw new Error('Sharing changed. Reopen reminders and read the details again.');
 }
-export async function reminderTransaction(work) {
-  const db = await openDatabase();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(['settings', 'pairs', 'alertChannels'], 'readwrite', { durability: 'strict' });
-    const requests = [tx.objectStore('settings').get(KEY), tx.objectStore('pairs').getAll(), tx.objectStore('alertChannels').getAll()];
-    let remaining = requests.length, result, failure;
-    for (const req of requests) req.onsuccess = () => {
-      if (--remaining) return;
-      try {
-        const saved = requests[0].result || { rows: [], clock: 0 }, now = Date.now();
-        if (!Number.isSafeInteger(now) || now < saved.clock) throw new Error('The device clock moved back. Check its time before using reminders.');
-        saved.clock = now;
-        result = work({ rows: saved.rows, now, pairs: requests[1].result, channels: requests[2].result });
-        if (result?.then) throw new Error('Reminder transactions must be synchronous');
-        tx.objectStore('settings').put(saved, KEY);
-      } catch (error) { failure = error; tx.abort(); }
-    };
-    tx.oncomplete = () => resolve(result);
-    tx.onabort = () => reject(failure || tx.error || new Error('Reminder could not be saved.'));
-    tx.onerror = () => { failure ||= tx.error; };
-  });
+export function reminderTransaction(work) {
+  const { settings, pairs, alertChannels } = STORES;
+  return storeTransaction([settings, pairs, alertChannels], stores => [stores[settings].get(KEY), stores[pairs].getAll(), stores[alertChannels].getAll()],
+    ([saved = { rows: [], clock: 0 }, people, channels], stores) => {
+      const now = Date.now();
+      if (!Number.isSafeInteger(now) || now < saved.clock) throw new Error('The device clock moved back. Check its time before using reminders.');
+      saved.clock = now;
+      const result = work({ rows: saved.rows, now, pairs: people, channels });
+      stores[settings].put(saved, KEY);
+      return result;
+    }, { message: 'Reminder could not be saved.' });
 }
 function route(state, handle) {
   const channel = state.channels.find(row => row.id === handle?.id && row.generation === handle.generation);

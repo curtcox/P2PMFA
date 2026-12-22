@@ -1,25 +1,11 @@
 /** Separate ciphertext-only ledger. One intent per exact file; uncertainty never reopens dispatch. */
-import { openDatabase } from './store.js';
+import { ledgerTransaction } from './store.js';
 import { FEATURES } from './disclosures.js';
 import { sharing } from './sharing.js';
 import { newEvidencePublication, requireEvidenceIntent } from './evidence-publication.js';
 import { verifyOperationReceipt } from './providers/hashbin-operation.js';
 
-async function transaction(work) {
-  const db = await openDatabase();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('settings', 'readwrite', { durability: 'strict' });
-    const store = tx.objectStore('settings'), req = store.get('evidence-publish');
-    let result, failure;
-    req.onsuccess = () => {
-      try { const rows = req.result || []; result = work(rows); store.put(rows, 'evidence-publish'); }
-      catch (error) { failure = error; tx.abort(); }
-    };
-    tx.oncomplete = () => resolve(result);
-    tx.onabort = () => reject(failure || tx.error || new Error('The encrypted-file record could not be saved.'));
-    tx.onerror = () => { failure ||= tx.error; };
-  });
-}
+const transaction = work => ledgerTransaction('evidence-publish', work, 'The encrypted-file record could not be saved.');
 const agreed = revision => {
   const state = sharing.state();
   if (!state.saved || state.revision !== revision || sharing.mode(FEATURES.evidencePublish) !== 'own-account') throw new Error('Sharing changed. Reopen this page and read the details again.');

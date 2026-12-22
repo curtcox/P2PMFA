@@ -1,27 +1,11 @@
 /** Local practice ledger. Never retry an attempted upload, even after a lost reply. */
-import { openDatabase } from './store.js';
+import { ledgerTransaction } from './store.js';
 import { FEATURES } from './disclosures.js';
 import { sharing } from './sharing.js';
 import { newPracticeIntent, requirePracticeIntent } from './providers/hashbin-practice.js';
 import { verifyOperationReceipt } from './providers/hashbin-operation.js';
 
-async function transaction(work) {
-  const db = await openDatabase();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('settings', 'readwrite', { durability: 'strict' });
-    const store = tx.objectStore('settings'), req = store.get('practice-publish');
-    let result, failure;
-    req.onsuccess = () => {
-      try {
-        const rows = req.result || [];
-        result = work(rows); store.put(rows, 'practice-publish');
-      } catch (e) { failure = e; tx.abort(); }
-    };
-    tx.oncomplete = () => resolve(result);
-    tx.onabort = () => reject(failure || tx.error || new Error('Practice could not be saved'));
-    tx.onerror = () => { failure ||= tx.error; };
-  });
-}
+const transaction = work => ledgerTransaction('practice-publish', work, 'Practice could not be saved');
 export async function listPractices() {
   const rows = await transaction(list => [...list].sort((a, b) => b.created - a.created));
   await Promise.all(rows.map(row => requirePracticeIntent(row)));

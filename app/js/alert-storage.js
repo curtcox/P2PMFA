@@ -1,5 +1,5 @@
 /** Durable local mailbox primitives. They grant no consent and perform no network actions. */
-import { openDatabase } from './store.js';
+import { STORES, tableTransaction } from './store.js';
 import { fromHex, toHex } from './core/bytes.js';
 import { DIRECTIONS, incoming, outgoing } from './core/protocol.js';
 import { sharing } from './sharing.js';
@@ -10,49 +10,29 @@ export const ALERT_REPLAY_LIMIT = 1000;
 export const ALERT_CHANNEL_LIMIT = 32;
 export const ALERT_OUTBOX_LIMIT = 100;
 export const alertNow = () => Math.floor(Date.now() / 1000);
-const STORES = ['pairs', 'alertChannels', 'alertInbox', 'alertReplay', 'alertOutbox', 'alertMeta', 'presence'];
+const TABLES = [STORES.pairs, STORES.alertChannels, STORES.alertInbox, STORES.alertReplay, STORES.alertOutbox, STORES.alertMeta, STORES.presence];
 
 /** Synchronous transforms only: crypto and transports must finish outside the transaction. */
-export async function alertTransaction(work, now = alertNow) {
-  const db = await openDatabase();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES, 'readwrite', { durability: 'strict' });
-    const tables = {}, stores = Object.fromEntries(STORES.map(name => [name, tx.objectStore(name)]));
-    let remaining = STORES.length, result, failure;
-    const fail = error => { failure = error; tx.abort(); };
-    tx.oncomplete = () => resolve(result);
-    tx.onabort = () => reject(failure || tx.error || new Error('Alert storage transaction aborted'));
-    tx.onerror = () => { failure ||= tx.error; };
-    for (const name of STORES) {
-      const request = stores[name].getAll();
-      request.onsuccess = () => {
-        tables[name] = new Map(request.result.map(row => [row.id, row]));
-        if (--remaining) return;
-        try {
-          const time = now();
-          if (!Number.isSafeInteger(time) || time < 0 || time < (tables.alertMeta.get('clock')?.at ?? 0)) throw new Error('The device clock moved back. Check the time before using alerts.');
-          const put = (name, row) => { stores[name].put(row); tables[name].set(row.id, row); };
-          const remove = (name, id) => { stores[name].delete(id); tables[name].delete(id); };
-          put('alertMeta', { id: 'clock', at: time });
-          for (const row of tables.presence.values()) if (row.expires <= time && ['pending', 'waiting'].includes(row.state)) put('presence', { ...row, state: 'no-answer' });
-          const consent = sharing.state();
-          for (const row of tables.alertChannels.values()) {
-            if (!row.revoked && (!consent.saved || row.sharingRevision !== consent.revision)) put('alertChannels', { ...row, revoked: true });
-          }
-          for (const name of ['alertInbox', 'alertReplay']) {
-            for (const row of tables[name].values()) if (row.expires <= time) remove(name, row.id);
-          }
-          for (const row of tables.alertOutbox.values()) {
-            if (tables.alertChannels.get(row.channel)?.revoked && ['queued', 'unconfirmed'].includes(row.state)) {
-              put('alertOutbox', { ...row, cancelled: true, state: row.state === 'queued' ? 'cancelled' : 'unconfirmed' });
-            } else if (row.state === 'queued' && row.expires <= time) put('alertOutbox', { ...row, state: 'expired' });
-          }
-          result = work({ tables, put, remove, time });
-          if (result?.then) throw new Error('Alert transaction callbacks must be synchronous');
-        } catch (error) { fail(error); }
-      };
+export function alertTransaction(work, now = alertNow) {
+  return tableTransaction(TABLES, ({ tables, put, remove }) => {
+    const time = now();
+    if (!Number.isSafeInteger(time) || time < 0 || time < (tables.alertMeta.get('clock')?.at ?? 0)) throw new Error('The device clock moved back. Check the time before using alerts.');
+    put('alertMeta', { id: 'clock', at: time });
+    for (const row of tables.presence.values()) if (row.expires <= time && ['pending', 'waiting'].includes(row.state)) put('presence', { ...row, state: 'no-answer' });
+    const consent = sharing.state();
+    for (const row of tables.alertChannels.values()) {
+      if (!row.revoked && (!consent.saved || row.sharingRevision !== consent.revision)) put('alertChannels', { ...row, revoked: true });
     }
-  });
+    for (const name of ['alertInbox', 'alertReplay']) {
+      for (const row of tables[name].values()) if (row.expires <= time) remove(name, row.id);
+    }
+    for (const row of tables.alertOutbox.values()) {
+      if (tables.alertChannels.get(row.channel)?.revoked && ['queued', 'unconfirmed'].includes(row.state)) {
+        put('alertOutbox', { ...row, cancelled: true, state: row.state === 'queued' ? 'cancelled' : 'unconfirmed' });
+      } else if (row.state === 'queued' && row.expires <= time) put('alertOutbox', { ...row, state: 'expired' });
+    }
+    return work({ tables, put, remove, time });
+  }, { message: 'Alert storage transaction aborted' });
 }
 
 export function requireChannel(state, handle, { localRead = false } = {}) {

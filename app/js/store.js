@@ -2,10 +2,16 @@
  * Local storage for the ID app: IndexedDB in this browser only. Pair secrets are stored as
  * non-extractable CryptoKeys, which IndexedDB keeps without exposing their bytes.
  *
- * Stores: settings, pairs, history, grids, sharing; alert channels, inbox, replay, outbox, meta.
+ * This is the only module that opens a transaction (lint). Others use storeTransaction(), or
+ * tableTransaction() and ledgerTransaction() below, and name stores with STORES.
  */
 const DB_NAME = 'p2pmfa';
 const DB_VERSION = 5;
+export const STORES = Object.freeze({
+  settings: 'settings', pairs: 'pairs', history: 'history', grids: 'grids', sharing: 'sharing', presence: 'presence',
+  alertChannels: 'alertChannels', alertInbox: 'alertInbox', alertReplay: 'alertReplay', alertOutbox: 'alertOutbox',
+  alertMeta: 'alertMeta', alertPush: 'alertPush',
+});
 let dbPromise = null;
 
 function open() {
@@ -20,17 +26,17 @@ function open() {
     req.onupgradeneeded = (event) => {
       const db = req.result;
       if (event.oldVersion < 1) {
-        db.createObjectStore('settings');
-        db.createObjectStore('pairs', { keyPath: 'id' });
-        const history = db.createObjectStore('history', { keyPath: 'n', autoIncrement: true });
+        db.createObjectStore(STORES.settings);
+        db.createObjectStore(STORES.pairs, { keyPath: 'id' });
+        const history = db.createObjectStore(STORES.history, { keyPath: 'n', autoIncrement: true });
         history.createIndex('pairId', 'pairId');
-        db.createObjectStore('grids', { keyPath: 'id' });
+        db.createObjectStore(STORES.grids, { keyPath: 'id' });
       }
-      if (event.oldVersion < 2) db.createObjectStore('sharing', { keyPath: 'id' });
-      if (event.oldVersion < 5) db.createObjectStore('presence', { keyPath: 'id' });
-      if (event.oldVersion < 4) db.createObjectStore('alertPush', { keyPath: 'id' });
+      if (event.oldVersion < 2) db.createObjectStore(STORES.sharing, { keyPath: 'id' });
+      if (event.oldVersion < 5) db.createObjectStore(STORES.presence, { keyPath: 'id' });
+      if (event.oldVersion < 4) db.createObjectStore(STORES.alertPush, { keyPath: 'id' });
       if (event.oldVersion < 3) {
-        for (const name of ['alertChannels', 'alertInbox', 'alertReplay', 'alertOutbox', 'alertMeta']) db.createObjectStore(name, { keyPath: 'id' });
+        for (const name of [STORES.alertChannels, STORES.alertInbox, STORES.alertReplay, STORES.alertOutbox, STORES.alertMeta]) db.createObjectStore(name, { keyPath: 'id' });
       }
     };
     req.onsuccess = () => {
@@ -43,78 +49,102 @@ function open() {
   return dbPromise;
 }
 
-// Shared connection and version-change handling for atomic mailbox transactions.
+// Browser tests inspect the database through this. App code uses the transactions below.
 export { open as openDatabase };
 
-async function run(storeName, mode, fn) {
+/**
+ * One atomic transaction. `read(stores)` starts requests; when all have finished, `work(results,
+ * stores)` changes the stores and returns the value this resolves to once everything is saved.
+ * `work` must be synchronous: finish crypto and transports first. If it throws, nothing is saved
+ * and this rejects with that error.
+ * @param {string[]} names from STORES
+ * @param {(stores: Record<string, IDBObjectStore>) => IDBRequest[]} read
+ */
+export async function storeTransaction(names, read, work, { mode = 'readwrite', durability = 'strict', message = 'Your change could not be saved.' } = {}) {
   const db = await open();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(storeName, mode);
-    const store = tx.objectStore(storeName);
-    let result;
-    const req = fn(store);
-    if (req) req.onsuccess = () => { result = req.result; };
+    const tx = db.transaction(names, mode, { durability });
+    const stores = Object.fromEntries(names.map((name) => [name, tx.objectStore(name)]));
+    let result, failure;
     tx.oncomplete = () => resolve(result);
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
+    tx.onabort = () => reject(failure || tx.error || new Error(message));
+    tx.onerror = () => { failure ||= tx.error; };
+    const requests = read(stores);
+    let remaining = requests.length;
+    for (const request of requests) request.onsuccess = () => {
+      if (--remaining) return;
+      try {
+        result = work(requests.map((done) => done.result), stores);
+        if (result?.then) throw new Error('Storage transactions must be synchronous');
+      } catch (error) { failure = error; tx.abort(); }
+    };
   });
 }
 
-export const getSetting = (key) => run('settings', 'readonly', (s) => s.get(key));
-export const setSetting = (key, value) => run('settings', 'readwrite', (s) => s.put(value, key));
+/** Loads whole stores of rows keyed by `id`. put() and remove() keep `tables` and the disk in step. */
+export function tableTransaction(names, work, options) {
+  return storeTransaction(names, (stores) => names.map((name) => stores[name].getAll()), (results, stores) => {
+    const tables = Object.fromEntries(names.map((name, i) => [name, new Map(results[i].map((row) => [row.id, row]))]));
+    return work({
+      tables,
+      put(name, row) { stores[name].put(row); tables[name].set(row.id, row); },
+      remove(name, id) { stores[name].delete(id); tables[name].delete(id); },
+    });
+  }, options);
+}
 
-export const listPairs = async () => (await run('pairs', 'readonly', (s) => s.getAll())).sort((a, b) => a.name.localeCompare(b.name));
-export const getPair = (id) => run('pairs', 'readonly', (s) => s.get(id));
+/** Changes one list saved whole under a settings key. `work` edits `rows` in place. */
+export function ledgerTransaction(key, work, message) {
+  return storeTransaction([STORES.settings], ({ settings }) => [settings.get(key)], ([saved], { settings }) => {
+    const rows = saved || [];
+    const result = work(rows);
+    settings.put(rows, key);
+    return result;
+  }, { message });
+}
+
+const run = (name, mode, request) => storeTransaction([name], (stores) => [request(stores[name])], ([result]) => result, { mode, durability: 'default' });
+
+export const getSetting = (key) => run(STORES.settings, 'readonly', (s) => s.get(key));
+export const setSetting = (key, value) => run(STORES.settings, 'readwrite', (s) => s.put(value, key));
+
+export const listPairs = async () => (await run(STORES.pairs, 'readonly', (s) => s.getAll())).sort((a, b) => a.name.localeCompare(b.name));
+export const getPair = (id) => run(STORES.pairs, 'readonly', (s) => s.get(id));
 export const putPair = (pair) => changePair(pair.id, pair);
 export const deletePair = (id) => changePair(id, null);
 
 /** Pair deletion/epoch changes retire mailboxes in the same transaction as the key change. */
-async function changePair(id, pair) {
-  const db = await open();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(['pairs', 'history', 'alertChannels', 'alertInbox', 'alertOutbox', 'alertPush', 'presence'], 'readwrite', { durability: 'strict' });
-    const pairs = tx.objectStore('pairs');
-    const old = pairs.get(id);
-    let failure;
-    old.onsuccess = () => {
-      try {
-      if (typeof pair === 'function') pair = pair(old.result);
-      if (pair && old.result && ((old.result.epoch ?? 0) !== (pair.epoch ?? 0) || old.result.role !== pair.role)) {
-        pair = { ...pair }; delete pair.presence; delete pair.pendingPresence;
-      }
-      if (!pair || old.result && ((old.result.epoch ?? 0) !== (pair.epoch ?? 0) || old.result.role !== pair.role || old.result.presence?.binding !== pair.presence?.binding)) {
-        const signed = tx.objectStore('presence').getAll();
-        signed.onsuccess = () => { for (const row of signed.result) if (row.pairId === id) tx.objectStore('presence').put({ ...row, state: 'closed' }); };
-        const request = tx.objectStore('alertChannels').getAll();
-        request.onsuccess = () => {
-          const channels = new Set(request.result.filter(row => row.pairId === id).map(row => row.id));
-          for (const channel of channels) tx.objectStore('alertChannels').delete(channel);
-          const pushes = tx.objectStore('alertPush').getAll();
-          pushes.onsuccess = () => {
-            for (const row of pushes.result) if (channels.has(row.id)) tx.objectStore('alertPush').put({ ...row, enabled: false, status: 'needs-removal' });
-          };
-          for (const name of ['alertInbox', 'alertOutbox']) {
-            const rows = tx.objectStore(name).getAll();
-            rows.onsuccess = () => {
-              for (const row of rows.result) if (channels.has(row.channel)) {
-                if (name === 'alertInbox') tx.objectStore(name).delete(row.id);
-                else if (['queued', 'unconfirmed'].includes(row.state)) tx.objectStore(name).put({ ...row, cancelled: true, state: row.state === 'queued' ? 'cancelled' : 'unconfirmed' });
-              }
-            };
-          }
-        };
-      }
-      if (pair) pairs.put(pair);
-      else {
-        pairs.delete(id);
-        const cursor = tx.objectStore('history').index('pairId').openCursor(IDBKeyRange.only(id));
-        cursor.onsuccess = () => { if (cursor.result) { cursor.result.delete(); cursor.result.continue(); } };
-      }
-      } catch (error) { failure = error; tx.abort(); }
-    };
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(failure || tx.error || new Error('The pair change could not be saved'));
+function changePair(id, pair) {
+  const { pairs, history, alertChannels, alertInbox, alertOutbox, alertPush, presence } = STORES;
+  return storeTransaction([pairs, history, alertChannels, alertInbox, alertOutbox, alertPush, presence], (stores) => [stores[pairs].get(id)], ([old], stores) => {
+    if (typeof pair === 'function') pair = pair(old);
+    const rekeyed = pair && old && ((old.epoch ?? 0) !== (pair.epoch ?? 0) || old.role !== pair.role);
+    if (rekeyed) { pair = { ...pair }; delete pair.presence; delete pair.pendingPresence; }
+    if (!pair || rekeyed || old && old.presence?.binding !== pair.presence?.binding) retireRoutes(id, stores);
+    if (pair) stores[pairs].put(pair);
+    else {
+      stores[pairs].delete(id);
+      const cursor = stores[history].index('pairId').openCursor(IDBKeyRange.only(id));
+      cursor.onsuccess = () => { if (cursor.result) { cursor.result.delete(); cursor.result.continue(); } };
+    }
+  }, { message: 'The pair change could not be saved' });
+}
+
+/** Closes every signed check, mailbox and background route of one pair, inside changePair's transaction. */
+function retireRoutes(id, stores) {
+  const { alertChannels, alertInbox, alertOutbox, alertPush, presence } = STORES;
+  const each = (name, change) => {
+    const rows = stores[name].getAll();
+    rows.onsuccess = () => { for (const row of rows.result) change(row, stores[name]); };
+  };
+  each(presence, (row, store) => { if (row.pairId === id) store.put({ ...row, state: 'closed' }); });
+  const channels = new Set();
+  // Requests in one transaction run in order, so `channels` is complete before the rest are read.
+  each(alertChannels, (row, store) => { if (row.pairId === id) { channels.add(row.id); store.delete(row.id); } });
+  each(alertPush, (row, store) => { if (channels.has(row.id)) store.put({ ...row, enabled: false, status: 'needs-removal' }); });
+  each(alertInbox, (row, store) => { if (channels.has(row.channel)) store.delete(row.id); });
+  each(alertOutbox, (row, store) => {
+    if (channels.has(row.channel) && ['queued', 'unconfirmed'].includes(row.state)) store.put({ ...row, cancelled: true, state: row.state === 'queued' ? 'cancelled' : 'unconfirmed' });
   });
 }
 
@@ -129,37 +159,26 @@ export function commitPresenceBinding(id, candidate) {
 }
 
 /** Records one check: kind (code|request|grid|refresh), result (verified|failed|declined|unanswered). */
-export const addHistory = (entry) => run('history', 'readwrite', (s) => s.add({ at: Date.now(), ...entry }));
-export const historyFor = (pairId) => run('history', 'readonly', (s) => s.index('pairId').getAll(pairId));
-export const allHistory = () => run('history', 'readonly', (s) => s.getAll());
+export const addHistory = (entry) => run(STORES.history, 'readwrite', (s) => s.add({ at: Date.now(), ...entry }));
+export const historyFor = (pairId) => run(STORES.history, 'readonly', (s) => s.index('pairId').getAll(pairId));
+export const allHistory = () => run(STORES.history, 'readonly', (s) => s.getAll());
 
-export const listGrids = () => run('grids', 'readonly', (s) => s.getAll());
-export const getGrid = (id) => run('grids', 'readonly', (s) => s.get(id));
-export const putGrid = (grid) => run('grids', 'readwrite', (s) => s.put(grid));
-export const deleteGrid = (id) => run('grids', 'readwrite', (s) => s.delete(id));
+export const listGrids = () => run(STORES.grids, 'readonly', (s) => s.getAll());
+export const getGrid = (id) => run(STORES.grids, 'readonly', (s) => s.get(id));
+export const putGrid = (grid) => run(STORES.grids, 'readwrite', (s) => s.put(grid));
+export const deleteGrid = (id) => run(STORES.grids, 'readwrite', (s) => s.delete(id));
 
 export const SHARING_HISTORY_LIMIT = 100;
-export const sharingHistory = async () => (await run('sharing', 'readonly', (s) => s.getAll())).sort((a, b) => b.at - a.at || b.id.localeCompare(a.id));
-export const clearSharingHistory = () => run('sharing', 'readwrite', (s) => s.clear());
+export const sharingHistory = async () => (await run(STORES.sharing, 'readonly', (s) => s.getAll())).sort((a, b) => b.at - a.at || b.id.localeCompare(a.id));
+export const clearSharingHistory = () => run(STORES.sharing, 'readwrite', (s) => s.clear());
 
 /** Payload-free disclosure snapshots only. A transaction prevents concurrent-tab lost writes. */
-export async function recordSharing(entry) {
-  const db = await open();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('sharing', 'readwrite');
-    const store = tx.objectStore('sharing');
-    const request = store.getAll();
-    request.onsuccess = () => {
-      const entries = request.result.filter((item) => item.id !== entry.id).concat(entry)
-        .sort((a, b) => b.at - a.at || b.id.localeCompare(a.id));
-      store.put(entry);
-      for (const old of entries.slice(SHARING_HISTORY_LIMIT)) store.delete(old.id);
-    };
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
-  });
-}
+export const recordSharing = (entry) => storeTransaction([STORES.sharing], ({ sharing }) => [sharing.getAll()], ([saved], { sharing }) => {
+  const entries = saved.filter((item) => item.id !== entry.id).concat(entry)
+    .sort((a, b) => b.at - a.at || b.id.localeCompare(a.id));
+  sharing.put(entry);
+  for (const old of entries.slice(SHARING_HISTORY_LIMIT)) sharing.delete(old.id);
+}, { durability: 'default' });
 
 /** Deletes every pair, grid, setting and history entry on this device. */
 export async function wipe() {

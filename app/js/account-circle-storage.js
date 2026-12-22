@@ -1,22 +1,11 @@
 /** Durable binding ledger. Attempts never reopen; proof reads never release protection. */
-import { openDatabase } from './store.js';
+import { ledgerTransaction } from './store.js';
 import { sharing } from './sharing.js';
 import { FEATURE, verifySetup, verifySaved, verifyRelease } from './providers/account-circle.js';
 
 const fail = () => new Error('The saved account circle was not confirmed. Reopen it before continuing.');
 const clone = value => structuredClone(value);
-async function transaction(work) {
-  const db = await openDatabase();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('settings', 'readwrite', { durability: 'strict' }), store = tx.objectStore('settings'), req = store.get(FEATURE);
-    let result, failure;
-    req.onsuccess = () => {
-      try { const rows = req.result || []; result = clone(work(rows)); store.put(rows, FEATURE); }
-      catch (e) { failure = e; tx.abort(); }
-    };
-    tx.oncomplete = () => resolve(result); tx.onabort = () => reject(failure || tx.error || fail()); tx.onerror = () => { failure ||= tx.error; };
-  });
-}
+const transaction = work => ledgerTransaction(FEATURE, rows => clone(work(rows)), fail().message);
 function fence(revision, signal) {
   signal.throwIfAborted(); const s = sharing.state();
   if (!s.saved || s.revision !== revision || sharing.mode(FEATURE) !== 'own-account') throw fail();

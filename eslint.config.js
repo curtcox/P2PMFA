@@ -11,6 +11,11 @@ const PAIR_ID = {
   selector: 'Literal[regex.pattern=/(^|[^A-Z])\\[0-9a-f\\]\\{32\\}/]',
   message: 'Use isPairId() or PAIR_ID_PATTERN from app/js/core/protocol.js.',
 };
+// Only store.js opens transactions, so every write is atomic and reports failure the same way.
+const TRANSACTION = [
+  'CallExpression[callee.property.name=/^(transaction|objectStore)$/]',
+  'ImportSpecifier[imported.name="openDatabase"]',
+].map((selector) => ({ selector, message: 'Use storeTransaction, tableTransaction or ledgerTransaction from app/js/store.js.' }));
 // Feature IDs come from disclosures/*.json, through the generated FEATURES constants.
 const FEATURE_ID = [
   'CallExpression[callee.object.name=/^(sharing|controls)$/][callee.property.name=/^(mode|allow|run)$/][arguments.0.type="Literal"]',
@@ -52,6 +57,10 @@ export default [
   {
     files: ['app/js/**/*.js', 'app/sw.js'],
     ignores: ['app/js/core/protocol.js', '**/*.test.js'],
+    rules: { 'no-restricted-syntax': ['error', DIRECTION, PAIR_ID, ...TRANSACTION, ...FEATURE_ID] },
+  },
+  {
+    files: ['app/js/store.js'],
     rules: { 'no-restricted-syntax': ['error', DIRECTION, PAIR_ID, ...FEATURE_ID] },
   },
 ];

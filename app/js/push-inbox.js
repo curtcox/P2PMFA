@@ -1,36 +1,15 @@
 /** Service-worker inbox: local crypto/storage only. No credentials, frames or remote requests. */
-import { openDatabase } from './store.js';
+import { STORES, tableTransaction } from './store.js';
 import { receivePairedMessage } from './paired-message.js';
 import { applyPresenceIncoming } from './presence-state.js';
 import { ALERT_INBOX_LIMIT, ALERT_REPLAY_LIMIT } from './alert-storage.js';
 import { incoming } from './core/protocol.js';
 
-const STORES = ['alertPush', 'alertChannels', 'pairs', 'alertInbox', 'alertReplay', 'alertMeta', 'presence'];
+const TABLES = [STORES.alertPush, STORES.alertChannels, STORES.pairs, STORES.alertInbox, STORES.alertReplay, STORES.alertMeta, STORES.presence];
 const now = () => Math.floor(Date.now() / 1000);
 
-export async function pushTransaction(work) {
-  const db = await openDatabase();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES, 'readwrite', { durability: 'strict' });
-    const tables = {}, stores = Object.fromEntries(STORES.map(name => [name, tx.objectStore(name)]));
-    let left = STORES.length, result, failure;
-    tx.oncomplete = () => resolve(result);
-    tx.onabort = () => reject(failure || tx.error || new Error('Background settings could not be saved'));
-    tx.onerror = () => { failure ||= tx.error; };
-    for (const name of STORES) {
-      const req = stores[name].getAll();
-      req.onsuccess = () => {
-        tables[name] = new Map(req.result.map(row => [row.id, row]));
-        if (--left) return;
-        try {
-          result = work({ tables, time: now(), put: (name, row) => { stores[name].put(row); tables[name].set(row.id, row); },
-            remove: (name, id) => { stores[name].delete(id); tables[name].delete(id); } });
-          if (result?.then) throw new Error('Background storage work must be synchronous');
-        } catch (error) { failure = error; tx.abort(); }
-      };
-    }
-  });
-}
+export const pushTransaction = (work) => tableTransaction(TABLES, (state) => work({ ...state, time: now() }),
+  { message: 'Background settings could not be saved' });
 
 function active(state, id, time) {
   const config = state.tables.alertPush.get(id), global = state.tables.alertPush.get('state');
