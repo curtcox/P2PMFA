@@ -31,6 +31,8 @@ jobs:
       - run: npm run check:guides
       - run: npm run check:guarded-line
       - run: npm run check:sw
+      - run: npm run check:duplication
+      - run: npm run check:drift
       - run: npm run vectors
       - run: npm test
       - run: npx playwright install --with-deps chromium webkit

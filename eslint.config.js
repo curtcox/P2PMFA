@@ -1,5 +1,6 @@
 import js from '@eslint/js';
 import globals from 'globals';
+import { screenRules } from './scripts/import-boundaries.mjs';
 
 // A pair's direction is worked out once, in core/protocol.js.
 const DIRECTION = {
@@ -63,4 +64,14 @@ export default [
     files: ['app/js/store.js'],
     rules: { 'no-restricted-syntax': ['error', DIRECTION, PAIR_ID, ...FEATURE_ID] },
   },
+  {
+    // Requests leave the app from one folder, where disclosures/ and consent are checked.
+    files: ['app/js/**/*.js'],
+    ignores: ['app/js/providers/**', '**/*.test.js'],
+    rules: {
+      'no-restricted-globals': ['error', { name: 'fetch', message: 'Only app/js/providers/ may make requests.' }],
+      'no-restricted-properties': ['error', ...['globalThis', 'window', 'self'].map((object) => ({ object, property: 'fetch', message: 'Only app/js/providers/ may make requests.' }))],
+    },
+  },
+  ...screenRules(),
 ];

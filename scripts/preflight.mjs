@@ -27,6 +27,8 @@ for (const script of [
   'check:guides',
   'check:guarded-line',
   'check:sw',
+  'check:duplication',
+  'check:drift',
   'vectors',
   'test',
   'release:build',

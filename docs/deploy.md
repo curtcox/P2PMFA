@@ -54,7 +54,8 @@ npm run test:e2e
 ```
 
 `npm run preflight` runs lint, file-size limits, disclosure checks, vendor hashes, printable-guide
-checks, guarded-line asset checks, the service worker cache version, all seven Python protocol-vector checks, unit tests (including
+checks, guarded-line asset checks, the service worker cache version, the architecture checks
+([`architecture-checks.md`](architecture-checks.md)), all seven Python protocol-vector checks, unit tests (including
 the static site link check and local verification of `scripts/verify-production.mjs`), reproducible
 release packaging (`release:build` + `release:verify`), and Wrangler `--dry-run` packaging for all
 three Workers.

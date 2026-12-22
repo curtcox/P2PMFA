@@ -45,11 +45,14 @@ Node 22.13+ and Python 3 with `cryptography`. Run `npm install` first.
 |---------|-----|
 | `npm test` | Unit tests (Vitest). Run before every commit. |
 | `npm run vectors` | Recomputes every vectors file in `spec/` with its Python reference and compares (`npm run vectors:write`; list in `scripts/vectors.mjs`). |
-| `npm run lint` | ESLint. 0 errors. |
+| `npm run lint` | ESLint. 0 errors. Includes the module boundaries in [`docs/architecture-checks.md`](docs/architecture-checks.md). |
 | `npm run check:file-sizes` | Size limits with a ratchet; also the pre-push hook. |
 | `npm run check:disclosures` | Every network call in `app/`, `site/` and `guarded-line/` is declared in `disclosures/`. |
 | `npm run check:guarded-line` | The bundled guarded-line rules asset matches `app/js/red-flags.js` (`npm run guarded-line:write`). |
 | `npm run check:sw` | `VERSION` in `app/sw.js` matches a hash of the files it caches. After any change in `app/`, run `npm run sw:write` last. |
+| `npm run check:guides` | Printable guides in the app and site match their source (`npm run guides:write`). |
+| `npm run check:duplication` | No new copied code (jscpd). The baseline counts copies per pair of files and only goes down (`-- --update-baseline`). |
+| `npm run check:drift` | Every generator has a check, every check runs in CI, preflight and this table, and no generator names features or routes by hand. |
 | `npm run check:services` | `app/_headers`, `app/index.html`, site pages, Worker routes and disclosures match the origins in `app/js/services.js` (`npm run services:write`). |
 | `npm run check:vendor` | Vendored files match their recorded hashes and node_modules. |
 | `npm run serve` | App on http://localhost:8710, site on http://localhost:8711. |
