@@ -177,7 +177,7 @@ a check enforces. Fixes first, then tools that would have flagged each problem.
 - [x] Identify tools that would have flagged each issue from the 2026-12-20 review ^arch-tools-survey who:claude done:2026-12-21
   For each task in this section, name a tool or custom check that would have caught it (e.g. copy detection such as jscpd, import rules via ESLint no-restricted-imports, dependency-cruiser or eslint-plugin-boundaries, duplicate-literal lint, generated-list drift checks) and say why it was or was not chosen. Write it up in docs/architecture-checks.md.
   docs/architecture-checks.md: ESLint core rules for boundaries, jscpd at 50 tokens with a per-file-pair ratchet for copies, our own --check generators for drift.
-- [ ] Keep screens off store.js and providers/; move domain logic out of screens ^screen-boundaries after:storage-transactions,pair-direction
+- [/] Keep screens off store.js and providers/; move domain logic out of screens ^screen-boundaries after:storage-transactions,pair-direction who:claude
   31 of 37 screens import store.js or providers/ directly; checks.js holds key derivation and KIND_TEXT. Decide the layer screens go through, move the logic there, then enforce it with ^import-boundaries.
 - [x] Enforce module boundaries in lint ^import-boundaries after:arch-tools-survey who:claude done:2026-12-21
   Screens may not import store.js or providers/; only store.js calls db.transaction; only providers/ call fetch. Run under npm run lint; use a ratcheted baseline until ^screen-boundaries is done, as check:file-sizes does.
