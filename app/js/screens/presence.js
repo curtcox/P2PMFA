@@ -1,4 +1,4 @@
-import { getPair } from '../store.js';
+import { getPair } from '../pairs.js';
 import { beginPresenceSetup, inspectPresenceOffer, confirmPresenceSetup } from '../presence-mailbox.js';
 import { back, button, h, link, mount, note, onLeave, wordsBlock } from '../ui.js';
 import { missingPairScreen } from './not-found.js';

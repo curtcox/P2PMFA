@@ -1,17 +1,17 @@
-import { cleanName } from '../messages.js';
-import { allHistory, getSetting, listGrids, listPairs, setSetting } from '../store.js';
+import { checkedWithin } from '../checks.js';
+import { listPairs } from '../pairs.js';
+import { listSheets } from '../paper-sheets.js';
+import { getMyName, saveMyName } from '../profile.js';
 import { button, go, h, link, mount, note, trustBadge } from '../ui.js';
 import { listSavedAlerts } from '../saved-alerts.js';
 import { RELATIONS, relationOf } from '../relations.js';
-import { OFFICE_SETTING, officeOf } from '../office.js';
+import { getOffice } from '../office.js';
 
 export async function setupScreen() {
-  const current = (await getSetting('myName')) || '';
+  const current = (await getMyName()) || '';
   const input = h('input', { type: 'text', value: current, maxlength: '40', autocomplete: 'given-name', testid: 'my-name', 'aria-describedby': 'name-help' });
   const save = async () => {
-    const name = cleanName(input.value);
-    if (!name) return input.focus();
-    await setSetting('myName', name);
+    if (!await saveMyName(input.value)) return input.focus();
     go('#/');
   };
   input.addEventListener('keydown', (e) => e.key === 'Enter' && save());
@@ -25,23 +25,19 @@ export async function setupScreen() {
     link('What this app sends', '#/disclosures', '', 'disclosures'));
 }
 
-const lastCheck = (history, pairId) => history.filter((x) => x.pairId === pairId).sort((a, b) => b.at - a.at)[0];
-const DAY = 24 * 3600 * 1000;
+const MONTH = 30 * 24 * 3600 * 1000;
 
 export async function homeScreen() {
   const requestedHash = location.hash;
-  const [pairs, grids, history, myName, officeSetting] = await Promise.all([listPairs(), listGrids(), allHistory(), getSetting('myName'), getSetting(OFFICE_SETTING)]);
-  const office = officeOf(officeSetting);
+  const [pairs, sheets, recent, myName, office] = await Promise.all([listPairs(), listSheets(), checkedWithin(MONTH), getMyName(), getOffice()]);
   const unread = (await listSavedAlerts().catch(() => [])).filter(row => !row.read).length;
   if (location.hash !== requestedHash) return;
   const items = pairs.map((p) => {
-    const last = lastCheck(history, p.id);
-    const stale = !last || Date.now() - last.at > 30 * DAY;
     return h('li', {},
       h('a', { href: `#/p/${p.id}`, class: 'pair-link', testid: `pair-${p.name}` },
         h('strong', {}, p.name), ' ', trustBadge(p.trust, p.vouchedBy),
         RELATIONS[relationOf(p)].short && [' ', h('span', { class: 'badge', testid: 'relation-badge' }, RELATIONS[relationOf(p)].short)],
-        h('small', {}, stale ? 'No practice in the last month' : 'Practised recently')));
+        h('small', {}, recent.has(p.id) ? 'Practised recently' : 'No practice in the last month')));
   });
   mount('',
     h('h1', {}, `Hello, ${myName}`),
@@ -52,7 +48,7 @@ export async function homeScreen() {
       : h('p', {}, 'You have not paired with anyone yet. Pair with each person you want to be able to check, ideally in person.'),
     h('div', { class: 'actions' },
       link('Pair with someone', '#/pair', 'primary', 'pair-new'),
-      link(grids.length ? 'Paper code sheets' : 'Paper sheet for someone without a smartphone', '#/grid', '', 'grids')),
+      link(sheets.length ? 'Paper code sheets' : 'Paper sheet for someone without a smartphone', '#/grid', '', 'grids')),
     h('h2', {}, 'If a call or message feels wrong'),
     link('Slow down: pause this call or message', '#/slow-down', 'primary', 'slow-down-go'),
     link('Check a suspicious message or call', '#/red-flags', '', 'red-flags-go'),

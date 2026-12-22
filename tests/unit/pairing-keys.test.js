@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { pairingKeys } from '../../app/js/screens/pair.js';
+import { pairingKeys } from '../../app/js/pairing.js';
 
 const failure = name => new DOMException('Invented failure', name);
 

@@ -1,6 +1,9 @@
 /** Opt-in data-flow gate. No transport or credentials live here. See docs/sharing.md. */
 import { DISCLOSURES } from './disclosures.js';
-import { recordSharing } from './store.js';
+import { clearSharingHistory, recordSharing, sharingHistory } from './store.js';
+
+/** The local list of what this app sent, newest first. */
+export { clearSharingHistory, sharingHistory };
 
 const KEY = 'p2pmfa-sharing-v1';
 const CONSENT_KEY = 'p2pmfa-sharing-consent-v1';

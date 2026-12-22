@@ -4,8 +4,10 @@
  * The protocol is unchanged: this module only adds staff names to the local log, office wording
  * for the special question, and a plain-text copy of the log. Nothing here is sent anywhere.
  */
+import { KIND_TEXT } from './request-kinds.js';
+import { allHistory, getSetting, listPairs, setSetting } from './store.js';
 
-export const OFFICE_SETTING = 'office';
+const OFFICE_SETTING = 'office';
 export const STAFF_KEY = 'p2pmfa-office-staff';
 export const OFFICE_NAME_MAX = 60;
 export const STAFF_NAME_MAX = 40;
@@ -19,7 +21,21 @@ export function officeOf(setting) {
   return name ? { name } : null;
 }
 
-export const cleanOfficeName = (value) => clean(value, OFFICE_NAME_MAX);
+/** This device's office, or null when it is not an office device. */
+export const getOffice = async () => officeOf(await getSetting(OFFICE_SETTING));
+
+/** Makes this an office device, or renames it. Returns false when the name is empty. */
+export async function saveOffice(value) {
+  const office = officeOf({ name: value });
+  if (office) await setSetting(OFFICE_SETTING, office);
+  return Boolean(office);
+}
+
+export async function removeOffice() {
+  await setSetting(OFFICE_SETTING, null);
+  setStaff('');
+}
+
 export const cleanStaffName = (value) => clean(value, STAFF_NAME_MAX);
 
 /** The staff name typed in this tab. It lasts until the tab closes or someone changes it. */
@@ -44,7 +60,7 @@ export function setStaff(name, storage = globalThis.sessionStorage) {
 
 /** The relay question an office answers before reading response words (spec §4). */
 export function officeQuestion(office, pairName, kind) {
-  const about = { money: 'money', secret: 'a code or password', pickup: 'meeting them', other: 'anything' }[kind] || 'anything';
+  const about = (KIND_TEXT[kind] || KIND_TEXT.other).office;
   return `Did someone at ${office.name} contact ${pairName} about ${about} today?`;
 }
 
@@ -81,6 +97,8 @@ export function officeLog(pairs, history, limit = 500) {
       practice: Boolean(row.drill),
     }));
 }
+
+export const loadOfficeLog = async () => officeLog(await listPairs(), await allHistory());
 
 const stamp = (ms) => new Date(ms).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 

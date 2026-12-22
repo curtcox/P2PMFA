@@ -1,5 +1,5 @@
 /** Explicit one-time provider reads. Saved-message viewing and background setup are separate. */
-import { getPair } from '../store.js';
+import { getPair } from '../pairs.js';
 import { listProviderAlertChannels } from '../alert-storage.js';
 import { connectSavedAlertRoute } from '../saved-route-session.js';
 import { disconnectAlertProvider, pollProviderAlerts } from '../online-alerts.js';

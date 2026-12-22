@@ -1,26 +1,8 @@
 {
-  "about.js": [
-    "store.js"
-  ],
   "account-circle.js": [
     "providers/account-circle.js",
     "providers/circle-policy.js",
     "providers/dba-frame.js"
-  ],
-  "alerts.js": [
-    "store.js"
-  ],
-  "call-log.js": [
-    "store.js"
-  ],
-  "callback.js": [
-    "store.js"
-  ],
-  "checks.js": [
-    "store.js"
-  ],
-  "disclosures.js": [
-    "store.js"
   ],
   "evidence-publish.js": [
     "providers/circle-policy.js",
@@ -28,73 +10,12 @@
     "providers/evidence-permissions.js",
     "providers/hashbin-operation.js"
   ],
-  "evidence.js": [
-    "store.js"
-  ],
-  "grid.js": [
-    "store.js"
-  ],
-  "home.js": [
-    "store.js"
-  ],
-  "inbox.js": [
-    "store.js"
-  ],
-  "limits.js": [
-    "store.js"
-  ],
-  "link-check.js": [
-    "store.js"
-  ],
-  "link-sign.js": [
-    "store.js"
-  ],
-  "meeting.js": [
-    "store.js"
-  ],
-  "office.js": [
-    "store.js"
-  ],
-  "pair.js": [
-    "store.js"
-  ],
-  "pairview.js": [
-    "store.js"
-  ],
   "practice.js": [
     "providers/circle-policy.js",
     "providers/dba-frame.js",
     "providers/hashbin-operation.js"
   ],
-  "presence.js": [
-    "store.js"
-  ],
-  "prompts.js": [
-    "store.js"
-  ],
-  "receive.js": [
-    "store.js"
-  ],
   "reminders.js": [
-    "providers/cronly-setup.js",
-    "store.js"
-  ],
-  "response.js": [
-    "store.js"
-  ],
-  "signed-check.js": [
-    "store.js"
-  ],
-  "slowdown.js": [
-    "store.js"
-  ],
-  "tokens.js": [
-    "store.js"
-  ],
-  "unlock.js": [
-    "store.js"
-  ],
-  "vouch.js": [
-    "store.js"
+    "providers/cronly-setup.js"
   ]
 }

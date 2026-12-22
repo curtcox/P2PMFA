@@ -1,5 +1,5 @@
 /** Short signed-check flow using already verified routes. No provider work happens on open. */
-import { getPair } from '../store.js';
+import { getPair } from '../pairs.js';
 import { listProviderAlertChannels } from '../alert-storage.js';
 import { connectSavedAlertRoute } from '../saved-route-session.js';
 import { disconnectAlertProvider } from '../online-alerts.js';

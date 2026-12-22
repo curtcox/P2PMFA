@@ -1,5 +1,4 @@
-import { authenticateUnlock, enrollUnlock, securityKeyAvailable, unlockAvailable } from '../device-unlock.js';
-import { getSetting, setSetting } from '../store.js';
+import { authenticateUnlock, enrollUnlock, savedUnlock, saveUnlock, securityKeyAvailable, turnOffUnlock, unlockAvailable } from '../device-unlock.js';
 import { back, button, go, h, link, mount, mountLocked, note, resumeScreens } from '../ui.js';
 
 let unlocked = false;
@@ -9,7 +8,7 @@ let attempt = null;
 let revision = 0;
 
 export async function initializeUnlock() {
-  const saved = await getSetting('deviceUnlock');
+  const saved = await savedUnlock();
   enabled = !!saved;
   kind = saved?.attachment === 'cross-platform' ? 'cross-platform' : 'platform';
   unlocked = false;
@@ -39,7 +38,7 @@ function lockedScreen() {
     attempt = controller;
     unlock.disabled = true;
     try {
-      const saved = await getSetting('deviceUnlock');
+      const saved = await savedUnlock();
       if (!saved) throw new Error('Missing unlock key');
       await authenticateUnlock(saved, controller.signal);
       if (current !== revision || controller.signal.aborted) return;
@@ -71,10 +70,10 @@ export async function unlockSettingsScreen() {
     attempt = controller;
     btn.disabled = true;
     try {
-      const saved = enabled ? await getSetting('deviceUnlock') : await enrollUnlock(controller.signal, attachment);
+      const saved = enabled ? await savedUnlock() : await enrollUnlock(controller.signal, attachment);
       if (enabled) await authenticateUnlock(saved, controller.signal);
       if (current !== revision || controller.signal.aborted) return;
-      await setSetting('deviceUnlock', enabled ? null : saved);
+      await (enabled ? turnOffUnlock() : saveUnlock(saved));
       enabled = !enabled;
       kind = enabled ? (saved.attachment === 'cross-platform' ? 'cross-platform' : 'platform') : 'platform';
       if (!enabled) resumeScreens();

@@ -107,11 +107,20 @@ const run = (name, mode, request) => storeTransaction([name], (stores) => [reque
 
 export const getSetting = (key) => run(STORES.settings, 'readonly', (s) => s.get(key));
 export const setSetting = (key, value) => run(STORES.settings, 'readwrite', (s) => s.put(value, key));
+/** Changes one setting as it is saved now. `change(saved)` returns the new value. */
+export const updateSetting = (key, change) => storeTransaction([STORES.settings], ({ settings }) => [settings.get(key)], ([saved], { settings }) => {
+  settings.put(change(saved), key);
+});
 
 export const listPairs = async () => (await run(STORES.pairs, 'readonly', (s) => s.getAll())).sort((a, b) => a.name.localeCompare(b.name));
 export const getPair = (id) => run(STORES.pairs, 'readonly', (s) => s.get(id));
 export const putPair = (pair) => changePair(pair.id, pair);
 export const deletePair = (id) => changePair(id, null);
+/** Changes the pair as it is saved now, in one step, so a stale screen cannot undo another change. */
+export const updatePair = (id, change) => changePair(id, (saved) => {
+  if (!saved) throw new Error('This pair is no longer on this device.');
+  return change(saved);
+});
 
 /** Pair deletion/epoch changes retire mailboxes in the same transaction as the key change. */
 function changePair(id, pair) {
@@ -166,6 +175,13 @@ export const allHistory = () => run(STORES.history, 'readonly', (s) => s.getAll(
 export const listGrids = () => run(STORES.grids, 'readonly', (s) => s.getAll());
 export const getGrid = (id) => run(STORES.grids, 'readonly', (s) => s.get(id));
 export const putGrid = (grid) => run(STORES.grids, 'readwrite', (s) => s.put(grid));
+/** `change(grid)` edits the saved sheet in place; this resolves to what it returns. */
+export const updateGrid = (id, change) => storeTransaction([STORES.grids], ({ grids }) => [grids.get(id)], ([saved], { grids }) => {
+  if (!saved) throw new Error('This sheet is no longer on this device.');
+  const result = change(saved);
+  grids.put(saved);
+  return result;
+});
 export const deleteGrid = (id) => run(STORES.grids, 'readwrite', (s) => s.delete(id));
 
 export const SHARING_HISTORY_LIMIT = 100;

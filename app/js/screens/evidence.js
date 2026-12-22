@@ -1,10 +1,10 @@
 import { MAX_BUNDLE_BYTES, MAX_KEY_BYTES, openEvidence, sealEvidence } from '../evidence.js';
 import { responseText } from '../safety-guides.js';
-import { getSetting } from '../store.js';
+import { getNotes } from '../response-notes.js';
 import { back, button, h, link, mount, note, onLeave } from '../ui.js';
 
 export async function evidenceExportScreen() {
-  const record = await getSetting('responseNotes');
+  const record = await getNotes();
   if (!record) return mount('No response notes', back('#/response'), h('h1', {}, 'No notes to save yet'), link('Get help and start notes', '#/response'));
   const error = h('p', { role: 'alert', testid: 'evidence-error' });
   const files = h('div', { testid: 'evidence-files', 'aria-live': 'polite' });

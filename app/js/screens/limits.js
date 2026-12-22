@@ -1,10 +1,10 @@
 import { SERVICES } from '../services.js';
 import { LIMIT_CHOICES, LIMIT_STEPS, GUIDE_SOURCES } from '../safety-guides.js';
-import { getSetting, setSetting } from '../store.js';
+import { savedLimits, saveLimit } from '../limits.js';
 import { back, button, formatDate, go, h, link, mount, note } from '../ui.js';
 
 export async function limitsScreen(index) {
-  const saved = (await getSetting('limitsCheckup')) || {};
+  const saved = await savedLimits();
   const step = LIMIT_STEPS[index];
   if (!step) return overview(saved);
   const status = saved[step.id];
@@ -14,8 +14,7 @@ export async function limitsScreen(index) {
     if (busy) return;
     busy = true;
     try {
-      const latest = (await getSetting('limitsCheckup')) || {};
-      await setSetting('limitsCheckup', { ...latest, [step.id]: { choice, at: Date.now() } });
+      await saveLimit(step.id, choice);
       go(index + 1 < LIMIT_STEPS.length ? `#/limits/${index + 1}` : '#/limits');
     } catch {
       busy = false;

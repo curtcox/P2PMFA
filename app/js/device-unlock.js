@@ -3,6 +3,13 @@
  * No attestation, server, account, or biometric data is requested or stored by this app.
  */
 import { concat, equalBytes, randomBytes, toBase64Url, utf8 } from './core/bytes.js';
+import { getSetting, setSetting } from './store.js';
+
+const SETTING = 'deviceUnlock';
+/** The credential that unlocks this app, or nothing when device unlock is off. */
+export const savedUnlock = () => getSetting(SETTING);
+export const saveUnlock = (credential) => setSetting(SETTING, credential);
+export const turnOffUnlock = () => setSetting(SETTING, null);
 
 const digest = async (bytes) => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
 const invalid = () => { throw new Error('The device did not unlock. Try again.'); };

@@ -1,5 +1,5 @@
 import { SERVICES } from '../services.js';
-import { getPair } from '../store.js';
+import { getPair } from '../pairs.js';
 import { listProviderAlertChannels, readAlertChannel, closeAlertChannel } from '../alert-storage.js';
 import { connectAlertProvider, disconnectAlertProvider, sendProviderAlert, checkPreviousProviderAlert,
   confirmProviderSender, verifyProviderReceiver, pollProviderAlerts, readSavedProviderAlerts } from '../online-alerts.js';

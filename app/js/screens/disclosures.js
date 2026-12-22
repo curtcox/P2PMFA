@@ -1,7 +1,6 @@
 import { DISCLOSURES, FEATURES } from '../disclosures.js';
 import { stopBackgroundAlerts } from '../background-alerts.js';
-import { sharing } from '../sharing.js';
-import { clearSharingHistory, sharingHistory } from '../store.js';
+import { clearSharingHistory, sharing, sharingHistory } from '../sharing.js';
 import { back, button, formatDate, h, link, mount, note, onLeave } from '../ui.js';
 
 const results = {

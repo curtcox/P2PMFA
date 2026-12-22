@@ -1,11 +1,10 @@
 /** FK1: an explicit local check of one shared document with a user-selected pair. */
-import { directionKey, incoming, makeChallenge, outgoing } from '../core/protocol.js';
-import { linkResponseWords, validLinkCid } from '../core/link-check.js';
-import { fromWords, toWords } from '../core/words.js';
+import { answerAboutDocument, askAboutDocument, readDocumentQuestion, recordCheck } from '../checks.js';
+import { validLinkCid } from '../core/link-check.js';
 import { parseLinkCheck } from '../link-check-input.js';
-import { addHistory, getPair, listPairs } from '../store.js';
-import { currentStaff } from '../office.js';
-import { getOffice, withStaff } from './office.js';
+import { getOffice } from '../office.js';
+import { getPair, listPairs } from '../pairs.js';
+import { withStaff } from './office.js';
 import { missingPairScreen } from './not-found.js';
 import { back, button, h, link, mount, note, onLeave, trustBadge, wordInputs, wordsBlock } from '../ui.js';
 
@@ -28,10 +27,7 @@ function view(title, backHash = '#/check') {
   return { draw, live };
 }
 
-async function history(pair, result, office) {
-  await addHistory({ pairId: pair.id, kind: 'request', requestKind: 'shared-link', result, drill: false,
-    ...(office ? { staff: currentStaff() } : {}) });
-}
+const record = (pair, result) => recordCheck(pair, { kind: 'request', requestKind: 'shared-link', result });
 
 export async function linkCheckScreen() {
   let cid;
@@ -54,20 +50,19 @@ export async function linkCheckScreen() {
       const pair = pairs.find(row => row.id === select.value);
       if (!pair) { error.textContent = 'Choose someone you already paired with.'; return; }
       const chosenCid = input.value;
-      if (office) return withStaff(office, requestedHash, () => verifier(pair.id, chosenCid, office));
-      return verifier(pair.id, chosenCid, null);
+      if (office) return withStaff(office, requestedHash, () => verifier(pair.id, chosenCid));
+      return verifier(pair.id, chosenCid);
     }, 'primary', 'link-start'), warning(), link('Slow down', '#/slow-down'));
 }
 
-async function verifier(pairId, cid, office) {
+async function verifier(pairId, cid) {
   const v = view('Shared-document question'), pair = await getPair(pairId);
   if (!v.live()) return;
   if (!pair) return v.draw(h('h1', {}, 'That pair is no longer on this device'));
-  const challenge = makeChallenge('other'), key = await directionKey(pair.secret, incoming(pair));
-  const expected = await linkResponseWords(key, challenge, cid);
+  const { challenge, expected } = await askAboutDocument(pair, cid);
   const answer = result => async () => {
     if (!v.live()) return;
-    await history(pair, result, office);
+    await record(pair, result);
     v.draw(h('h1', { testid: 'link-result' }, result === 'verified' ? 'The words matched for this document' : 'Slow down and use another way'),
       note(result === 'verified' ? 'This checks the paired device and this document address. It does not mean the document is safe or approve a payment.'
         : 'End this call. Call them on a number you already had. Do not send money, passwords or codes.'),
@@ -75,7 +70,7 @@ async function verifier(pairId, cid, office) {
   };
   v.draw(h('h1', {}, `Ask ${pair.name} about this shared link or document`), trustBadge(pair.trust, pair.vouchedBy), address(cid),
     note('Ask: did you send me this exact document? They must use the address from their own copy.'),
-    h('p', {}, 'Say these two challenge words. Do not read the answer below to them.'), wordsBlock(toWords(challenge), 'link-challenge'),
+    h('p', {}, 'Say these two challenge words. Do not read the answer below to them.'), wordsBlock(challenge, 'link-challenge'),
     note('They open this app, choose your name, then “Answer a shared-link check”. They enter these two words and their document address.'),
     h('p', {}, 'They should answer:'), wordsBlock(expected, 'link-expected'),
     button('Same words', answer('verified'), 'primary', 'link-same'),
@@ -95,24 +90,23 @@ export async function answerLinkScreen(pairId, authorizedOffice) {
     h('label', {}, 'Document address (CID) from your own copy', input), typed.el, error,
     button('Review this document check', () => {
       if (!v.live()) return;
-      const challenge = fromWords(typed.read()), cid = input.value;
-      if (!validLinkCid(cid) || !challenge || challenge.length !== 2 || challenge[0] >> 6 !== 3) {
+      const question = readDocumentQuestion(typed.read()), cid = input.value;
+      if (!validLinkCid(cid) || !question) {
         error.textContent = 'Use your complete document address and their two shared-link challenge words.'; return;
       }
       v.draw(h('h1', { testid: 'link-kind' }, 'A SHARED LINK OR DOCUMENT'), address(cid),
         h('p', { class: 'big' }, office ? `Did anyone at ${office.name} send this exact document to ${pair.name}?` : `Did you send this exact document to ${pair.name}?`),
         button(office ? 'Yes, we sent it' : 'Yes, I sent it', async () => {
           if (!v.live()) return;
-          const key = await directionKey(pair.secret, outgoing(pair));
-          const response = await linkResponseWords(key, challenge, cid);
+          const response = await answerAboutDocument(pair, question, cid);
           if (!v.live()) return;
-          await history(pair, 'answered', office);
+          await record(pair, 'answered');
           v.draw(h('h1', {}, `Read these to ${pair.name}`), wordsBlock(response, 'link-response'),
             link('Done', `#/p/${pairId}`, 'primary', 'link-done'));
         }, 'primary', 'link-yes'),
         button('No, or I do not know', async () => {
           if (!v.live()) return;
-          await history(pair, 'declined', office);
+          await record(pair, 'declined');
           v.draw(h('h1', { testid: 'link-not-me' }, 'Do not read any words'),
             note(`End this call. Call ${pair.name} on a number you already had. Tell them you did not send this document.`),
             link('Done', `#/p/${pairId}`, 'primary', 'link-done'));

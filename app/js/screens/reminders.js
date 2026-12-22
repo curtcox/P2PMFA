@@ -1,6 +1,6 @@
 import { SERVICES } from '../services.js';
 import { allProviderAlertChannels } from '../alert-storage.js';
-import { listPairs } from '../store.js';
+import { listPairs } from '../pairs.js';
 import { sharing } from '../sharing.js';
 import { DISCLOSURES, FEATURES } from '../disclosures.js';
 import { reminderDefinitions } from '../providers/cronly-setup.js';

@@ -3,11 +3,9 @@
  * shows M3; B scans it. Both then compare three words aloud before the pair is saved.
  * Any step done by pasting text instead of scanning marks the pair as "remote" (lower trust).
  */
-import { toHex } from '../core/bytes.js';
-import * as P from '../core/protocol.js';
-import { decode, encode } from '../messages.js';
+import { decode } from '../messages.js';
+import { beginPairing, comparePairing, firstCode, heardFrom, heardThird, savePairing, secondCode, thirdCode } from '../pairing.js';
 import { startScanner, qrSvg } from '../qr.js';
-import { getSetting, putPair, addHistory, getPair } from '../store.js';
 import { back, button, go, h, link, mount, note, onLeave, wordsBlock } from '../ui.js';
 
 export async function pairScreen(mode) {
@@ -22,29 +20,13 @@ export async function pairScreen(mode) {
         link('They started; I will join', '#/pair/join', '', 'pair-join'),
         link('Vouch for two people pairing at a distance', '#/vouch', 'quiet', 'pair-vouch')));
   }
-  const keys = await pairingKeys();
-  if (!keys) {
+  const state = await beginPairing(mode === 'start' ? 'a' : 'b');
+  if (!state) {
     return mount('Pair', back('#/pair'), h('h1', {}, 'Please update this browser'),
       h('p', {}, 'Pairing needs a newer browser (Safari 17, Chrome 133, Firefox 130 or later). Your existing pairs still work.'));
   }
-  const state = { role: mode === 'start' ? 'a' : 'b', keys, myName: await getSetting('myName'), remote: false };
   if (state.role === 'a') stepA1(state);
   else stepB1(state);
-}
-
-/**
- * Keys for one pairing, or null when this browser has no X25519. Only NotSupportedError means
- * that: a browser that has it can still fail to make a key once, so any other error is tried again.
- */
-export async function pairingKeys(create = P.newPairingKeys) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await create();
-    } catch (error) {
-      if (error?.name === 'NotSupportedError') return null;
-      if (attempt === 5) throw new Error('This device could not make a pairing key. Nothing was saved. Please try again.', { cause: error });
-    }
-  }
 }
 
 /** A code to show: QR plus a "send as text instead" fallback. */
@@ -105,8 +87,7 @@ function scanCode(expected, onMessage, testid, state) {
 const progress = (n) => h('p', { class: 'step' }, `Step ${n} of 4`);
 
 async function stepA1(state) {
-  state.commit = await P.commitment(state.keys.pub, state.keys.nonce);
-  const text = encode({ t: 'm1', commit: state.commit, name: state.myName });
+  const text = await firstCode(state);
   mount('Pair', back('#/pair'), progress(1), h('h1', {}, 'Let them scan this'),
     h('p', {}, 'On their phone they tap "Pair with someone", then "They started; I will join".'),
     showCode(text, 'First pairing code', 'm1', state),
@@ -116,29 +97,29 @@ async function stepA1(state) {
 function stepA2(state) {
   mount('Pair', back('#/pair'), progress(2), h('h1', {}, 'Scan their code'),
     scanCode('m2', (msg) => {
-      state.peer = { pub: msg.pub, nonce: msg.nonce, name: msg.name };
+      heardFrom(state, msg);
       stepA3(state);
     }, 'm2', state));
 }
 
-async function stepA3(state) {
-  const text = encode({ t: 'm3', pub: state.keys.pub, nonce: state.keys.nonce });
+function stepA3(state) {
+  const text = thirdCode(state);
   mount('Pair', back('#/pair'), progress(3), h('h1', {}, 'Let them scan this one too'),
     showCode(text, 'Third pairing code', 'm3', state),
-    button('Next: compare words', () => finish(state, { pubA: state.keys.pub, nonceA: state.keys.nonce, pubB: state.peer.pub, nonceB: state.peer.nonce }), 'primary', 'next'));
+    button('Next: compare words', () => finish(state), 'primary', 'next'));
 }
 
 function stepB1(state) {
   mount('Pair', back('#/pair'), progress(1), h('h1', {}, 'Scan their code'),
     h('p', {}, 'They should be showing a code on "Let them scan this".'),
     scanCode('m1', (msg) => {
-      state.peer = { commit: msg.commit, name: msg.name };
+      heardFrom(state, msg);
       stepB2(state);
     }, 'm1', state));
 }
 
 function stepB2(state) {
-  const text = encode({ t: 'm2', pub: state.keys.pub, nonce: state.keys.nonce, name: state.myName });
+  const text = secondCode(state);
   mount('Pair', back('#/pair'), progress(2), h('h1', {}, 'Let them scan this'),
     showCode(text, 'Second pairing code', 'm2', state),
     button('Next: scan their next code', () => stepB3(state), 'primary', 'next'));
@@ -147,8 +128,8 @@ function stepB2(state) {
 function stepB3(state) {
   mount('Pair', back('#/pair'), progress(3), h('h1', {}, 'Scan their next code'),
     scanCode('m3', async (msg) => {
-      if (!(await P.checkCommitment(state.peer.commit, msg.pub, msg.nonce))) return failed('Their codes do not belong together.');
-      finish(state, { pubA: msg.pub, nonceA: msg.nonce, pubB: state.keys.pub, nonceB: state.keys.nonce });
+      if (!await heardThird(state, msg)) return failed('Their codes do not belong together.');
+      finish(state);
     }, 'm3', state));
 }
 
@@ -158,26 +139,22 @@ function failed(reason) {
     link('Start again', '#/pair', 'primary'));
 }
 
-async function finish(state, transcript) {
-  let result;
+async function finish(state) {
+  let compared;
   try {
-    result = await P.finishPairing({ role: state.role, privateKey: state.keys.privateKey, ...transcript });
+    compared = await comparePairing(state);
   } catch {
     return failed('Their code could not be used.');
   }
-  const id = toHex(result.pairId);
-  const existing = await getPair(id);
-  const nameInput = h('input', { type: 'text', value: existing?.name || state.peer.name || '', maxlength: '40', testid: 'pair-name' });
+  const nameInput = h('input', { type: 'text', value: compared.name, maxlength: '40', testid: 'pair-name' });
   mount('Compare words', progress(4), h('h1', {}, 'Read these words to each other'),
     h('p', {}, 'Both phones should show the same three words.'),
-    wordsBlock(result.confirm, 'confirm-words'),
+    wordsBlock(compared.words, 'confirm-words'),
     h('label', {}, 'Their name, as you want to see it', nameInput),
     h('div', { class: 'actions' },
       button('The words match', async () => {
-        const trust = state.remote ? 'remote' : 'in-person';
-        await putPair({ id, name: nameInput.value.trim() || 'Them', role: state.role, trust, created: Date.now(), epoch: 0, secret: result.secret, previous: null });
-        await addHistory({ pairId: id, kind: 'pairing', result: 'verified', drill: false });
-        go(`#/p/${id}`);
+        await savePairing(state, compared, nameInput.value);
+        go(`#/p/${compared.id}`);
       }, 'primary', 'confirm-match'),
       button('The words are different', () => failed('The words did not match, so the pairing might have been interfered with.'), '', 'confirm-mismatch')));
 }

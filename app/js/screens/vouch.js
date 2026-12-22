@@ -5,7 +5,7 @@
  */
 import { createVouchToken, encodeVouchRequest, matchVouchRequests, verifyVouchToken } from '../core/vouch.js';
 import { qrSvg } from '../qr.js';
-import { addHistory, getPair, listPairs, putPair } from '../store.js';
+import { acceptVouch, getPair, inPersonPairs, listPairs } from '../pairs.js';
 import { back, button, formatDate, go, h, link, mount, note, trustBadge } from '../ui.js';
 import { missingPairScreen } from './not-found.js';
 
@@ -37,7 +37,7 @@ export async function pairVouchScreen(id) {
       link('Back', `#/p/${id}`, 'primary'));
   }
 
-  const inPersonPairs = localPairs.filter((p) => p.id !== id && p.trust === 'in-person');
+  const canVouch = inPersonPairs(localPairs).some((p) => p.id !== id);
   const requestText = encodeVouchRequest({ targetPairId: pair.id, targetRole: pair.role });
   const input = h('textarea', { rows: '3', testid: 'vouch-token-input', class: 'code-text', 'aria-label': 'Paste vouch code from your trusted person' });
   const error = h('p', { class: 'error', role: 'alert', testid: 'vouch-error' });
@@ -58,12 +58,7 @@ export async function pairVouchScreen(id) {
           h('p', {}, `${voucherPair.name} (paired in person on this phone) confirmed that your pairing with ${pair.name} matches on both sides.`),
           note(`Vouch created ${formatDate(issuedAt * 1000)}. Still meet in person to pair again when you can.`),
           button(`Save vouch from ${voucherPair.name}`, async () => {
-            await putPair({
-              ...pair,
-              trust: 'remote-vouched',
-              vouchedBy: { pairId: voucherPair.id, name: voucherPair.name, at: issuedAt * 1000, acceptedAt: Date.now() },
-            });
-            await addHistory({ pairId: pair.id, kind: 'vouch', result: 'verified', drill: false });
+            await acceptVouch(pair.id, { voucherPair, issuedAt });
             go(`#/p/${pair.id}`);
           }, 'primary', 'vouch-accept')));
     } catch (e) {
@@ -79,7 +74,7 @@ export async function pairVouchScreen(id) {
     note(`First check that you are really speaking to that trusted person using your in-person words. ${pair.name} must also send them their own vouch request.`),
     copyBlock(requestText, `Vouch request for ${pair.name}`, 'vouch-request'),
     h('h2', {}, '2. Paste the vouch code they send back'),
-    inPersonPairs.length
+    canVouch
       ? [
         h('label', {}, 'Vouch code from your trusted person', input),
         button('Check vouch code', checkToken, 'primary', 'vouch-check'),
@@ -91,7 +86,7 @@ export async function pairVouchScreen(id) {
 
 /** Circle member (paired in person with both people): verify both requests and issue two vouch codes. */
 export async function vouchOthersScreen() {
-  const inPerson = (await listPairs()).filter((p) => p.trust === 'in-person');
+  const inPerson = inPersonPairs(await listPairs());
   if (inPerson.length < 2) {
     return mount('Vouch for a remote pair', back('#/pair'),
       h('h1', {}, 'Vouch for two people pairing at a distance'),

@@ -1,13 +1,15 @@
-import { getPair, historyFor } from '../store.js';
+import { checksWith } from '../checks.js';
+import { getOffice } from '../office.js';
+import { getPair } from '../pairs.js';
 import { relationGuide } from '../relations.js';
 import { back, formatDate, h, link, mount, trustBadge } from '../ui.js';
 import { missingPairScreen } from './not-found.js';
-import { getOffice, staffLine } from './office.js';
+import { staffLine } from './office.js';
 
 export async function pairViewScreen(id) {
   const pair = await getPair(id);
   if (!pair) return missingPairScreen();
-  const history = (await historyFor(id)).sort((a, b) => b.at - a.at);
+  const history = await checksWith(id);
   const lastDrill = history.find((x) => x.drill);
   const guide = relationGuide(pair);
   const office = await getOffice();

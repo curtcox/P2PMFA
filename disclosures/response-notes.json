@@ -2,7 +2,7 @@
   "feature": "response-notes",
   "title": "Response notes",
   "panel": { "label": "Help and response notes", "route": "#/response", "mode": "device" },
-  "files": ["app/js/screens/response.js"],
+  "files": ["app/js/response-notes.js", "app/js/screens/response.js"],
   "summary": "Your response notes stay in this browser. Nobody is alerted by this app.",
   "shown_on": "app/js/disclosures-local.js",
   "sends": [

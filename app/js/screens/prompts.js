@@ -2,12 +2,10 @@
  * A5 relationship-knowledge prompts: private single-use question cues stored only on this device.
  * Supplementary check only — never the sole gate for money, codes or passwords.
  */
-import { addHistory, getPair, putPair } from '../store.js';
+import { getPair } from '../pairs.js';
+import { addQuestion, MAX_QUESTION_TEXT, MAX_QUESTIONS, questionsFor, removeQuestion, useQuestion } from '../private-questions.js';
 import { back, button, formatDate, h, link, mount, note } from '../ui.js';
 import { missingPairScreen } from './not-found.js';
-
-const MAX_PROMPTS = 50;
-const MAX_TEXT = 160;
 
 const COACH_TIPS = [
   'Ask about something recent (the last few weeks), not a fact from years ago.',
@@ -19,7 +17,7 @@ const COACH_TIPS = [
 export async function promptsScreen(pairId) {
   const pair = await getPair(pairId);
   if (!pair) return missingPairScreen();
-  const prompts = Array.isArray(pair.prompts) ? pair.prompts : [];
+  const prompts = questionsFor(pair);
   const unused = prompts.filter((p) => !p.usedAt);
   const used = prompts.filter((p) => p.usedAt);
   let index = 0;
@@ -28,11 +26,6 @@ export async function promptsScreen(pairId) {
   const stage = h('div', { testid: 'prompt-stage' });
   const listWrap = h('div', { testid: 'prompt-list' });
 
-  const savePrompts = async (next) => {
-    await putPair({ ...pair, prompts: next });
-    return promptsScreen(pairId);
-  };
-
   const renderStage = () => {
     if (!unused.length) {
       stage.replaceChildren(h('p', { class: 'note' }, `No unused private questions saved for ${pair.name} yet. Add one below, or use the tips to improvise one.`));
@@ -40,9 +33,7 @@ export async function promptsScreen(pairId) {
     }
     const current = unused[index % unused.length];
     const markAndResult = (result) => async () => {
-      const next = prompts.map((p) => (p.id === current.id ? { ...p, usedAt: Date.now() } : p));
-      await putPair({ ...pair, prompts: next });
-      await addHistory({ pairId: pair.id, kind: 'prompt', result, drill: false });
+      await useQuestion(pair.id, current.id, result);
       showResult(pair, result);
     };
     stage.replaceChildren(
@@ -55,22 +46,21 @@ export async function promptsScreen(pairId) {
   };
 
   const input = h('input', {
-    type: 'text', maxlength: String(MAX_TEXT), testid: 'prompt-input',
+    type: 'text', maxlength: String(MAX_QUESTION_TEXT), testid: 'prompt-input',
     placeholder: 'e.g. What did we forget to bring on our lake trip?',
     'aria-label': 'Write a short question cue (do not include the answer)',
   });
   const add = async () => {
     error.textContent = '';
-    const text = input.value.trim().slice(0, MAX_TEXT);
-    if (!text) return input.focus();
-    if (prompts.length >= MAX_PROMPTS) {
-      error.textContent = 'You already have 50 saved questions for this person. Remove an old one first.';
+    if (!input.value.trim()) return input.focus();
+    if (prompts.length >= MAX_QUESTIONS) {
+      error.textContent = `You already have ${MAX_QUESTIONS} saved questions for this person. Remove an old one first.`;
       return;
     }
     addBtn.disabled = true;
     try {
-      const next = [...prompts, { id: crypto.randomUUID(), text, created: Date.now(), usedAt: null }];
-      await savePrompts(next);
+      await addQuestion(pair.id, input.value);
+      await promptsScreen(pairId);
     } catch {
       addBtn.disabled = false;
       error.textContent = 'Could not save that question. Please try again.';
@@ -80,7 +70,8 @@ export async function promptsScreen(pairId) {
   input.addEventListener('keydown', (e) => e.key === 'Enter' && add());
 
   const removePrompt = (id) => async () => {
-    await savePrompts(prompts.filter((p) => p.id !== id));
+    await removeQuestion(pair.id, id);
+    await promptsScreen(pairId);
   };
 
   listWrap.replaceChildren(

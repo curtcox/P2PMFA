@@ -4,16 +4,15 @@
  * unchanged; each person answers on their own phone with "They gave me two words to answer".
  * Challenges and results stay in this screen's memory; each result is added to that pair's history.
  */
-import * as P from '../core/protocol.js';
-import { toWords } from '../core/words.js';
-import { addHistory, listPairs } from '../store.js';
-import { currentStaff } from '../office.js';
+import { askQuestion, recordCheck } from '../checks.js';
+import { getOffice } from '../office.js';
+import { listPairs } from '../pairs.js';
+import { KIND_TEXT } from '../request-kinds.js';
 import { MAX_MEETING_PEOPLE, MEETING_KINDS, meetingAdvice, meetingOrder, meetingSummary } from '../meeting.js';
 import { RELATIONS, relationOf } from '../relations.js';
 import { back, button, h, link, mount, note, wordsBlock } from '../ui.js';
-import { getOffice, withStaff } from './office.js';
+import { withStaff } from './office.js';
 
-const KIND_LABEL = { money: 'Money or a payment change', secret: 'A code or password', other: 'Something else' };
 const RESULT_TEXT = { verified: 'Same words', failed: 'Different words', unanswered: 'Could not say any' };
 
 export async function meetingScreen() {
@@ -60,21 +59,17 @@ function chooseKind(people) {
     h('h1', {}, 'What is being asked for?'),
     h('p', {}, 'Their phones will show them what you are checking.'),
     h('div', { class: 'actions' }, ...MEETING_KINDS.map((kind) =>
-      button(KIND_LABEL[kind], () => start(people, kind), kind === 'money' ? 'primary' : '', `meeting-kind-${kind}`))));
+      button(KIND_TEXT[kind].meeting, () => start(people, kind), kind === 'money' ? 'primary' : '', `meeting-kind-${kind}`))));
 }
 
 async function start(people, kind) {
   const office = await getOffice();
-  if (office) return withStaff(office, '#/meeting', () => cards(people, kind, office));
-  return cards(people, kind, null);
+  if (office) return withStaff(office, '#/meeting', () => cards(people, kind));
+  return cards(people, kind);
 }
 
-async function cards(people, kind, office) {
-  const rows = await Promise.all(people.map(async (pair) => {
-    const theirs = await P.directionKey(pair.secret, P.incoming(pair));
-    const challenge = P.makeChallenge(kind);
-    return { pair, name: pair.name, result: null, challenge: toWords(challenge), expected: await P.responseWords(theirs, challenge) };
-  }));
+async function cards(people, kind) {
+  const rows = await Promise.all(people.map(async (pair) => ({ pair, name: pair.name, result: null, ...await askQuestion(pair, kind) })));
   const summary = h('section', { class: 'sharing-feature', testid: 'meeting-summary', 'aria-live': 'polite' });
   const drawSummary = () => {
     const s = meetingSummary(rows);
@@ -90,8 +85,7 @@ async function cards(people, kind, office) {
     const status = h('p', { class: 'big', testid: `meeting-status-${i}` });
     const answer = (result) => async () => {
       row.result = result;
-      const staff = office ? currentStaff() : '';
-      await addHistory({ pairId: row.pair.id, drill: false, kind: 'request', result, requestKind: kind, meeting: true, ...(staff ? { staff } : {}) });
+      await recordCheck(row.pair, { kind: 'request', result, requestKind: kind, meeting: true });
       status.textContent = RESULT_TEXT[result];
       buttons.remove();
       drawSummary();

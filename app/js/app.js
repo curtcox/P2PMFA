@@ -1,5 +1,6 @@
 /** Local ID app with optional, explicitly consented provider alerts. */
-import { getSetting, requestPersistence } from './store.js';
+import { getMyName } from './profile.js';
+import { requestPersistence } from './store.js';
 import { mount, h, startRoute } from './ui.js';
 import { setupScreen } from './screens/home.js';
 import { initializeUnlock, lockDevice, requireUnlock } from './screens/unlock.js';
@@ -38,7 +39,7 @@ async function showRoute() {
     if (requireUnlock()) return;
     const matched = findRoute(hash);
     if (!matched) return unknownLinkScreen();
-    const named = await getSetting('myName');
+    const named = await getMyName();
     if (moved()) return;
     if (!named && !matched.setupFree) return await setupScreen();
     return await matched.open();

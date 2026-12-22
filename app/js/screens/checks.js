@@ -2,27 +2,14 @@
  * The checks between two paired people: everyday codes (spec §4), the request-bound special
  * question (§5), refreshing codes together (§6), and the calm "slow down" screen on failure.
  */
-import * as P from '../core/protocol.js';
-import { fromWords, toWords } from '../core/words.js';
-import { addHistory, deletePair, getPair, historyFor, putPair } from '../store.js';
+import { answerQuestion, askQuestion, checksWith, expectedWords, heardRightWords, myWords, prepareRefresh, readQuestion, recordCheck, saveRefresh, undoRefresh } from '../checks.js';
+import { deletePair, editPair, getPair } from '../pairs.js';
 import { RELATIONS, relationOf } from '../relations.js';
-import { currentStaff, officeQuestion } from '../office.js';
+import { getOffice, officeQuestion } from '../office.js';
+import { KIND_TEXT } from '../request-kinds.js';
 import { missingPairScreen, unknownLinkScreen } from './not-found.js';
-import { getOffice, officeNotMe, withStaff } from './office.js';
+import { officeNotMe, withStaff } from './office.js';
 import { back, button, formatDate, go, h, link, mount, note, onLeave, trustBadge, wordInputs, wordsBlock } from '../ui.js';
-
-const now = () => Math.floor(Date.now() / 1000);
-const KIND_TEXT = {
-  money: { short: 'Money', ask: 'MONEY', question: 'Did you ask them for money?' },
-  secret: { short: 'A code or password', ask: 'a CODE or PASSWORD', question: 'Did you ask them for a code or password?' },
-  pickup: { short: 'To come and get them, or meet', ask: 'you to COME AND GET THEM or to meet', question: 'Did you ask them to come and get you, or to meet?' },
-  other: { short: 'Something else', ask: 'SOMETHING ELSE', question: 'Did you ask them for something?' },
-};
-
-const keysFor = async (pair) => ({
-  mine: await P.directionKey(pair.secret, P.outgoing(pair)),
-  theirs: await P.directionKey(pair.secret, P.incoming(pair)),
-});
 
 const practiceBanner = (drill) => drill && h('p', { class: 'banner practice', testid: 'practice' }, 'PRACTICE. Nothing real is being asked.');
 
@@ -37,15 +24,10 @@ export async function checkScreen(id, action, drill) {
   return screens[action](pair, drill, office);
 }
 
-async function record(pair, entry, drill) {
-  const staff = (await getOffice()) ? currentStaff() : '';
-  await addHistory({ pairId: pair.id, drill, ...entry, ...(staff ? { staff } : {}) });
-}
-
 /** Three outcome buttons for a spoken check. */
 function outcome(pair, drill, kind, extra = {}) {
   const done = (result) => async () => {
-    await record(pair, { kind, result, ...extra }, drill);
+    await recordCheck(pair, { kind, result, drill, ...extra });
     if (result === 'verified') verified(pair, drill);
     else slowDown(pair, drill, result);
   };
@@ -56,15 +38,14 @@ function outcome(pair, drill, kind, extra = {}) {
 }
 
 async function check(pair, drill) {
-  const { theirs } = await keysFor(pair);
-  const expected = await P.codeWords(theirs, P.windowAt(now()));
+  const expected = await expectedWords(pair);
   const typed = wordInputs(3, 'heard');
   const retry = h('details', { class: 'fallback' },
     h('summary', {}, 'The words just changed? Type what they said'),
     typed.el,
     button('Check these words', async () => {
-      const ok = await P.checkCode(theirs, typed.read(), now());
-      await record(pair, { kind: 'code', result: ok ? 'verified' : 'failed' }, drill);
+      const ok = await heardRightWords(pair, typed.read());
+      await recordCheck(pair, { kind: 'code', result: ok ? 'verified' : 'failed', drill });
       if (ok) verified(pair, drill);
       else slowDown(pair, drill, 'failed');
     }, 'small', 'check-typed'));
@@ -78,14 +59,12 @@ async function check(pair, drill) {
 }
 
 async function mine(pair, drill, office) {
-  const { mine: key } = await keysFor(pair);
-  if (office) await record(pair, { kind: 'shown', result: 'shown' }, false);
+  if (office) await recordCheck(pair, { kind: 'shown', result: 'shown' });
   const words = h('div');
   const countdown = h('p', { class: 'note', testid: 'countdown' });
   const draw = async () => {
-    const t = now();
-    words.replaceChildren(wordsBlock(await P.codeWords(key, P.windowAt(t)), 'my-words'));
-    const left = P.CODE_PERIOD_SECONDS - (t % P.CODE_PERIOD_SECONDS);
+    const { words: current, secondsLeft: left } = await myWords(pair);
+    words.replaceChildren(wordsBlock(current, 'my-words'));
     countdown.textContent = `These words change in ${Math.ceil(left / 60)} minute${left > 60 ? 's' : ''}. They will still work for a while after that.`;
   };
   await draw();
@@ -108,13 +87,10 @@ async function ask(pair, drill) {
 }
 
 async function askWith(pair, drill, kind) {
-  const { theirs } = await keysFor(pair);
-  const challenge = P.makeChallenge(kind);
-  const challengeWords = toWords(challenge);
-  const expected = await P.responseWords(theirs, challenge);
+  const { challenge, expected } = await askQuestion(pair, kind);
   mount('Special question', back(`#/p/${pair.id}`), practiceBanner(drill),
     h('h1', {}, 'Say these two words to them'),
-    wordsBlock(challengeWords, 'challenge-words'),
+    wordsBlock(challenge, 'challenge-words'),
     h('p', {}, 'They open this app, tap your name, then "They gave me two words to answer", and type them in.'),
     h('p', { class: 'label' }, 'They should answer:'),
     wordsBlock(expected, 'expected-response'),
@@ -125,12 +101,12 @@ async function answer(pair, drill, office) {
   const typed = wordInputs(2, 'challenge');
   const error = h('p', { class: 'error', role: 'alert', testid: 'challenge-error' });
   const go2 = async () => {
-    const challenge = fromWords(typed.read());
-    if (!challenge || challenge.length !== 2) {
+    const question = readQuestion(typed.read());
+    if (!question) {
       error.textContent = 'Those are not two words from the list. Ask them to say them again, slowly.';
       return;
     }
-    confirmKind(pair, drill, challenge, office);
+    confirmKind(pair, drill, question, office);
   };
   mount('Answer', back(`#/p/${pair.id}`), practiceBanner(drill),
     h('h1', {}, `Type the two words ${pair.name} said`),
@@ -139,8 +115,8 @@ async function answer(pair, drill, office) {
   typed.focus();
 }
 
-async function confirmKind(pair, drill, challenge, office) {
-  const kind = P.challengeKind(challenge);
+async function confirmKind(pair, drill, question, office) {
+  const { kind } = question;
   const t = KIND_TEXT[kind];
   mount('Answer', back(`#/p/${pair.id}`), practiceBanner(drill),
     h('p', { class: 'label' }, `${pair.name} is checking a request for`),
@@ -148,15 +124,14 @@ async function confirmKind(pair, drill, challenge, office) {
     h('p', { class: 'big', testid: 'request-question' }, office ? officeQuestion(office, pair.name, kind) : t.question),
     h('div', { class: 'actions' },
       button(office ? 'Yes, we did' : 'Yes, I asked', async () => {
-        const { mine: key } = await keysFor(pair);
-        const words = await P.responseWords(key, challenge);
-        await record(pair, { kind: 'answer', result: 'answered', requestKind: kind }, drill);
+        const words = await answerQuestion(pair, question);
+        await recordCheck(pair, { kind: 'answer', result: 'answered', requestKind: kind, drill });
         mount('Answer', back(`#/p/${pair.id}`), practiceBanner(drill),
           h('h1', {}, `Read these to ${pair.name}`), wordsBlock(words, 'response-words'),
           link('Done', `#/p/${pair.id}`, 'primary', 'done'));
       }, 'primary', 'asked-yes'),
       button(office ? 'No, or I do not know' : 'No, I did not ask', async () => {
-        await record(pair, { kind: 'answer', result: 'declined', requestKind: kind }, drill);
+        await recordCheck(pair, { kind: 'answer', result: 'declined', requestKind: kind, drill });
         if (office) officeNotMe(office, pair, practiceBanner(drill));
         else notMe(pair, drill);
       }, '', 'asked-no')));
@@ -200,7 +175,7 @@ function slowDown(pair, drill, result) {
 }
 
 async function details(pair) {
-  const history = (await historyFor(pair.id)).sort((a, b) => b.at - a.at).slice(0, 20);
+  const history = (await checksWith(pair.id)).slice(0, 20);
   const nameInput = h('input', { type: 'text', value: pair.name, maxlength: '40', testid: 'rename' });
   const relation = h('select', { testid: 'relation' }, ...Object.entries(RELATIONS).map(([value, r]) =>
     h('option', { value, selected: value === relationOf(pair) }, r.label)));
@@ -224,16 +199,15 @@ async function details(pair) {
     h('label', {}, 'Who they are to you', relation),
     note('This changes only the advice shown on this phone. Codes and checks stay the same.'),
     button('Save', async () => {
-      const latest = await getPair(pair.id);
-      if (!latest) return go('#/');
-      await putPair({ ...latest, name: nameInput.value.trim() || latest.name, relation: relation.value });
+      if (!await getPair(pair.id)) return go('#/');
+      await editPair(pair.id, { name: nameInput.value, relation: relation.value });
       go(`#/p/${pair.id}`);
     }, 'small', 'save-rename'),
     h('h2', {}, 'Refresh your codes'),
     h('p', {}, 'Do this together now and then, and after a phone was lost or shared. Old copies of the app stop working.'),
     link('Refresh our codes together', `#/p/${pair.id}/refresh`, '', 'go-refresh'),
     pair.previous && button('Our codes stopped matching after a refresh: go back one step', async () => {
-      await putPair({ ...pair, secret: pair.previous, previous: null, epoch: pair.epoch - 1 });
+      await undoRefresh(pair);
       go(`#/p/${pair.id}`);
     }, 'quiet', 'undo-refresh'),
     h('h2', {}, 'Recent checks'),
@@ -245,16 +219,14 @@ async function details(pair) {
 }
 
 async function refresh(pair) {
-  const next = await P.ratchet(pair.secret);
-  const words = await P.confirmWords(next);
+  const next = await prepareRefresh(pair);
   mount('Refresh', back(`#/p/${pair.id}/details`),
     h('h1', {}, 'Both of you: compare these words'),
     h('p', {}, `${pair.name} should be on this same screen now.`),
-    wordsBlock(words, 'refresh-words'),
+    wordsBlock(next.words, 'refresh-words'),
     h('div', { class: 'actions' },
       button('The words match', async () => {
-        await putPair({ ...pair, previous: pair.secret, secret: next, epoch: (pair.epoch || 0) + 1 });
-        await record(pair, { kind: 'refresh', result: 'verified' }, false);
+        await saveRefresh(next);
         go(`#/p/${pair.id}`);
       }, 'primary', 'refresh-match'),
       link('They are different: cancel', `#/p/${pair.id}/details`, '', 'refresh-cancel')));

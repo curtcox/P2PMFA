@@ -2,10 +2,9 @@
  * Offline S2 slow-down screen: one-tap script, local 10-minute reminder timer and checklist.
  * Sends nothing automatically; an optional callback needs a separate, explicit action.
  */
-import { getSetting, listPairs, setSetting } from '../store.js';
+import { listPairs } from '../pairs.js';
+import { currentPause, endPause, startPause } from '../pause.js';
 import { back, button, h, link, mount, note, onLeave } from '../ui.js';
-
-const PAUSE_MS = 10 * 60 * 1000;
 
 function remainingText(until) {
   if (!until) return 'Pause ended on this phone. Take all the time you need.';
@@ -16,24 +15,20 @@ function remainingText(until) {
 }
 
 export async function slowDownScreen() {
-  const [savedUntil, pairs] = await Promise.all([getSetting('slowDownUntil'), listPairs()]);
-  let until = typeof savedUntil === 'number' && savedUntil > Date.now() ? savedUntil : Date.now() + PAUSE_MS;
-  if (until !== savedUntil) await setSetting('slowDownUntil', until).catch(() => {});
+  let [until, pairs] = await Promise.all([currentPause(), listPairs()]);
 
   const timerText = h('p', { class: 'big', role: 'status', testid: 'slow-down-timer' });
   const draw = () => { timerText.textContent = remainingText(until); };
   draw();
 
   const restart = button('Start another 10-minute pause', async () => {
-    until = Date.now() + PAUSE_MS;
+    until = await startPause();
     draw();
-    await setSetting('slowDownUntil', until).catch(() => {});
   }, '', 'slow-down-restart');
 
   const end = button('End this pause', async () => {
-    until = null;
+    until = await endPause();
     draw();
-    await setSetting('slowDownUntil', null).catch(() => {});
   }, 'quiet', 'slow-down-end');
 
   const pairLinks = pairs.length ? [

@@ -1,5 +1,5 @@
 /** Local inbox UI. It never reconnects, checks a provider or acknowledges a message. */
-import { listPairs } from '../store.js';
+import { listPairs } from '../pairs.js';
 import { alertNow } from '../alert-storage.js';
 import { listSavedAlerts, openSavedAlert, dismissSavedAlert } from '../saved-alerts.js';
 import { back, button, formatDate, h, link, mount, note, onLeave } from '../ui.js';

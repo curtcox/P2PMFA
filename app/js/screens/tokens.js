@@ -5,7 +5,7 @@
  */
 import { PAIR_ID_PATTERN } from '../core/protocol.js';
 import { qrSvg } from '../qr.js';
-import { listPairs } from '../store.js';
+import { listPairs } from '../pairs.js';
 import { back, button, h, link, mount, note } from '../ui.js';
 
 const PAIR_TARGET = new RegExp(`^(check|callback):(${PAIR_ID_PATTERN})$`);

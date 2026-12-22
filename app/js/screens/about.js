@@ -1,7 +1,6 @@
-import { wipe } from '../store.js';
+import { deleteEverything } from '../device-data.js';
 import { back, button, go, h, link, mount } from '../ui.js';
 import { initializeUnlock } from './unlock.js';
-import { sharing } from '../sharing.js';
 
 export const APP_VERSION = '0.1.0';
 
@@ -15,8 +14,7 @@ export async function aboutScreen() {
       wipeButton.classList.add('danger');
       return;
     }
-    sharing.forgetConsent();
-    await wipe();
+    await deleteEverything();
     await initializeUnlock();
     go('#/setup');
   }, '', 'wipe');

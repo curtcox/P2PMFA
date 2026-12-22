@@ -1,5 +1,5 @@
 /** Short, explicitly consented callback flow. Setup and background delivery stay separate. */
-import { getPair } from '../store.js';
+import { getPair } from '../pairs.js';
 import { alertNow, listProviderAlertChannels } from '../alert-storage.js';
 import { listAlertOutbox } from '../alert-outbox.js';
 import { disconnectAlertProvider, sendProviderAlert, checkPreviousProviderCallback } from '../online-alerts.js';

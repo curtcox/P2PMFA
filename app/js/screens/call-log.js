@@ -13,7 +13,7 @@ import {
   REVIEW_SCHEDULES,
   reviewCallLogs,
 } from '../call-log-monitor.js';
-import { getSetting, setSetting } from '../store.js';
+import { addSummary, getNotes } from '../response-notes.js';
 import { back, button, go, h, link, mount, note, onLeave } from '../ui.js';
 
 function copyJsonButton(getText, statusEl, testid) {
@@ -39,16 +39,6 @@ export function callLogScreen() {
   });
   const output = h('div', { role: 'status', 'aria-live': 'polite', testid: 'call-log-result' });
   let runToken = 0;
-
-  const startRunbookWithSummary = async (summary) => {
-    const existing = await getSetting('responseNotes');
-    const entry = { at: Date.now(), text: summary };
-    const next = existing && Array.isArray(existing.entries)
-      ? { ...existing, entries: [...existing.entries.slice(-199), entry] }
-      : { startedAt: Date.now(), done: {}, entries: [entry] };
-    await setSetting('responseNotes', next);
-    go('#/response');
-  };
 
   const reviewFiles = async () => {
     const token = ++runToken;
@@ -98,13 +88,13 @@ export function callLogScreen() {
     const isRespond = batch.level === 'respond';
     const allSignals = [...batch.lossSignals, ...batch.signals];
     const handoffSummary = buildResponseSummary(batch);
-    const hasNotes = Boolean(await getSetting('responseNotes').catch(() => null));
+    const hasNotes = Boolean(await getNotes().catch(() => null));
     if (token !== runToken) return;
     const handoffError = h('p', { class: 'error', role: 'alert' });
     const handoffBtn = button(
       hasNotes ? 'Add this summary to my get-help notes' : 'Start get-help notes with this summary',
       async () => {
-        try { await startRunbookWithSummary(handoffSummary); }
+        try { await addSummary(handoffSummary); go('#/response'); }
         catch { handoffError.textContent = 'Could not save to your notes. You can still open the get-help steps below.'; }
       },
       isRespond ? 'primary' : '',

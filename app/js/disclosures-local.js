@@ -135,6 +135,7 @@ export const LOCAL = [
       "mode": "device"
     },
     "files": [
+      "app/js/limits.js",
       "app/js/screens/limits.js"
     ],
     "summary": "Your limits choices stay on this device. This app does not change your bank or other accounts.",
@@ -261,6 +262,7 @@ export const LOCAL = [
       "mode": "device"
     },
     "files": [
+      "app/js/response-notes.js",
       "app/js/screens/response.js"
     ],
     "summary": "Your response notes stay in this browser. Nobody is alerted by this app.",

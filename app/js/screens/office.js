@@ -3,11 +3,8 @@
  * on or off, the staff-name step before codes are shown, the office's own relay question and
  * the local office log. Nothing is sent; a copy of the log is made only when the office saves it.
  */
-import { allHistory, getSetting, listPairs, setSetting } from '../store.js';
-import { cleanOfficeName, currentStaff, OFFICE_SETTING, officeLog, officeLogText, officeOf, setStaff } from '../office.js';
+import { currentStaff, getOffice, loadOfficeLog, OFFICE_NAME_MAX, officeLogText, removeOffice, saveOffice, setStaff } from '../office.js';
 import { back, button, formatDate, go, h, link, mount, note, onLeave } from '../ui.js';
-
-export const getOffice = async () => officeOf(await getSetting(OFFICE_SETTING));
 
 /**
  * Before an office device shows or checks any words, the person using it types their name.
@@ -59,27 +56,22 @@ export function staffLine(office, pairId) {
 }
 
 export async function officeScreen() {
-  const office = await getOffice();
-  const [pairs, history] = await Promise.all([listPairs(), allHistory()]);
-  const rows = officeLog(pairs, history);
-  const nameInput = h('input', { type: 'text', maxlength: '60', value: office?.name || '', testid: 'office-name' });
+  const [office, rows] = await Promise.all([getOffice(), loadOfficeLog()]);
+  const nameInput = h('input', { type: 'text', maxlength: String(OFFICE_NAME_MAX), value: office?.name || '', testid: 'office-name' });
   const error = h('p', { class: 'error', role: 'alert', testid: 'office-error' });
   let url = null;
   const revoke = () => { if (url) URL.revokeObjectURL(url); url = null; };
   onLeave(revoke);
 
   const turnOn = async () => {
-    const name = cleanOfficeName(nameInput.value);
-    if (!name) {
+    if (!await saveOffice(nameInput.value)) {
       error.textContent = 'Type the name customers know your office by.';
       return nameInput.focus();
     }
-    await setSetting(OFFICE_SETTING, { name });
     return go('#/office');
   };
   const turnOff = async () => {
-    await setSetting(OFFICE_SETTING, null);
-    setStaff('');
+    await removeOffice();
     go('#/office');
   };
 

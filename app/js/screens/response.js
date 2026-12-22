@@ -1,15 +1,15 @@
 import { GUIDE_SOURCES, PAYMENT_HELP, RESPONSE_STEPS, responseText } from '../safety-guides.js';
-import { getSetting, setSetting } from '../store.js';
+import { addNote, deleteNotes, getNotes, markStepDone, MAX_NOTE_TEXT, MAX_NOTES, startNotes } from '../response-notes.js';
 import { back, button, formatDate, go, h, link, mount, note, onLeave } from '../ui.js';
 
 export async function responseScreen() {
-  const record = await getSetting('responseNotes');
+  const record = await getNotes();
   const error = h('p', { role: 'alert', testid: 'response-error' });
   let busy = false;
-  const save = async (value) => {
+  const save = async (change) => {
     if (busy) return;
     busy = true;
-    try { await setSetting('responseNotes', value); go('#/response'); }
+    try { await change(); go('#/response'); }
     catch { busy = false; error.textContent = 'Your notes were not saved. Please try again.'; }
   };
   const help = h('p', { testid: 'payment-help' }, PAYMENT_HELP.bank);
@@ -27,29 +27,28 @@ export async function responseScreen() {
     note('Outside the US, use your local police and national fraud-reporting service. Do not wait for a report before calling the payment provider.')];
   if (!record) return mount('Get help', ...intro,
     h('ol', { class: 'rules' }, ...RESPONSE_STEPS.slice(1).map((s) => h('li', {}, h('strong', {}, s.title), h('p', {}, s.text)))),
-    button('Start private notes on this device', () => save({ startedAt: Date.now(), done: {}, entries: [] }), 'primary', 'response-start'),
+    button('Start private notes on this device', () => save(startNotes), 'primary', 'response-start'),
     note('Optional. Start after making the urgent calls. Nothing is uploaded.'), error, ...sources);
-  const input = h('textarea', { rows: '4', maxlength: '1000', testid: 'response-note', 'aria-label': 'Add a timeline note' });
+  const input = h('textarea', { rows: '4', maxlength: String(MAX_NOTE_TEXT), testid: 'response-note', 'aria-label': 'Add a timeline note' });
   const download = h('a', { class: 'btn', testid: 'response-export', download: 'p2pmfa-response-notes.txt' }, 'Save an unencrypted copy of my notes');
   const url = URL.createObjectURL(new Blob([responseText(record)], { type: 'text/plain;charset=utf-8' }));
   download.href = url;
   let armed = false;
   const clear = button('Delete these notes from this device', () => {
     if (!armed) { armed = true; clear.textContent = 'Tap again to delete these notes. This cannot be undone.'; return; }
-    return save(null);
+    return save(deleteNotes);
   }, 'quiet', 'response-delete');
   mount('My response notes', ...intro,
     h('h2', {}, 'My next steps'), note(`Started ${formatDate(record.startedAt)}. Marking a step done is your note; this app cannot check it.`),
     ...RESPONSE_STEPS.map((s) => h('section', {}, h('h3', {}, s.title), h('p', {}, s.text),
       record.done[s.id] ? note(`Marked done: ${formatDate(record.done[s.id])}`)
-        : button('Mark done', () => save({ ...record, done: { ...record.done, [s.id]: Date.now() } }), '', `response-done-${s.id}`))),
+        : button('Mark done', () => save(() => markStepDone(s.id)), '', `response-done-${s.id}`))),
     h('h2', {}, 'My timeline'),
     note('Do not include passwords, PINs, pair secrets or full account numbers. These notes are stored in this browser. Anyone who can use this app can read them.'),
     h('ul', { testid: 'response-timeline' }, ...record.entries.map((e) => h('li', {}, `${formatDate(e.at)}: ${e.text}`))),
-    record.entries.length < 200 ? [input, button('Save this note', () => {
-      const text = input.value.trim().slice(0, 1000);
-      if (!text) return input.focus();
-      return save({ ...record, entries: [...record.entries, { at: Date.now(), text }] });
+    record.entries.length < MAX_NOTES ? [input, button('Save this note', () => {
+      if (!input.value.trim()) return input.focus();
+      return save(() => addNote(input.value));
     }, 'primary', 'response-save')] : note('These notes are full. Save a copy before starting a new set.'),
     error, h('div', { class: 'no-print' }, link('Save an encrypted copy of my notes', '#/evidence/export', '', 'response-encrypted'), download,
       button('Print my notes', () => window.print(), '', 'response-print'),

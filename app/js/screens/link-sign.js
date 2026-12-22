@@ -1,16 +1,10 @@
 /** FK2: make a signed-link proof for one paired person, or verify one on this device. See spec/link-v1.md. */
-import { fromHex } from '../core/bytes.js';
-import { incoming, outgoing } from '../core/protocol.js';
 import { validLinkCid } from '../core/link-check.js';
-import { decodeLinkToken, linkStatus, openLink, sealLink } from '../core/link-sign.js';
 import { buildSignCallbackUrl, takePendingSignCallback } from '../link-callback.js';
 import { parseSignedLinkRoute } from '../link-check-input.js';
-import { listPairs } from '../store.js';
+import { checkProof, makeProof, proofPairs } from '../link-proofs.js';
 import { TRUST, back, button, formatDate, h, link, mount, note, onLeave } from '../ui.js';
 
-const signable = pair => Boolean(pair.presence?.binding && pair.presence.privateKey && pair.presence.peerKey);
-const context = (pair, direction) => ({ pairId: fromHex(pair.id), epoch: pair.presence.epoch, direction });
-const now = () => Math.floor(Date.now() / 1000);
 const notApproval = () => note('This only says who shared the document address. It does not mean the document is safe. It never approves a payment.');
 
 /** Screen contents clear when the page is hidden or left, like the document check. */
@@ -31,7 +25,7 @@ export async function signLinkScreen() {
   let callback = takePendingSignCallback(location.hash);
   let parsed;
   try { parsed = parseSignedLinkRoute(location.hash); } catch (error) { callback = null; return problem(error); }
-  const requested = location.hash, pairs = (await listPairs()).filter(signable);
+  const requested = location.hash, pairs = await proofPairs();
   if (location.hash !== requested) { callback = null; return; }
   const v = view('Sign a shared link');
   const clearCallback = () => { callback = null; };
@@ -62,7 +56,7 @@ export async function signLinkScreen() {
         note('The proof lasts 30 days. Anyone can see that a link carries a proof; only they can check it.'),
         button('Yes, I shared it', async () => {
           if (!v.live()) return;
-          const token = await sealLink(pair.secret, pair.presence.privateKey, context(pair, outgoing(pair)), { cid, issued: now() });
+          const token = await makeProof(pair, cid);
           if (!v.live()) return;
           const box = h('textarea', { readonly: '', rows: '6', testid: 'sign-token' }, token), copied = h('p', { role: 'status', testid: 'sign-copied' });
           v.draw(h('h1', {}, 'Your proof is ready'),
@@ -83,6 +77,9 @@ export async function signLinkScreen() {
 }
 
 const REASONS = {
+  damaged: 'The proof in this link is damaged or incomplete.',
+  changed: 'This proof was changed, or the signing keys with this person changed.',
+  unknown: 'It was not made for you by anyone paired on this device.',
   'wrong-document': 'This proof is for a different document.',
   'not-yet': 'This proof is dated in the future. Check this device’s clock.',
   expired: 'This proof has expired. Ask the person, on a number you already had, to send it again.',
@@ -91,30 +88,16 @@ const REASONS = {
 export async function verifyLinkScreen() {
   let parsed;
   try { parsed = parseSignedLinkRoute(location.hash); } catch (error) { return problem(error); }
-  const requested = location.hash, pairs = (await listPairs()).filter(signable);
+  const requested = location.hash, pairs = await proofPairs();
   if (location.hash !== requested) return;
   const v = view('Check a signed link');
   const failed = text => v.draw(h('h1', { testid: 'verify-result' }, 'Could not verify'), note(text),
     note('Slow down. Call back on a number you already know before you trust this document.'), link('Done', '#/', 'primary', 'verify-done'));
-  let parts;
-  try { parts = decodeLinkToken(parsed.token); } catch { return failed('The proof in this link is damaged or incomplete.'); }
-  for (const pair of pairs) {
-    let proof;
-    try { proof = await openLink(pair.secret, pair.presence.peerKey, context(pair, incoming(pair)), parts); }
-    catch { return failed('This proof was changed, or the signing keys with this person changed.'); }
-    if (!proof) continue;
-    const status = linkStatus(proof, parsed.cid, now());
-    if (status !== 'ok') return failed(REASONS[status]);
-    return v.draw(h('h1', { testid: 'verify-result' }, `Signed for you by ${pair.name}`),
-      h('p', { class: `trust ${TRUST[pair.trust]?.cls ?? ''}`.trim() }, TRUST[pair.trust]?.label ?? 'Paired'),
-      h('p', {}, `On ${formatDate(proof.issued * 1000)}. Valid until ${formatDate(proof.expires * 1000)}.`),
-      h('p', { class: 'note receipt', testid: 'verify-cid' }, parsed.cid), notApproval(), link('Done', '#/', 'primary', 'verify-done'));
-  }
-  // Opening under a pair's outgoing direction means this device made it (its signature is ours, not the peer's).
-  for (const pair of pairs) {
-    let mine;
-    try { mine = await openLink(pair.secret, pair.presence.peerKey, context(pair, outgoing(pair)), parts) !== null; } catch { mine = true; }
-    if (mine) return failed(`You made this proof yourself, for ${pair.name}.`);
-  }
-  return failed('It was not made for you by anyone paired on this device.');
+  const { status, pair, proof } = await checkProof(pairs, parsed.token, parsed.cid);
+  if (status === 'mine') return failed(`You made this proof yourself, for ${pair.name}.`);
+  if (status !== 'ok') return failed(REASONS[status]);
+  return v.draw(h('h1', { testid: 'verify-result' }, `Signed for you by ${pair.name}`),
+    h('p', { class: `trust ${TRUST[pair.trust]?.cls ?? ''}`.trim() }, TRUST[pair.trust]?.label ?? 'Paired'),
+    h('p', {}, `On ${formatDate(proof.issued * 1000)}. Valid until ${formatDate(proof.expires * 1000)}.`),
+    h('p', { class: 'note receipt', testid: 'verify-cid' }, parsed.cid), notApproval(), link('Done', '#/', 'primary', 'verify-done'));
 }
