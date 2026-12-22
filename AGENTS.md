@@ -44,7 +44,7 @@ Node 22.13+ and Python 3 with `cryptography`. Run `npm install` first.
 | Command | Use |
 |---------|-----|
 | `npm test` | Unit tests (Vitest). Run before every commit. |
-| `npm run vectors` | Recomputes `spec/test-vectors.json` with the Python reference and compares. |
+| `npm run vectors` | Recomputes every vectors file in `spec/` with its Python reference and compares (`npm run vectors:write`; list in `scripts/vectors.mjs`). |
 | `npm run lint` | ESLint. 0 errors. |
 | `npm run check:file-sizes` | Size limits with a ratchet; also the pre-push hook. |
 | `npm run check:disclosures` | Every network call in `app/`, `site/` and `guarded-line/` is declared in `disclosures/`. |
