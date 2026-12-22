@@ -1,6 +1,7 @@
 {
   "feature": "background-alerts",
   "title": "Optional background browser alerts",
+  "online": true,
   "panel": { "label": "Background alerts", "route": "#/disclosures", "mode": "off", "modes": ["own-account"] },
   "files": ["app/js/background-alerts.js", "app/js/push-inbox.js", "app/js/providers/http.js", "app/index.html"],
   "summary": "Background alerts need separate permission. Notifications say only Open P2PMFA. Your pair keys stay on this device.",

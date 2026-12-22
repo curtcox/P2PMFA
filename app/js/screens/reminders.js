@@ -2,7 +2,7 @@ import { SERVICES } from '../services.js';
 import { allProviderAlertChannels } from '../alert-storage.js';
 import { listPairs } from '../store.js';
 import { sharing } from '../sharing.js';
-import { DISCLOSURES } from '../disclosures.js';
+import { DISCLOSURES, FEATURES } from '../disclosures.js';
 import { reminderDefinitions } from '../providers/cronly-setup.js';
 import { listReminders } from '../reminder-storage.js';
 import { reminderStorageMessage } from '../reminder-receipts.js';
@@ -33,7 +33,7 @@ export async function remindersScreen() {
   const price = h('p', { testid: 'reminder-price' }), actions = [];
   const agree = () => {
     if (!consent.checked) throw new Error('Read and agree to the reminder sharing details first.');
-    sharing.allow('reminders', 'own-account', revision);
+    sharing.allow(FEATURES.reminders, 'own-account', revision);
   };
   const action = (label, testid, work) => {
     const el = button(label, async () => {
@@ -98,7 +98,7 @@ export async function remindersScreen() {
   });
   const showDefinitions = () => { try { definitions.textContent = JSON.stringify(reminderDefinitions(job.value.trim()), null, 2); } catch { definitions.textContent = 'Enter the dedicated job name.'; } };
   showDefinitions();
-  const statement = DISCLOSURES.find(s => s.feature === 'reminders');
+  const statement = DISCLOSURES.find(s => s.feature === FEATURES.reminders);
   active = mount('Optional reminders', back(), h('h1', {}, 'Optional PRACTICE reminders'),
     note('Ask a paired person to practise calling you back at a chosen time. The encrypted reminder stays readable for ten minutes after that time. Agree on the practice together first.'),
     note('This does not start, end or cancel a DBA wait. Scheduling does not prove delivery. Use another way for urgent help.'),

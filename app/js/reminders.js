@@ -1,5 +1,6 @@
 /** Explicit Cronly reminder session. DBA holds all credentials; this module holds none. */
 import { audience, audiences } from './services.js';
+import { FEATURES } from './disclosures.js';
 import { sharing } from './sharing.js';
 import { openDbaFrame } from './providers/dba-frame.js';
 import { createCronlyAdapter } from './providers/cronly.js';
@@ -16,12 +17,12 @@ globalThis.document?.addEventListener('visibilitychange', () => { if (document.h
 
 export async function connectReminders(job, container, { revision, signal }) {
   const grants = cronlyReminderGrants(job);
-  sharing.allow('reminders', 'own-account', revision);
+  sharing.allow(FEATURES.reminders, 'own-account', revision);
   disconnectReminders();
   await stopBackgroundAlerts(); disconnectAllAlertProviders();
   signal.throwIfAborted();
   const controller = new AbortController();
-  const frame = await sharing.run('reminders', ({ signal: consent }) => openDbaFrame(container, grants,
+  const frame = await sharing.run(FEATURES.reminders, ({ signal: consent }) => openDbaFrame(container, grants,
     { audience: audience('cronly'), signal: AbortSignal.any([signal, controller.signal, consent]), validateConnection: connection => {
       if (JSON.stringify(connection.audiences) !== audiences('cronly') || connection.grants?.length !== grants.length) return false;
       return grants.every((g, i) => {
@@ -30,7 +31,7 @@ export async function connectReminders(job, container, { revision, signal }) {
           Number.isFinite(received.limits?.spend_usd_per_month) && received.limits.spend_usd_per_month >= 0 && received.limits.spend_usd_per_month <= 0.10;
       });
     } }));
-  const options = { feature: 'reminders', signedTransport: (url, init) => frame.request(url, init) };
+  const options = { feature: FEATURES.reminders, signedTransport: (url, init) => frame.request(url, init) };
   const setup = createCronlySetup(job, options);
   try {
     const account = await setup.identity(null, { signal });

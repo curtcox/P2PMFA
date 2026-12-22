@@ -4,6 +4,7 @@ import { validLinkCid } from '../core/link-check.js';
 import { computeCID } from '../../vendor/fragment-kit/src/core/cid.js';
 import { boundedBytes, boundedText } from './http.js';
 import { SERVICES, audience as host, audiences } from '../services.js';
+import { FEATURES } from '../disclosures.js';
 import { sharing } from '../sharing.js';
 
 export function practiceUpload(cid) {
@@ -64,7 +65,7 @@ async function jsonReply(response, signal) {
 export function createHashbinPractice({ request, publicTransport = (url, options) => fetch(url, options), controls = sharing }) {
   const run = (signal, work, timeout = 10000) => {
     if (!signal || signal.aborted) throw new DOMException('Practice stopped', 'AbortError');
-    return controls.run('practice-publish', async ({ signal: consent }) => {
+    return controls.run(FEATURES.practicePublish, async ({ signal: consent }) => {
       const combined = AbortSignal.any([signal, consent, AbortSignal.timeout(timeout)]);
       combined.throwIfAborted();
       const result = await work(combined);

@@ -152,8 +152,9 @@ a check enforces. Fixes first, then tools that would have flagged each problem.
   outgoing(pair), incoming(pair) and opposite(direction) in core/protocol.js replace every inline copy; ESLint no-restricted-syntax rejects new ones. Unit, vectors and e2e passed.
 - [/] Make the route table the one source for routes, setup-free routes and the pair-id pattern ^route-table who:claude
   app.js:115 keeps a separate list of routes that work before setup; [0-9a-f]{32} is repeated 16 times; docs/links.md and disclosure panel.route values are not checked against app.js. Put public and id patterns in the table and check docs/links.md and panel routes against it.
-- [/] Declare online features in the disclosure statements, not in build-disclosures.mjs ^online-disclosure-field who:claude
+- [x] Declare online features in the disclosure statements, not in build-disclosures.mjs ^online-disclosure-field who:claude done:2026-12-21
   build-disclosures.mjs:11 hard-codes six feature names to decide which statements are online. Make it a field of the statement, and export feature IDs as constants instead of bare strings in sharing.mode('…') calls.
+  Statements say "online": true and the generator checks it against their mode, modes and network; FEATURES constants are generated into disclosures.js and lint rejects bare IDs.
 - [ ] Give IndexedDB one transaction helper and store-name constants in store.js ^storage-transactions
   Seven modules hand-roll db.transaction() with the same boilerplate and raw store names (alert-storage, reminder-storage, push-inbox, practice-storage, evidence-publish-storage, account-circle-storage, store). One storeTransaction(stores, work) in store.js; no other module calls db.transaction.
 - [x] Build the vectors and vectors:write commands from one list of references ^vectors-commands who:claude done:2026-12-21

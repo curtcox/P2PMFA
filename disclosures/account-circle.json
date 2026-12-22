@@ -1,6 +1,7 @@
 {
   "feature": "account-circle",
   "title": "Set up and review a HashBin account circle",
+  "online": true,
   "panel": {
     "label": "Account circle",
     "route": "#/account-circle",

@@ -6,7 +6,7 @@ import { disconnectAlertProvider } from '../online-alerts.js';
 import { presenceControls } from './presence-controls.js';
 import { stopBackgroundAlerts } from '../background-alerts.js';
 import { sharing } from '../sharing.js';
-import { DISCLOSURES } from '../disclosures.js';
+import { DISCLOSURES, FEATURES } from '../disclosures.js';
 import { back, button, h, link, mount, note, onLeave } from '../ui.js';
 
 export async function signedCheckScreen(pairId) {
@@ -57,7 +57,7 @@ export async function signedCheckScreen(pairId) {
     buttons.push(el); return el;
   };
   const signIn = action('Connect with my DBA device', 'signed-connect-dba');
-  const statement = DISCLOSURES.find(item => item.feature === 'circle-alerts');
+  const statement = DISCLOSURES.find(item => item.feature === FEATURES.circleAlerts);
   active = mount('Signed checks', back(`#/p/${pairId}`), h('h1', {}, `Signed checks with ${pair.name}`),
     note('Hang up first. Check a request through the paired device. A missing answer means slow down and use another way. A Yes never approves a payment or skips a wait.'),
     link('Connect to check for new questions and answers', `#/p/${pairId}/receive`, '', 'signed-receive'),

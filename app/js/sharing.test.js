@@ -1,5 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { DISCLOSURES } from './disclosures.js';
+import { DISCLOSURES, FEATURES } from './disclosures.js';
 import { createSharingControls } from './sharing.js';
 
 const remote = {
@@ -27,6 +28,13 @@ const deferred = () => {
 };
 
 describe('disclosed sharing controls', () => {
+  it('names only real features in app code', () => {
+    const used = readdirSync('app/js', { recursive: true }).filter((path) => path.endsWith('.js'))
+      .flatMap((path) => [...readFileSync(`app/js/${path}`, 'utf8').matchAll(/\bFEATURES\.(\w+)/g)].map((m) => m[1]));
+    expect(used.length).toBeGreaterThan(20);
+    expect(used.filter((name) => !(name in FEATURES))).toEqual([]);
+  });
+
   it('starts off and grants online mode only to supported features', async () => {
     const { controls } = fixture({ statements: DISCLOSURES });
     expect(controls.state().stopped).toBe(true);
@@ -35,7 +43,7 @@ describe('disclosed sharing controls', () => {
       expect(controls.mode(feature.feature)).toBe(feature.panel.mode);
       await expect(controls.run(feature.feature, action)).rejects.toMatchObject({ name: 'AbortError' });
     }
-    for (const feature of DISCLOSURES.filter(item => !['circle-alerts', 'background-alerts', 'practice-publish', 'evidence-publish', 'reminders', 'account-circle'].includes(item.feature))) expect(() => controls.allow(feature.feature, 'own-account', 'initial')).toThrow('no supported online mode');
+    for (const feature of DISCLOSURES.filter(item => !item.online)) expect(() => controls.allow(feature.feature, 'own-account', 'initial')).toThrow('no supported online mode');
     controls.allow('circle-alerts', 'own-account', 'initial');
     expect(controls.mode('circle-alerts')).toBe('own-account');
     expect(action).not.toHaveBeenCalled();

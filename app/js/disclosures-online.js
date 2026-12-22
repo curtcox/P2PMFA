@@ -3,6 +3,7 @@ export const ONLINE = [
   {
     "feature": "account-circle",
     "title": "Set up and review a HashBin account circle",
+    "online": true,
     "panel": {
       "label": "Account circle",
       "route": "#/account-circle",
@@ -40,6 +41,7 @@ export const ONLINE = [
   {
     "feature": "background-alerts",
     "title": "Optional background browser alerts",
+    "online": true,
     "panel": {
       "label": "Background alerts",
       "route": "#/disclosures",
@@ -82,6 +84,7 @@ export const ONLINE = [
   {
     "feature": "circle-alerts",
     "title": "Optional online alerts through your SubEtha account",
+    "online": true,
     "panel": {
       "label": "Circle alerts",
       "route": "#/disclosures",
@@ -126,6 +129,7 @@ export const ONLINE = [
   {
     "feature": "evidence-publish",
     "title": "Publish encrypted response notes",
+    "online": true,
     "panel": {
       "label": "Publish encrypted notes",
       "route": "#/evidence/publish",
@@ -178,6 +182,7 @@ export const ONLINE = [
   {
     "feature": "practice-publish",
     "title": "HashBin practice approvals and waits",
+    "online": true,
     "panel": {
       "label": "Practice approvals and waits",
       "route": "#/practice-publish",
@@ -228,6 +233,7 @@ export const ONLINE = [
   {
     "feature": "reminders",
     "title": "Optional encrypted practice reminders through your Cronly account",
+    "online": true,
     "panel": {
       "label": "Cronly practice reminders",
       "route": "#/reminders",

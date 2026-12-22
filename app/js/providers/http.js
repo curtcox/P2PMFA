@@ -3,9 +3,10 @@
  * credential and makes no direct request here (PRINCIPLES.md §8.3.3).
  */
 import { SERVICES } from '../services.js';
+import { FEATURES } from '../disclosures.js';
 import { sharing } from '../sharing.js';
 
-export const PROVIDER_FEATURE = 'circle-alerts';
+export const PROVIDER_FEATURE = FEATURES.circleAlerts;
 const ORIGINS = Object.freeze({ subetha: SERVICES.subetha, cronly: SERVICES.cronly });
 
 export async function boundedBytes(response, signal, limit = 16384) {

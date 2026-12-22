@@ -1,10 +1,11 @@
 /** Exact public setup metadata and bounded binding permissions; no secrets or roster. */
 import { boundedText } from './http.js';
 import { SERVICES, audience as host } from '../services.js';
+import { FEATURES } from '../disclosures.js';
 import { sharing } from '../sharing.js';
 import { circlePolicyGrant } from './circle-policy.js';
 
-export const FEATURE = 'account-circle';
+export const FEATURE = FEATURES.accountCircle;
 export const ORIGIN = SERVICES.hashbin;
 const AUDIENCE = host('hashbin');
 const fail = () => new Error('This exact account circle was not confirmed. Keep protection in place and review the original accounts.');

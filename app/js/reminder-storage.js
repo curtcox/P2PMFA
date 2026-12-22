@@ -1,5 +1,6 @@
 /** Durable reminder intents. No credentials, automatic dispatch or automatic retries. */
 import { openDatabase } from './store.js';
+import { FEATURES } from './disclosures.js';
 import { sharing } from './sharing.js';
 import { sealCircleAlert } from './core/circle-alert.js';
 import { channelContext } from './alert-storage.js';
@@ -10,7 +11,7 @@ const KEY = 'cronly-reminders-v1', LIMIT = 50;
 const terminal = ['cancelled', 'refused', 'dispatched'];
 function consent(revision) {
   const state = sharing.state();
-  if (!state.saved || state.revision !== revision || sharing.mode('reminders', state) !== 'own-account') throw new Error('Sharing changed. Reopen reminders and read the details again.');
+  if (!state.saved || state.revision !== revision || sharing.mode(FEATURES.reminders, state) !== 'own-account') throw new Error('Sharing changed. Reopen reminders and read the details again.');
 }
 export async function reminderTransaction(work) {
   const db = await openDatabase();

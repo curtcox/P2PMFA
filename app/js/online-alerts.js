@@ -6,6 +6,7 @@ import { openDbaFrame, coversSubethaRequest } from './providers/dba-frame.js';
 import { approvalGrants, routeGrants, savedRoutes } from './alert-grants.js';
 import { pushTransaction } from './push-inbox.js';
 import { createProviderHttp } from './providers/http.js';
+import { FEATURES } from './disclosures.js';
 import { sharing } from './sharing.js';
 import { alertNow, createAlertChannel, readAlertChannel, readLocalAlertChannel, verifyAlertChannel } from './alert-storage.js';
 import { queueOutgoingAlert, listAlertOutbox } from './alert-outbox.js';
@@ -50,13 +51,13 @@ export async function connectAlertProvider(pairId, config, { revision, signal, d
   const binding = subscriptionBinding(config);
   const pair = await getPair(pairId);
   if (!pair?.secret || !['a', 'b'].includes(pair.role)) throw new Error('Pair with this person before setting up alerts.');
-  sharing.allow('circle-alerts', 'own-account', revision);
+  sharing.allow(FEATURES.circleAlerts, 'own-account', revision);
   const controller = new AbortController();
   const combined = AbortSignal.any([signal, controller.signal]);
   const grants = approvalGrants(binding, await savedRoutes(binding.actorHandle), { foregroundOnly, monthlyDollars });
   const needed = routeGrants(binding, { monthlyDollars });
   // The credential and its signing key stay on DBA's origin. This page holds only a message port.
-  const frame = await sharing.run('circle-alerts', ({ signal: consentSignal }) => openDbaFrame(dbaContainer, grants,
+  const frame = await sharing.run(FEATURES.circleAlerts, ({ signal: consentSignal }) => openDbaFrame(dbaContainer, grants,
     // The person may leave other routes out while approving; this one must stay.
     { signal: AbortSignal.any([combined, consentSignal]), validateConnection: connection => coversSubethaRequest(connection, needed) }));
   const options = { signedTransport: (url, init) => frame.request(url, init) };
@@ -148,7 +149,7 @@ export async function readProviderReminderReceipt(handle, row, { signal }) {
   if (!ctx.channel.verified || row.handle?.id !== handle.id || row.handle.generation !== handle.generation ||
       row.pairId !== ctx.channel.pairId || row.epoch !== ctx.channel.epoch) throw new Error('Choose this reminder’s original verified sending route.');
   const outgoing = await reminderEnvelopeFor(row, ctx.channel.providerBinding);
-  const adapter = createSubethaAdapter(ctx.channel.providerBinding, { ...ctx.session.options, feature: 'reminders' });
+  const adapter = createSubethaAdapter(ctx.channel.providerBinding, { ...ctx.session.options, feature: FEATURES.reminders });
   const result = await adapter.reconcile(outgoing, { signal: ctx.signal });
   return { result, signal: ctx.signal };
 }
@@ -213,7 +214,7 @@ async function reviewBackgroundDevice(actorHandle, options, signal) {
   if (!previous.length) return 0;
   let endpoints = [];
   try {
-    const listed = await createProviderHttp('subetha', { ...options, feature: 'background-alerts' })('/v1/endpoints', { signal });
+    const listed = await createProviderHttp('subetha', { ...options, feature: FEATURES.backgroundAlerts })('/v1/endpoints', { signal });
     if (Array.isArray(listed?.endpoints)) endpoints = listed.endpoints;
   } catch { signal.throwIfAborted(); }
   return pushTransaction(state => {

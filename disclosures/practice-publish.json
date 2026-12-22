@@ -1,6 +1,7 @@
 {
   "feature": "practice-publish",
   "title": "HashBin practice approvals and waits",
+  "online": true,
   "panel": {
     "label": "Practice approvals and waits",
     "route": "#/practice-publish",

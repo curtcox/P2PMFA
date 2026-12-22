@@ -1,6 +1,6 @@
 import { SERVICES, audience } from '../services.js';
 import { sharing } from '../sharing.js';
-import { DISCLOSURES } from '../disclosures.js';
+import { DISCLOSURES, FEATURES } from '../disclosures.js';
 import { openDbaFrame } from '../providers/dba-frame.js';
 import { stopBackgroundAlerts } from '../background-alerts.js';
 import { disconnectAllAlertProviders } from '../online-alerts.js';
@@ -30,7 +30,7 @@ export async function practiceScreen() {
   const actions = [];
   const agree = () => {
     if (!consent.checked) throw new Error('Read and agree to the practice sharing details first.');
-    sharing.allow('practice-publish', 'own-account', revision);
+    sharing.allow(FEATURES.practicePublish, 'own-account', revision);
   };
   const adapter = (client = frame) => createHashbinOperation({ request: (url, options) => {
     if (!client) throw new Error('Connect this saved practice’s original account first.');
@@ -85,7 +85,7 @@ export async function practiceScreen() {
     document.body.append(frameBox);
     try {
       approving = true;
-      const client = await sharing.run('practice-publish', ({ signal: consentSignal }) => openDbaFrame(frameBox, recovery ? operationGrants(prepared) : circlePracticeGrants(prepared), {
+      const client = await sharing.run(FEATURES.practicePublish, ({ signal: consentSignal }) => openDbaFrame(frameBox, recovery ? operationGrants(prepared) : circlePracticeGrants(prepared), {
         signal: AbortSignal.any([approvalController.signal, consentSignal, attempt.signal]), audience: audience('hashbin'), circlePolicyGate: chosen, requestTimeout: 310000,
         validateConnection: value => verifiesCirclePracticeApproval(value, prepared) || recovery && verifiesOperationApproval(value, prepared),
       }));
@@ -124,9 +124,9 @@ export async function practiceScreen() {
     } });
     await finishPractice(prepared.id, result, revision);
     if (active) status.textContent = `Exact practice bytes confirmed. HashBin receipt: ${result.costCents} cent. DBA enforced this credential’s gates and wait.`;
-  }, 'practice-publish');
+  }, FEATURES.practicePublish);
   actions.push(prepare, connect, publish);
-  const statement = DISCLOSURES.find(item => item.feature === 'practice-publish');
+  const statement = DISCLOSURES.find(item => item.feature === FEATURES.practicePublish);
   active = mount('Practice approvals and waits', back(), link('Set up or review an account circle', '#/account-circle'), h('h1', {}, 'PRACTICE: publish with approvals and a wait'),
     note('This publishes a small, invented public text through your own HashBin account. It is a real upload with a maximum publishing charge of one cent for one month. No money transfer or private notes are sent.'),
     note('DBA has its own enrollment and approval fees, shown on its approval page. The one-cent cap is for HashBin publishing.'),

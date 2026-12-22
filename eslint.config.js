@@ -1,6 +1,18 @@
 import js from '@eslint/js';
 import globals from 'globals';
 
+// A pair's direction is worked out once, in core/protocol.js.
+const DIRECTION = {
+  selector: 'ConditionalExpression > Literal[value=/^(a2b|b2a)$/]',
+  message: 'Use outgoing(pair), incoming(pair) or opposite(direction) from app/js/core/protocol.js.',
+};
+// Feature IDs come from disclosures/*.json, through the generated FEATURES constants.
+const FEATURE_ID = [
+  'CallExpression[callee.object.name=/^(sharing|controls)$/][callee.property.name=/^(mode|allow|run)$/][arguments.0.type="Literal"]',
+  'Property[key.name="feature"] > Literal',
+  'BinaryExpression[left.property.name="feature"] > Literal',
+].map((selector) => ({ selector, message: 'Use FEATURES from app/js/disclosures.js.' }));
+
 export default [
   { ignores: ['app/vendor/**', '**/.*'] },
   {
@@ -28,14 +40,13 @@ export default [
     },
   },
   {
-    // A pair's direction is worked out once, in core/protocol.js.
     files: ['**/*.{js,mjs}'],
     ignores: ['app/js/core/protocol.js'],
-    rules: {
-      'no-restricted-syntax': ['error', {
-        selector: 'ConditionalExpression > Literal[value=/^(a2b|b2a)$/]',
-        message: 'Use outgoing(pair), incoming(pair) or opposite(direction) from app/js/core/protocol.js.',
-      }],
-    },
+    rules: { 'no-restricted-syntax': ['error', DIRECTION] },
+  },
+  {
+    files: ['app/js/**/*.js'],
+    ignores: ['app/js/core/protocol.js', '**/*.test.js'],
+    rules: { 'no-restricted-syntax': ['error', DIRECTION, ...FEATURE_ID] },
   },
 ];

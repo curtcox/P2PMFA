@@ -1,5 +1,6 @@
 /** Separate ciphertext-only ledger. One intent per exact file; uncertainty never reopens dispatch. */
 import { openDatabase } from './store.js';
+import { FEATURES } from './disclosures.js';
 import { sharing } from './sharing.js';
 import { newEvidencePublication, requireEvidenceIntent } from './evidence-publication.js';
 import { verifyOperationReceipt } from './providers/hashbin-operation.js';
@@ -21,7 +22,7 @@ async function transaction(work) {
 }
 const agreed = revision => {
   const state = sharing.state();
-  if (!state.saved || state.revision !== revision || sharing.mode('evidence-publish') !== 'own-account') throw new Error('Sharing changed. Reopen this page and read the details again.');
+  if (!state.saved || state.revision !== revision || sharing.mode(FEATURES.evidencePublish) !== 'own-account') throw new Error('Sharing changed. Reopen this page and read the details again.');
 };
 export async function listEvidencePublications() {
   const rows = await transaction(list => [...list].sort((a, b) => b.created - a.created));

@@ -1,5 +1,6 @@
 /** Local practice ledger. Never retry an attempted upload, even after a lost reply. */
 import { openDatabase } from './store.js';
+import { FEATURES } from './disclosures.js';
 import { sharing } from './sharing.js';
 import { newPracticeIntent, requirePracticeIntent } from './providers/hashbin-practice.js';
 import { verifyOperationReceipt } from './providers/hashbin-operation.js';
@@ -42,7 +43,7 @@ export const claimPractice = (id, gate, revision, policy, signal) => transaction
   signal?.throwIfAborted();
   const row = rows.find(row => row.id === id), current = sharing.state();
   if (!row || row.state !== 'prepared' || row.gate !== gate || row.revision !== revision ||
-      !current.saved || current.revision !== revision || sharing.mode('practice-publish') !== 'own-account' ||
+      !current.saved || current.revision !== revision || sharing.mode(FEATURES.practicePublish) !== 'own-account' ||
       row.operationVersion === 1 && (!row.accountId || !policy || !row.circlePolicy ||
         ['account', 'gate', 'policyVersion', 'n', 'minWaitS'].some(k => policy[k] !== row.circlePolicy[k]) || policy.gate !== gate ||
         !Number.isSafeInteger(policy.checkedAt) || Date.now() < policy.checkedAt - 30000 || Date.now() > policy.checkedAt + 30000)) throw new Error('This practice cannot be sent. Read the details and prepare a fresh practice.');
@@ -51,7 +52,7 @@ export const claimPractice = (id, gate, revision, policy, signal) => transaction
 export const bindPracticeAccount = (id, account, revision, signal, policy) => transaction(rows => {
   signal.throwIfAborted();
   const row = rows.find(row => row.id === id), current = sharing.state();
-  if (!row || row.operationVersion !== 1 || !current.saved || current.revision !== revision || sharing.mode('practice-publish') !== 'own-account' ||
+  if (!row || row.operationVersion !== 1 || !current.saved || current.revision !== revision || sharing.mode(FEATURES.practicePublish) !== 'own-account' ||
       row.accountId && row.accountId !== account || !row.accountId && (row.state !== 'prepared' || row.revision !== revision)) throw new Error('Use this saved practice’s original HashBin account.');
   verifyOperationReceipt({ account_id: account, operation: null }, row);
   if (row.state === 'prepared') {
@@ -61,7 +62,7 @@ export const bindPracticeAccount = (id, account, revision, signal, policy) => tr
   row.accountId = account; return { ...row };
 });
 export const finishPractice = (id, result, revision) => transaction(rows => {
-  if (sharing.state().revision !== revision || sharing.mode('practice-publish') !== 'own-account') throw new Error('Sharing changed. Check the saved practice after agreeing again.');
+  if (sharing.state().revision !== revision || sharing.mode(FEATURES.practicePublish) !== 'own-account') throw new Error('Sharing changed. Check the saved practice after agreeing again.');
   const row = rows.find(row => row.id === id);
   if (!row || row.state !== 'unconfirmed') throw new Error('This practice is no longer waiting for readback.');
   if (result.outcome === 'stored' && result.cid === row.cid) {

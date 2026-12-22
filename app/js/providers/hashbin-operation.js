@@ -3,6 +3,7 @@ import { practiceApproval, verifiesPracticeApproval, requirePracticeIntent, crea
 import { validLinkCid } from '../core/link-check.js';
 import { boundedText } from './http.js';
 import { SERVICES, audience as host } from '../services.js';
+import { FEATURES } from '../disclosures.js';
 import { sharing } from '../sharing.js';
 import { requireEvidenceIntent } from '../evidence-publication.js';
 import { readEvidencePublication } from './evidence-readback.js';
@@ -69,7 +70,7 @@ export function verifyOperationReceipt(value, intent) {
 export function createHashbinOperation({ request, publicTransport, controls = sharing, purpose = 'practice' }) {
   if (!['practice', 'evidence'].includes(purpose)) throw new Error('Unsupported publishing purpose');
   const validate = purpose === 'evidence' ? requireEvidenceIntent : requirePracticeIntent;
-  const feature = purpose === 'evidence' ? 'evidence-publish' : 'practice-publish';
+  const feature = purpose === 'evidence' ? FEATURES.evidencePublish : FEATURES.practicePublish;
   const legacy = createHashbinPractice({ request, publicTransport, controls });
   const run = (signal, work) => {
     if (!signal || signal.aborted) throw new DOMException('Practice stopped', 'AbortError');

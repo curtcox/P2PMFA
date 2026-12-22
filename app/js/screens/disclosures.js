@@ -1,4 +1,4 @@
-import { DISCLOSURES } from '../disclosures.js';
+import { DISCLOSURES, FEATURES } from '../disclosures.js';
 import { stopBackgroundAlerts } from '../background-alerts.js';
 import { sharing } from '../sharing.js';
 import { clearSharingHistory, sharingHistory } from '../store.js';
@@ -68,7 +68,7 @@ export async function disclosuresScreen() {
       h('p', { class: 'badge trust-high', 'data-sharing-feature': statement.feature }, statement.panel.mode === 'device' ? 'On this device' : sharing.mode(statement.feature) === 'own-account' ? 'My own provider account (requests allowed)' : 'Off'),
       h('p', {}, statement.summary),
       h('details', { class: 'fallback' }, h('summary', {}, 'What is sent, who sees it, and how to stop'), ...details(statement.sends)),
-      ['circle-alerts', 'background-alerts'].includes(statement.feature) ? note('Choose a paired person, then open optional online alert setup. A saved route alone does not keep a connection open.') : link('Open this feature', statement.panel.route))),
+      [FEATURES.circleAlerts, FEATURES.backgroundAlerts].includes(statement.feature) ? note('Choose a paired person, then open optional online alert setup. A saved route alone does not keep a connection open.') : link('Open this feature', statement.panel.route))),
     h('h2', {}, 'App sharing history'),
     note('The latest 100 requests are kept here, with their disclosure text and outcome. Notes, keys, messages, account details and credentials are never part of this list. It does not record app updates, websites you open, printouts or files you share yourself.'),
     note('An empty or cleared list does not prove nothing was sent. Clearing it does not delete data from anyone else. A stopped or failed request may already have reached a service.'),

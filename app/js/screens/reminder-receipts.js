@@ -1,12 +1,12 @@
 import { listReminders } from '../reminder-storage.js';
 import { checkReminderReceipt, reminderStorageMessage } from '../reminder-receipts.js';
 import { sharing } from '../sharing.js';
-import { DISCLOSURES } from '../disclosures.js';
+import { DISCLOSURES, FEATURES } from '../disclosures.js';
 import { button, formatDate, h, note } from '../ui.js';
 
 /** Local ledger display; a read begins only after separate consent and an explicit tap. */
 export function reminderReceiptControls(pair, { handle, signal, active }) {
-  const revision = sharing.state().revision, statement = DISCLOSURES.find(s => s.feature === 'reminders');
+  const revision = sharing.state().revision, statement = DISCLOSURES.find(s => s.feature === FEATURES.reminders);
   const consent = h('input', { type: 'checkbox', testid: 'reminder-receipt-consent' });
   const status = h('p', { role: 'status', testid: 'reminder-receipt-status' }, 'No storage check has been requested on this page.');
   const ledger = h('div', { testid: 'reminder-receipt-ledger' });
@@ -31,7 +31,7 @@ export function reminderReceiptControls(pair, { handle, signal, active }) {
           if (!consent.checked) throw new Error('Read and agree to the reminder sharing details first.');
           const selected = handle();
           if (!selected) throw new Error('Connect this reminder’s saved sending route above first.');
-          sharing.allow('reminders', 'own-account', revision);
+          sharing.allow(FEATURES.reminders, 'own-account', revision);
           const result = await checkReminderReceipt(row.id, selected, { revision, signal });
           if (active() && !signal.aborted) status.textContent = reminderStorageMessage(result);
         } catch (error) {

@@ -1,6 +1,7 @@
 {
   "feature": "circle-alerts",
   "title": "Optional online alerts through your SubEtha account",
+  "online": true,
   "panel": {
     "label": "Circle alerts",
     "route": "#/disclosures",

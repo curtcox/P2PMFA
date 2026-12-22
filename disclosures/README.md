@@ -47,7 +47,9 @@ Run `npm run disclosures:write` after editing a statement. It generates
 `app/js/disclosures.js`, cached with the app; showing the panel makes no network request.
 `npm run check:disclosures` also verifies that this generated text matches the JSON sources.
 Current features work on the device; dormant provider adapters have mode `off` with an empty
-`modes` array. The generator rejects supported remote modes until an online feature, its
-consent controls and its transport are implemented and reviewed together. A shared transport
+`modes` array. A reviewed online feature says `"online": true` beside its title; it then needs mode `off`,
+`"modes": ["own-account"]` and at least one `network` entry. The generator rejects any other remote
+mode. Add the field only when the feature, its consent controls and its transport are implemented
+and reviewed together. In code, name features with the generated `FEATURES` constants, not strings. A shared transport
 may declare multiple target hosts; declarations are not a runtime allowlist.
 The public site's statement is separate and is not part of the app panel.

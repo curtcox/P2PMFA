@@ -6,7 +6,7 @@ import { disconnectAlertProvider, sendProviderAlert, checkPreviousProviderCallba
 import { connectSavedAlertRoute } from '../saved-route-session.js';
 import { stopBackgroundAlerts } from '../background-alerts.js';
 import { sharing } from '../sharing.js';
-import { DISCLOSURES } from '../disclosures.js';
+import { DISCLOSURES, FEATURES } from '../disclosures.js';
 import { back, button, h, link, mount, note, onLeave } from '../ui.js';
 
 export async function callbackScreen(pairId) {
@@ -83,7 +83,7 @@ export async function callbackScreen(pairId) {
   };
   const send = action(`Ask ${pair.name} to call me back`, 'callback-send', async () => showResult(await sendProviderAlert(handle, { signal })));
   const check = action('Check the saved request receipt', 'callback-check', async () => showResult(await checkPreviousProviderCallback(handle, { signal })));
-  const statement = DISCLOSURES.find(item => item.feature === 'circle-alerts');
+  const statement = DISCLOSURES.find(item => item.feature === FEATURES.circleAlerts);
   active = mount('Ask for a callback', back('#/slow-down'), h('h1', {}, `Ask ${pair.name} to call back`),
     note('Hang up first. This sends one encrypted request through the route you practised together. There are no automatic texts or calls. This does not start, end or cancel an enforced wait.'),
     routes.length > 1 ? h('label', {}, 'Choose a saved sending route', route) : h('details', {}, h('summary', {}, 'Saved route'), route),

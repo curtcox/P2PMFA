@@ -1,4 +1,5 @@
 /** Explicit Web Push registration. Browser delivery survives page closure; no token is stored. */
+import { FEATURES } from './disclosures.js';
 import { sharing } from './sharing.js';
 import { providerDeviceSession } from './online-alerts.js';
 import { createProviderHttp } from './providers/http.js';
@@ -21,25 +22,25 @@ export async function stopBackgroundAlerts() {
 }
 
 sharing.subscribe(state => {
-  if (state.stopped || state.choices['background-alerts'] !== 'own-account') {
+  if (state.stopped || state.choices[FEATURES.backgroundAlerts] !== 'own-account') {
     navigator.serviceWorker?.controller?.postMessage({ type: 'p2pmfa-stop-background' });
     void stopBackgroundAlerts().catch(() => {});
   }
 });
 
 export async function initializeBackgroundAlerts() {
-  if (sharing.mode('background-alerts') !== 'own-account') await stopBackgroundAlerts();
+  if (sharing.mode(FEATURES.backgroundAlerts) !== 'own-account') await stopBackgroundAlerts();
 }
 
 async function session(handle, signal) {
   const ctx = await providerDeviceSession(handle, { signal });
-  const request = createProviderHttp('subetha', { signedTransport: ctx.request, feature: 'background-alerts' });
+  const request = createProviderHttp('subetha', { signedTransport: ctx.request, feature: FEATURES.backgroundAlerts });
   return { ...ctx, request };
 }
 
 export async function quoteBackgroundAlerts(handle, { revision, signal }) {
   if (!('Notification' in globalThis) || !navigator.serviceWorker || !('PushManager' in globalThis)) throw new Error('This browser does not offer background alerts. Keep using manual checks.');
-  sharing.allow('background-alerts', 'own-account', revision);
+  sharing.allow(FEATURES.backgroundAlerts, 'own-account', revision);
   const permission = Notification.requestPermission(); // Must run directly from the person's click.
   if (await permission !== 'granted') throw new Error('Notifications were not allowed. Background alerts are off.');
   const ctx = await session(handle, signal);
@@ -80,7 +81,7 @@ export async function enableBackgroundAlerts(handle, { signal }) {
     ctx.signal.throwIfAborted();
     const channel = state.tables.alertChannels.get(handle.id), consent = sharing.state();
     if (!channel?.verified || channel.revoked || channel.generation !== handle.generation || channel.sharingRevision !== pending.revision ||
-        consent.revision !== pending.revision || sharing.mode('background-alerts', consent) !== 'own-account') throw new Error('Sharing settings changed. Background alerts are off.');
+        consent.revision !== pending.revision || sharing.mode(FEATURES.backgroundAlerts, consent) !== 'own-account') throw new Error('Sharing settings changed. Background alerts are off.');
     state.put('alertPush', { id: 'state', enabled: true, revision: pending.revision });
     state.put('alertPush', { id: handle.id, enabled: true, status: 'active', generation: handle.generation, revision: pending.revision,
       endpointId: created.id, ownerDevice: created.owner_device, topic: channel.providerBinding.topic });

@@ -1,6 +1,7 @@
 /** Aggregate DBA policy only. Every dispatch needs a fresh read, never a saved permission. */
 import { boundedText } from './http.js';
 import { SERVICES, audience as host, audiences } from '../services.js';
+import { FEATURES } from '../disclosures.js';
 import { sharing } from '../sharing.js';
 import { operationGrants, operationApproval, verifiesOperationApproval } from './hashbin-operation.js';
 
@@ -42,8 +43,8 @@ export function verifyCirclePolicy(value, gate, expected, started, now, maxWaitS
     receivingVetoCount: g.receiving_veto_count, checkedAt: value.checked_at });
 }
 
-export function createCirclePolicy({ request, controls = sharing, feature = 'practice-publish' }) {
-  if (!['practice-publish', 'evidence-publish', 'account-circle'].includes(feature)) throw fail();
+export function createCirclePolicy({ request, controls = sharing, feature = FEATURES.practicePublish }) {
+  if (![FEATURES.practicePublish, FEATURES.evidencePublish, FEATURES.accountCircle].includes(feature)) throw fail();
   return Object.freeze({ async check(gate, expected, { signal }) {
     if (!validGate(gate) || !signal) throw fail();
     expected = expected && { ...expected };
@@ -60,7 +61,7 @@ export function createCirclePolicy({ request, controls = sharing, feature = 'pra
       let value;
       try { value = JSON.parse(await boundedText(response, combined)); } catch { combined.throwIfAborted(); throw fail(); }
       combined.throwIfAborted();
-      return verifyCirclePolicy(value, gate, expected, started, Date.now(), feature === 'account-circle' ? 86400 : 239);
+      return verifyCirclePolicy(value, gate, expected, started, Date.now(), feature === FEATURES.accountCircle ? 86400 : 239);
     });
   } });
 }

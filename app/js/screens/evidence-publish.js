@@ -3,7 +3,7 @@ import { SERVICES, audience } from '../services.js';
 import { MAX_KEY_BYTES } from '../evidence.js';
 import { MAX_PUBLISH_BYTES } from '../evidence-publication.js';
 import { sharing } from '../sharing.js';
-import { DISCLOSURES } from '../disclosures.js';
+import { DISCLOSURES, FEATURES } from '../disclosures.js';
 import { openDbaFrame } from '../providers/dba-frame.js';
 import { createHashbinOperation } from '../providers/hashbin-operation.js';
 import { createCirclePolicy, circlePracticeGrants, circlePracticeApproval, verifiesCirclePracticeApproval } from '../providers/circle-policy.js';
@@ -29,10 +29,10 @@ export function evidencePublishScreen() {
   const usable = () => active && !signal.aborted && !document.hidden;
   const agree = () => {
     if (!consent.checked) throw new Error('Read and agree to the encrypted-file sharing details first.');
-    sharing.allow('evidence-publish', 'own-account', revision);
+    sharing.allow(FEATURES.evidencePublish, 'own-account', revision);
   };
   const adapter = client => createHashbinOperation({ purpose: 'evidence', request: (url, options) => client.request(url, options) });
-  const policy = client => createCirclePolicy({ feature: 'evidence-publish', request: (url, options) => client.request(url, options) });
+  const policy = client => createCirclePolicy({ feature: FEATURES.evidencePublish, request: (url, options) => client.request(url, options) });
   const update = () => {
     for (const field of [file, key, gate, consent]) field.disabled = busy || signal.aborted;
     for (const el of document.querySelectorAll('[data-publish-notes-action]')) el.disabled = busy || signal.aborted;
@@ -87,7 +87,7 @@ export function evidencePublishScreen() {
     document.body.append(frameBox); approving = true;
     let client;
     try {
-      client = await sharing.run('evidence-publish', ({ signal: consentSignal }) => openDbaFrame(frameBox,
+      client = await sharing.run(FEATURES.evidencePublish, ({ signal: consentSignal }) => openDbaFrame(frameBox,
         recovery ? evidenceRecoveryGrants(prepared) : circlePracticeGrants(prepared), {
           signal: AbortSignal.any([combined, consentSignal]), audience: audience('hashbin'), requestTimeout: 310000,
           ...(recovery ? {} : { circlePolicyGate: prepared.gate }),
@@ -137,7 +137,7 @@ export function evidencePublishScreen() {
     await finishEvidencePublication(prepared.id, result, revision, combined);
     if (usable()) status.textContent = 'Exact encrypted bytes and original publishing charge confirmed. Keep the opening key separate.';
   });
-  const statement = DISCLOSURES.find(item => item.feature === 'evidence-publish');
+  const statement = DISCLOSURES.find(item => item.feature === FEATURES.evidencePublish);
   active = mount('Publish encrypted notes', back('#/evidence/export'), h('h1', {}, 'Share an encrypted file address'),
     note('Make and save the encrypted notes and opening key first. This page supports short notes. For longer notes, keep using the encrypted files offline.'),
     link('Save encrypted notes and a separate opening key', '#/evidence/export'),

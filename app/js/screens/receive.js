@@ -5,7 +5,7 @@ import { connectSavedAlertRoute } from '../saved-route-session.js';
 import { disconnectAlertProvider, pollProviderAlerts } from '../online-alerts.js';
 import { stopBackgroundAlerts } from '../background-alerts.js';
 import { sharing } from '../sharing.js';
-import { DISCLOSURES } from '../disclosures.js';
+import { DISCLOSURES, FEATURES } from '../disclosures.js';
 import { back, button, h, link, mount, note, onLeave } from '../ui.js';
 
 export async function receiveScreen(pairId) {
@@ -67,7 +67,7 @@ export async function receiveScreen(pairId) {
       : result.received.length ? `${result.received.length} new alerts were saved on this device. Open the saved inbox to read them.`
         : 'No new alert was confirmed. Check the saved inbox. This does not prove nobody sent one; use another way if you need to check.';
   }, true);
-  const statement = DISCLOSURES.find(item => item.feature === 'circle-alerts');
+  const statement = DISCLOSURES.find(item => item.feature === FEATURES.circleAlerts);
   active = mount('Check for alerts', back(`#/p/${pairId}/inbox`), h('h1', {}, `Check for new alerts from ${pair.name}`),
     note('Opening this page sends nothing. Connect your own account, then separately check once. Nothing is published or acknowledged, and no background alert is enabled here.'),
     routes.length > 1 ? h('label', {}, 'Choose a saved receiving route', route) : h('details', {}, h('summary', {}, 'Saved route'), route),

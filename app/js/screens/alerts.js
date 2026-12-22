@@ -5,7 +5,7 @@ import { connectAlertProvider, disconnectAlertProvider, sendProviderAlert, check
   confirmProviderSender, verifyProviderReceiver, pollProviderAlerts, readSavedProviderAlerts } from '../online-alerts.js';
 import { quoteBackgroundAlerts, enableBackgroundAlerts, removeBackgroundEndpoint, stopBackgroundAlerts } from '../background-alerts.js';
 import { sharing } from '../sharing.js';
-import { DISCLOSURES } from '../disclosures.js';
+import { DISCLOSURES, FEATURES } from '../disclosures.js';
 import { back, button, h, link, mount, note, onLeave } from '../ui.js';
 import { presenceControls, presenceMessage } from './presence-controls.js';
 import { reminderReceiptControls } from './reminder-receipts.js';
@@ -132,8 +132,8 @@ export async function alertsScreen(pairId) {
     status.textContent = 'App sharing is stopped. Set up again from a fresh page to reconnect.';
     updateActions();
   }, '', 'alert-stop');
-  const backgroundStatement = DISCLOSURES.find(item => item.feature === 'background-alerts');
-  const statement = DISCLOSURES.find(item => item.feature === 'circle-alerts');
+  const backgroundStatement = DISCLOSURES.find(item => item.feature === FEATURES.backgroundAlerts);
+  const statement = DISCLOSURES.find(item => item.feature === FEATURES.circleAlerts);
   const sending = h('section', { hidden: true }, h('h2', {}, 'Practice sending'), practice, previous, receipt,
     h('label', {}, human, ' My paired person opened this practice and read this exact receipt back.'), confirm,
     h('h2', {}, 'After the practice check'), send);

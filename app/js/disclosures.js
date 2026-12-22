@@ -2,3 +2,23 @@
 import { ONLINE } from './disclosures-online.js';
 import { LOCAL } from './disclosures-local.js';
 export const DISCLOSURES = [...ONLINE, ...LOCAL].sort((a, b) => a.feature.localeCompare(b.feature));
+/** Feature IDs. Use these, never bare strings (lint); sharing.test.js checks every name used. */
+export const FEATURES = Object.freeze({
+  accountCircle: 'account-circle',
+  backgroundAlerts: 'background-alerts',
+  callLog: 'call-log',
+  circleAlerts: 'circle-alerts',
+  deviceUnlock: 'device-unlock',
+  encryptedNotes: 'encrypted-notes',
+  evidencePublish: 'evidence-publish',
+  guardedLineSetup: 'guarded-line-setup',
+  idApp: 'id-app',
+  limits: 'limits',
+  listener: 'listener',
+  office: 'office',
+  paymentChange: 'payment-change',
+  practicePublish: 'practice-publish',
+  redFlags: 'red-flags',
+  reminders: 'reminders',
+  responseNotes: 'response-notes',
+});
