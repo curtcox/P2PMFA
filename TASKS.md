@@ -150,8 +150,9 @@ a check enforces. Fixes first, then tools that would have flagged each problem.
 - [x] Name a pair's sending and receiving direction once, in core/protocol.js ^pair-direction who:claude done:2026-12-21
   pair.role === 'a' ? 'a2b' : 'b2a' (or the reverse) is inlined 18 times in 12 files, 5 of them screens; link-sign.js:11 and presence-state.js:3 each define their own helper. Add outgoing(pair)/incoming(pair), use them everywhere, and lint against the inline form.
   outgoing(pair), incoming(pair) and opposite(direction) in core/protocol.js replace every inline copy; ESLint no-restricted-syntax rejects new ones. Unit, vectors and e2e passed.
-- [/] Make the route table the one source for routes, setup-free routes and the pair-id pattern ^route-table who:claude
+- [x] Make the route table the one source for routes, setup-free routes and the pair-id pattern ^route-table who:claude done:2026-12-21
   app.js:115 keeps a separate list of routes that work before setup; [0-9a-f]{32} is repeated 16 times; docs/links.md and disclosure panel.route values are not checked against app.js. Put public and id patterns in the table and check docs/links.md and panel routes against it.
+  app/js/routes.js holds every pattern and whether it works before setup; isPairId and PAIR_ID_PATTERN are in core/protocol.js, enforced by lint; routes.test.js checks docs/links.md and panel routes.
 - [x] Declare online features in the disclosure statements, not in build-disclosures.mjs ^online-disclosure-field who:claude done:2026-12-21
   build-disclosures.mjs:11 hard-codes six feature names to decide which statements are online. Make it a field of the statement, and export feature IDs as constants instead of bare strings in sharing.mode('…') calls.
   Statements say "online": true and the generator checks it against their mode, modes and network; FEATURES constants are generated into disclosures.js and lint rejects bare IDs.
@@ -168,7 +169,7 @@ a check enforces. Fixes first, then tools that would have flagged each problem.
   Comment removed.
 - [ ] Make Phase 2 test scripts use SERVICES and one request-forwarding helper ^test-origins
   scripts/phase2-*.mjs hard-code https://hashbin.org, subetha.us, 256t.us, devicebasedauth.org and app.p2pmfa.org; the X-P2PMFA-Browser-Origin forwarding block (maxRedirects 0, timeout 15000) is copied 5 times.
-- [ ] Add a single-source rule to AGENTS.md ^single-source-rule
+- [/] Add a single-source rule to AGENTS.md ^single-source-rule who:claude
   New knowledge goes into the existing table, statement or generator, never a second copy or a special case in a validator; name the tables (services.js, disclosures/, route table, store.js, protocol.js).
 - [ ] Identify tools that would have flagged each issue from the 2026-12-20 review ^arch-tools-survey
   For each task in this section, name a tool or custom check that would have caught it (e.g. copy detection such as jscpd, import rules via ESLint no-restricted-imports, dependency-cruiser or eslint-plugin-boundaries, duplicate-literal lint, generated-list drift checks) and say why it was or was not chosen. Write it up in docs/architecture-checks.md.

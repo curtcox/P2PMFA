@@ -6,6 +6,11 @@ const DIRECTION = {
   selector: 'ConditionalExpression > Literal[value=/^(a2b|b2a)$/]',
   message: 'Use outgoing(pair), incoming(pair) or opposite(direction) from app/js/core/protocol.js.',
 };
+// The pair-id pattern lives there too. (Twilio SIDs, IS… and CA…, only look similar.)
+const PAIR_ID = {
+  selector: 'Literal[regex.pattern=/(^|[^A-Z])\\[0-9a-f\\]\\{32\\}/]',
+  message: 'Use isPairId() or PAIR_ID_PATTERN from app/js/core/protocol.js.',
+};
 // Feature IDs come from disclosures/*.json, through the generated FEATURES constants.
 const FEATURE_ID = [
   'CallExpression[callee.object.name=/^(sharing|controls)$/][callee.property.name=/^(mode|allow|run)$/][arguments.0.type="Literal"]',
@@ -45,8 +50,8 @@ export default [
     rules: { 'no-restricted-syntax': ['error', DIRECTION] },
   },
   {
-    files: ['app/js/**/*.js'],
+    files: ['app/js/**/*.js', 'app/sw.js'],
     ignores: ['app/js/core/protocol.js', '**/*.test.js'],
-    rules: { 'no-restricted-syntax': ['error', DIRECTION, ...FEATURE_ID] },
+    rules: { 'no-restricted-syntax': ['error', DIRECTION, PAIR_ID, ...FEATURE_ID] },
   },
 ];

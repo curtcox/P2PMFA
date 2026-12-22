@@ -3,6 +3,9 @@
 P2PMFA accepts links in its URL fragment so other apps (such as Fragment Kit apps) and physical
 triggers (such as NFC tags) can open specific flows directly.
 
+The routes are defined once, in [`app/js/routes.js`](../app/js/routes.js). `routes.test.js` checks
+that every route below opens a screen and that "Works before setup" is stated exactly where it is true.
+
 Every inbound link follows these rules:
 
 - **Nothing leaves the device on arrival.** Opening a link never sends a network request, reveals

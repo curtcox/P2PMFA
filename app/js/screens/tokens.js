@@ -3,19 +3,20 @@
  * Works completely offline: builds app links for NFC tags, optionally writes NDEF URL records via
  * Web NFC when available, and links to FIDO2 security-key unlock and paper code sheets.
  */
+import { PAIR_ID_PATTERN } from '../core/protocol.js';
 import { qrSvg } from '../qr.js';
 import { listPairs } from '../store.js';
 import { back, button, h, link, mount, note } from '../ui.js';
+
+const PAIR_TARGET = new RegExp(`^(check|callback):(${PAIR_ID_PATTERN})$`);
 
 export function buildTokenUrl(origin, target) {
   const base = origin.replace(/\/+$/, '');
   if (target === 'slow-down') return `${base}/#/slow-down`;
   if (target === 'red-flags') return `${base}/#/red-flags`;
   if (target === 'response') return `${base}/#/response`;
-  const checkMatch = /^check:([0-9a-f]{32})$/.exec(target);
-  if (checkMatch) return `${base}/#/p/${checkMatch[1]}/check`;
-  const cbMatch = /^callback:([0-9a-f]{32})$/.exec(target);
-  if (cbMatch) return `${base}/#/p/${cbMatch[1]}/callback`;
+  const forPair = PAIR_TARGET.exec(target);
+  if (forPair) return `${base}/#/p/${forPair[2]}/${forPair[1]}`;
   return `${base}/#/slow-down`;
 }
 

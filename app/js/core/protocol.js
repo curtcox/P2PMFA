@@ -16,6 +16,10 @@ export const CODE_WINDOW_SLACK = 1;
 export const KINDS = Object.freeze(['money', 'secret', 'pickup', 'other']);
 export const GRID_ROWS = 'ABCDEF';
 export const GRID_COLS = 6;
+/** A saved pair's ID as text: the 16 pair-id bytes in lowercase hex. */
+export const PAIR_ID_PATTERN = '[0-9a-f]{32}';
+const PAIR_ID = new RegExp(`^${PAIR_ID_PATTERN}$`);
+export const isPairId = (value) => typeof value === 'string' && PAIR_ID.test(value);
 export const DIRECTIONS = Object.freeze(['a2b', 'b2a']);
 
 /** The direction this device proves or sends in for a saved pair ('a2b' = A to B). */

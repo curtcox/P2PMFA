@@ -3,19 +3,18 @@
  * WebCrypto only: HKDF-SHA256 and HMAC-SHA256 over existing non-extractable pair secrets.
  */
 import { concat, equalBytes, fromBase64Url, fromHex, toBase64Url, toHex, u64be, utf8 } from './bytes.js';
-import { DIRECTIONS, importHmac, incoming, outgoing, subBits } from './protocol.js';
+import { DIRECTIONS, importHmac, incoming, isPairId, outgoing, subBits } from './protocol.js';
 
 export const VOUCH_PREFIX = 'P2PMFAV1.';
 export const MAX_FUTURE_SKEW_SECONDS = 300;
 export const MAX_AGE_SECONDS = 7 * 24 * 3600;
 const MAX_MESSAGE_CHARS = 512;
-const PAIR_ID_RE = /^[0-9a-f]{32}$/;
 const ROLE_BYTES = Object.freeze({ a: Uint8Array.from([1]), b: Uint8Array.from([2]) });
 
 const subtle = () => globalThis.crypto.subtle;
 
 function checkPairIdHex(hex, label = 'pair ID') {
-  if (typeof hex !== 'string' || !PAIR_ID_RE.test(hex)) throw new Error(`Invalid ${label}.`);
+  if (!isPairId(hex)) throw new Error(`Invalid ${label}.`);
   return fromHex(hex);
 }
 

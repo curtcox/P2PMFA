@@ -1,9 +1,10 @@
+import { isPairId } from './js/core/protocol.js';
 import { handleAlertPush, stopWorkerPush } from './js/push-inbox.js';
 /**
  * Offline cache for the app's own files. Same-origin only; no data is sent anywhere
  * (disclosures/id-app.json). VERSION is a hash of FILES: run `npm run sw:write`.
  */
-const VERSION = 'p2pmfa-app-d7cf818109e8ccf6';
+const VERSION = 'p2pmfa-app-c5465668160e1695';
 const FILES = [
   './',
   '.well-known/256t-app.json',
@@ -14,6 +15,7 @@ const FILES = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'js/app.js',
+  'js/routes.js',
   'js/call-log-monitor.js',
   'js/screens/call-log.js',
   'js/core/link-check.js',
@@ -159,6 +161,6 @@ self.addEventListener('message', event => {
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const pairId = event.notification.data?.pairId;
-  if (typeof pairId !== 'string' || !/^[0-9a-f]{32}$/.test(pairId)) return;
+  if (!isPairId(pairId)) return;
   event.waitUntil(self.clients.openWindow(new URL(`/#/p/${pairId}/inbox`, self.location.origin).href));
 });

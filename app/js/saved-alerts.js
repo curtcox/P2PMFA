@@ -1,7 +1,7 @@
 /** Local receiving inbox access. No provider, consent grant, acknowledgement or retry. */
 import { alertNow, alertTransaction, requireChannel } from './alert-storage.js';
 import { openInboxAlert } from './alert-inbox.js';
-import { incoming } from './core/protocol.js';
+import { incoming, isPairId } from './core/protocol.js';
 
 function receiving(state, handle) {
   const channel = requireChannel(state, handle, { localRead: true });
@@ -19,7 +19,7 @@ function saved(state, handle, id) {
 
 /** Summaries never decrypt, mark read or return ciphertext, keys, credentials or topics. */
 export function listSavedAlerts(pairId = null, { now = alertNow, signal } = {}) {
-  if (pairId !== null && (typeof pairId !== 'string' || !/^[0-9a-f]{32}$/.test(pairId))) throw new Error('Invalid paired person.');
+  if (pairId !== null && !isPairId(pairId)) throw new Error('Invalid paired person.');
   return alertTransaction(state => {
     signal?.throwIfAborted();
     const rows = [];
