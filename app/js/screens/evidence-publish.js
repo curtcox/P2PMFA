@@ -3,14 +3,16 @@ import { SERVICES } from '../services.js';
 import { MAX_KEY_BYTES } from '../evidence.js';
 import { MAX_PUBLISH_BYTES } from '../evidence-publication.js';
 import { sharing } from '../sharing.js';
-import { DISCLOSURES, FEATURES } from '../disclosures.js';
+import { FEATURES } from '../disclosures.js';
 import { connectPublishing, publishingPermissions, replaceDbaPermission } from '../hashbin-session.js';
 import { listEvidencePublications, prepareEvidencePublication, bindEvidenceAccount, claimEvidencePublication, finishEvidencePublication } from '../evidence-publish-storage.js';
-import { back, button, h, link, mount, note, onLeave } from '../ui.js';
+import { back, h, link, mount, note } from '../ui.js';
+import { lockPage, pageActions, watchFilePage } from './page-session.js';
+import { approvalBox, statementFor, stopSharingButton, whatLeaves } from './sharing-parts.js';
 
 export function evidencePublishScreen() {
   const controller = new AbortController(), signal = controller.signal, revision = sharing.state().revision;
-  let active = false, busy = false, intent = null, frame = null, connectedId = null, approving = false, connection = new AbortController();
+  let active = false, intent = null, frame = null, connectedId = null, approving = false, connection = new AbortController();
   const file = h('input', { type: 'file', accept: '.json,application/json', testid: 'publish-notes-file' });
   const key = h('input', { type: 'file', accept: '.json,application/json', testid: 'publish-notes-key' });
   const gate = h('input', { type: 'text', autocomplete: 'off', spellcheck: false, testid: 'publish-notes-gate' });
@@ -18,7 +20,7 @@ export function evidencePublishScreen() {
   const grants = h('textarea', { readonly: true, rows: 10, testid: 'publish-notes-grants' });
   const selected = h('p', { class: 'receipt', testid: 'publish-notes-selected' });
   const status = h('p', { role: 'status', testid: 'publish-notes-status' }, 'Off. No file has been sent.');
-  const ledger = h('div', { testid: 'publish-notes-ledger' }), frameBox = h('section', { class: 'dba-approval', 'aria-label': 'DBA approval' });
+  const ledger = h('div', { testid: 'publish-notes-ledger' }), frameBox = approvalBox();
   const clearFiles = () => { file.value = ''; key.value = ''; };
   const invalidate = () => { connection.abort(); frame?.disconnect(); frame = null; connectedId = null; };
   const usable = () => active && !signal.aborted && !document.hidden;
@@ -27,25 +29,19 @@ export function evidencePublishScreen() {
     sharing.allow(FEATURES.evidencePublish, 'own-account', revision);
   };
   const update = () => {
-    for (const field of [file, key, gate, consent]) field.disabled = busy || signal.aborted;
-    for (const el of document.querySelectorAll('[data-publish-notes-action]')) el.disabled = busy || signal.aborted;
+    lockPage([file, key, gate, consent], isBusy() || signal.aborted);
     signIn.disabled ||= !intent || intent.state !== 'prepared' || !consent.checked;
     publish.disabled ||= !frame || connectedId !== intent?.id || intent?.state !== 'prepared' || !consent.checked;
   };
-  function action(label, id, work) {
-    const el = button(label, async () => {
-      if (!usable() || busy) return;
-      busy = true; update();
-      try { await work(); }
-      catch (error) {
-        if (active && !signal.aborted) status.textContent = `${error.message || 'This action could not be confirmed.'}${intent?.state === 'unconfirmed' ? ' An attempted upload may already have arrived. Use its saved receipt; do not upload again.' : ''}`;
-      } finally {
-        busy = false;
-        if (active && !signal.aborted) { await refresh().catch(() => { status.textContent = 'The saved publishing list could not be opened.'; }); update(); }
-      }
-    }, '', id);
-    el.dataset.publishNotesAction = ''; return el;
-  }
+  const { action, isBusy } = pageActions({
+    ready: usable, started: update,
+    failed(error) { if (active && !signal.aborted) status.textContent = `${error.message || 'This action could not be confirmed.'}${intent?.state === 'unconfirmed' ? ' An attempted upload may already have arrived. Use its saved receipt; do not upload again.' : ''}`; },
+    async settled() {
+      if (!active || signal.aborted) return;
+      await refresh().catch(() => { status.textContent = 'The saved publishing list could not be opened.'; });
+      update();
+    },
+  });
   const select = row => {
     invalidate(); clearFiles(); intent = { ...row }; gate.value = row.gate;
     selected.textContent = `Encrypted file address: ${row.cid}`;
@@ -125,7 +121,6 @@ export function evidencePublishScreen() {
     await finishEvidencePublication(prepared.id, result, revision, combined);
     if (usable()) status.textContent = 'Exact encrypted bytes and original publishing charge confirmed. Keep the opening key separate.';
   });
-  const statement = DISCLOSURES.find(item => item.feature === FEATURES.evidencePublish);
   active = mount('Publish encrypted notes', back('#/evidence/export'), h('h1', {}, 'Share an encrypted file address'),
     note('Make and save the encrypted notes and opening key first. This page supports short notes. For longer notes, keep using the encrypted files offline.'),
     link('Save encrypted notes and a separate opening key', '#/evidence/export'),
@@ -136,21 +131,15 @@ export function evidencePublishScreen() {
     note('HashBin publishing costs at most one cent for one month. DBA shows separate enrollment and approval fees. Circle-policy reads have a separate one-cent monthly device limit.'),
     h('details', {}, h('summary', {}, 'Add the narrowed grants on DBA’s approval page'),
       note('Copy these grants into DBA’s Edit the grants field. The app refuses broader permissions, owner alternatives, missing waits and changed or unavailable circles.'), grants),
-    note(statement.summary), h('details', {}, h('summary', {}, 'What leaves this device and how to stop'),
-      ...statement.sends.map(item => h('dl', {}, ...Object.entries(item).flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)])))),
+    note(statementFor(FEATURES.evidencePublish).summary), whatLeaves(FEATURES.evidencePublish, { summary: false }),
     note('Connecting changes this app’s saved DBA permission and turns off local background alerts. Reconnect those routes afterwards and remove old endpoints in SubEtha to stop their rent.'),
     note('These approvals protect this upload credential. Separately set up an account circle to protect publishing and retention across sign-ins and API keys. Published encrypted copies cannot be recalled.'),
     h('label', {}, consent, ' I agree to these encrypted-file publishing and receipt requests.'), signIn, publish, status,
-    button('Stop all app sharing', () => sharing.stopAll(), '', 'publish-notes-stop'),
+    stopSharingButton('publish-notes-stop'),
     h('h2', {}, 'Saved encrypted-file requests'), ledger, link('Set up or review an account circle', '#/account-circle'), link('Open encrypted notes offline', '#/evidence'));
   if (!active) return;
   const changed = () => { invalidate(); intent = null; selected.textContent = ''; grants.value = ''; update(); };
   file.addEventListener('change', changed); key.addEventListener('change', changed); gate.addEventListener('input', changed);
-  consent.addEventListener('change', () => { if (!consent.checked) invalidate(); update(); });
-  const leave = () => { controller.abort(); invalidate(); clearFiles(); update(); };
-  const hide = () => { if (document.hidden && !approving) leave(); };
-  const unsubscribe = sharing.subscribe(state => { if (state.revision !== revision || state.stopped) { leave(); status.textContent = 'Sharing is stopped. Reopen this page before connecting again.'; } });
-  window.addEventListener('hashchange', leave); document.addEventListener('visibilitychange', hide);
-  onLeave(() => { active = false; leave(); frameBox.remove(); unsubscribe(); window.removeEventListener('hashchange', leave); document.removeEventListener('visibilitychange', hide); });
+  watchFilePage({ controller, revision, consent, status, invalidate, clear: clearFiles, update, approving: () => approving, closed() { active = false; frameBox.remove(); } });
   void refresh().catch(() => { if (usable()) status.textContent = 'The saved publishing list could not be opened.'; });
 }

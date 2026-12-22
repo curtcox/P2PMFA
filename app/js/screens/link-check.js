@@ -6,26 +6,14 @@ import { getOffice } from '../office.js';
 import { getPair, listPairs } from '../pairs.js';
 import { withStaff } from './office.js';
 import { missingPairScreen } from './not-found.js';
-import { back, button, h, link, mount, note, onLeave, trustBadge, wordInputs, wordsBlock } from '../ui.js';
+import { privateView } from './private-view.js';
+import { back, button, h, link, mount, note, trustBadge, wordInputs, wordsBlock } from '../ui.js';
 
 const address = cid => h('p', { class: 'note receipt', testid: 'link-cid' }, cid);
 const cidInput = value => h('input', { type: 'text', value, maxlength: '94', autocomplete: 'off', spellcheck: 'false', testid: 'link-cid-input' });
 const warning = () => note('Nothing is sent or opened here. Call on a number you already had. The person who made contact proves first.');
 
-function view(title, backHash = '#/check') {
-  const root = h('section', { class: 'link-check' }), hash = location.hash;
-  let active = mount(title, back(backHash), root);
-  const live = () => active && !document.hidden && location.hash === hash;
-  const draw = (...nodes) => { if (live()) root.replaceChildren(...nodes.filter(Boolean)); };
-  const hide = () => {
-    if (!document.hidden) return;
-    active = false; root.replaceChildren(h('h1', {}, 'This check is closed'), link('Start again', backHash));
-  };
-  document.addEventListener('visibilitychange', hide);
-  onLeave(() => { active = false; root.replaceChildren(); document.removeEventListener('visibilitychange', hide); });
-  hide();
-  return { draw, live };
-}
+const view = (title, backHash = '#/check') => privateView(title, { backHash, closed: 'This check is closed', restart: backHash });
 
 const record = (pair, result) => recordCheck(pair, { kind: 'request', requestKind: 'shared-link', result });
 

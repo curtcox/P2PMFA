@@ -1,20 +1,20 @@
 import { listReminders } from '../reminder-storage.js';
 import { checkReminderReceipt, reminderStorageMessage } from '../reminder-receipts.js';
 import { sharing } from '../sharing.js';
-import { DISCLOSURES, FEATURES } from '../disclosures.js';
+import { FEATURES } from '../disclosures.js';
 import { button, formatDate, h, note } from '../ui.js';
+import { whatLeaves } from './sharing-parts.js';
 
 /** Local ledger display; a read begins only after separate consent and an explicit tap. */
 export function reminderReceiptControls(pair, { handle, signal, active }) {
-  const revision = sharing.state().revision, statement = DISCLOSURES.find(s => s.feature === FEATURES.reminders);
+  const revision = sharing.state().revision;
   const consent = h('input', { type: 'checkbox', testid: 'reminder-receipt-consent' });
   const status = h('p', { role: 'status', testid: 'reminder-receipt-status' }, 'No storage check has been requested on this page.');
   const ledger = h('div', { testid: 'reminder-receipt-ledger' });
   let busy = false;
   const el = h('section', { hidden: true }, h('h2', {}, 'Check a scheduled practice'),
     note('Connect the reminder’s saved sending route above. This check reads SubEtha storage. It does not schedule or send the reminder again. A stored message does not prove your person opened it.'),
-    h('details', {}, h('summary', {}, 'Reminder sharing details'), h('p', {}, statement.summary), ...statement.sends.map(item => h('dl', {},
-      ...Object.entries(item).flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)])))),
+    whatLeaves(FEATURES.reminders, { title: 'Reminder sharing details' }),
     h('label', {}, consent, ' I agree to check saved reminder receipts using my connected SubEtha account.'), status, ledger);
 
   async function refresh() {

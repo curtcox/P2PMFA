@@ -5,8 +5,9 @@ import { connectAlertProvider, disconnectAlertProvider, sendProviderAlert, check
   confirmProviderSender, verifyProviderReceiver, pollProviderAlerts, readSavedProviderAlerts } from '../online-alerts.js';
 import { quoteBackgroundAlerts, enableBackgroundAlerts, removeBackgroundEndpoint, stopBackgroundAlerts } from '../background-alerts.js';
 import { sharing } from '../sharing.js';
-import { DISCLOSURES, FEATURES } from '../disclosures.js';
+import { FEATURES } from '../disclosures.js';
 import { back, button, h, link, mount, note, onLeave } from '../ui.js';
+import { approvalBox, sendsList, statementFor } from './sharing-parts.js';
 import { presenceControls, presenceMessage } from './presence-controls.js';
 import { reminderReceiptControls } from './reminder-receipts.js';
 
@@ -18,7 +19,7 @@ export async function alertsScreen(pairId) {
   const controller = new AbortController(), signal = controller.signal;
   let connectingDba = false;
   const approvalController = new AbortController();
-  const frameBox = h('section', { class: 'dba-approval', 'aria-label': 'DBA approval' });
+  const frameBox = approvalBox();
   let active = false, handle = null, selected = null, lastReceipt = null;
   const reminders = reminderReceiptControls(pair, { handle: () => handle, signal, active: () => active });
   const signed = presenceControls(pair, { handle: () => handle, signal, active: () => active && !signal.aborted,
@@ -132,8 +133,7 @@ export async function alertsScreen(pairId) {
     status.textContent = 'App sharing is stopped. Set up again from a fresh page to reconnect.';
     updateActions();
   }, '', 'alert-stop');
-  const backgroundStatement = DISCLOSURES.find(item => item.feature === FEATURES.backgroundAlerts);
-  const statement = DISCLOSURES.find(item => item.feature === FEATURES.circleAlerts);
+  const statement = statementFor(FEATURES.circleAlerts);
   const sending = h('section', { hidden: true }, h('h2', {}, 'Practice sending'), practice, previous, receipt,
     h('label', {}, human, ' My paired person opened this practice and read this exact receipt back.'), confirm,
     h('h2', {}, 'After the practice check'), send);
@@ -154,7 +154,7 @@ export async function alertsScreen(pairId) {
       note('No token or password goes into this app. DBA asks you to approve this topic and the other routes saved here for this account, with their actions and your monthly limit. That way one approval works for all of them. You can revoke this device in DBA at any time.'),
       h('a', { href: SERVICES.subetha, target: '_blank', rel: 'noopener noreferrer' }, 'Open SubEtha')),
     h('h2', {}, 'What will leave this device'), h('p', {}, statement.summary),
-    ...statement.sends.map(item => h('dl', {}, ...[['What', item.what], ['Who', item.to], ['How long', item.kept], ['Stop', item.stop]].flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)]))),
+    ...sendsList(statement.sends),
     h('label', {}, consent, ' I agree to these SubEtha requests using my own account.'),
     h('label', {}, trusted, ' We checked each other and compared this exact topic over a trusted callback or in person.'),
     saved.length > 0 && h('section', {}, h('h2', {}, 'Saved routes on this device'), ...saved.map(row => button(`Use saved ${row.providerBinding.purpose === 'send' ? 'sending' : 'receiving'} route ${row.providerBinding.topic}`, () => {
@@ -171,7 +171,7 @@ export async function alertsScreen(pairId) {
     status, error, stop, sending, receiving, readSaved, messages, signed.el, reminders.el,
     h('h2', {}, 'Optional background alerts'),
     h('p', {}, 'Background alerts need separate permission. Notifications say only Open P2PMFA. Your pair keys stay on this device.'),
-    ...backgroundStatement.sends.map(item => h('dl', {}, ...Object.entries(item).flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)]))),
+    ...sendsList(statementFor(FEATURES.backgroundAlerts).sends),
     note('For a receiver-owned inbox, allow only the paired sender as publisher and reader, browser polling and Web Push, ten-minute retention and at most one cent per message. Sign in with DBA, finish the practice, then check the background price.'),
     h('label', {}, backgroundConsent, ' I agree to the background requests and generic notifications.'), backgroundStatus, quotePush, enablePush, removePush,
     note('Leaving, locking, reloading or stopping sharing disconnects this page. Saved routes contain no credential. Stopping cannot recall a send, remove a service wait or cancel a service reminder.'),

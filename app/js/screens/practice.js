@@ -1,9 +1,10 @@
 import { SERVICES } from '../services.js';
 import { sharing } from '../sharing.js';
-import { DISCLOSURES, FEATURES } from '../disclosures.js';
+import { FEATURES } from '../disclosures.js';
 import { connectPublishing, publishingPermissions, reconcileOldPractice, replaceDbaPermission } from '../hashbin-session.js';
 import { listPractices, preparePractice, bindPracticeAccount, claimPractice, finishPractice } from '../practice-storage.js';
 import { back, button, h, link, mount, note, onLeave } from '../ui.js';
+import { approvalBox, sendsList, statementFor, stopSharingButton } from './sharing-parts.js';
 
 function secondsInWords(n) {
   const small = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
@@ -22,7 +23,7 @@ export async function practiceScreen() {
   const example = h('textarea', { readonly: true, rows: 12, testid: 'practice-grants' });
   const bytes = h('pre', { class: 'evidence-notes', testid: 'practice-bytes' }), ledger = h('div', { testid: 'practice-ledger' });
   const status = h('p', { role: 'status', testid: 'practice-status' });
-  const frameBox = h('section', { class: 'dba-approval', 'aria-label': 'DBA approval' });
+  const frameBox = approvalBox();
   const actions = [];
   const agree = () => {
     if (!consent.checked) throw new Error('Read and agree to the practice sharing details first.');
@@ -113,7 +114,6 @@ export async function practiceScreen() {
     if (active) status.textContent = `Exact practice bytes confirmed. HashBin receipt: ${result.costCents} cent. DBA enforced this credential’s gates and wait.`;
   }, FEATURES.practicePublish);
   actions.push(prepare, connect, publish);
-  const statement = DISCLOSURES.find(item => item.feature === FEATURES.practicePublish);
   active = mount('Practice approvals and waits', back(), link('Set up or review an account circle', '#/account-circle'), h('h1', {}, 'PRACTICE: publish with approvals and a wait'),
     note('This publishes a small, invented public text through your own HashBin account. It is a real upload with a maximum publishing charge of one cent for one month. No money transfer or private notes are sent.'),
     note('DBA has its own enrollment and approval fees, shown on its approval page. The one-cent cap is for HashBin publishing.'),
@@ -126,9 +126,9 @@ export async function practiceScreen() {
     h('h2', {}, 'Add the gate on DBA’s approval page'),
     note('DBA lets you edit the grants before approving this device. Replace the grants there with the text below. The app checks the returned constraints and your circle’s current quorum and wait. It does not read the private roster. A missing or changed circle check stops publishing. Policy reads have their own one-cent monthly device limit; enrollment and approval fees are separate.'),
     h('label', {}, 'Copy these narrowed grants into DBA’s Edit the grants field', example),
-    h('p', {}, 'With your agreement, invented practice bytes become public on HashBin after your chosen DBA gate and wait. Private notes and pair keys stay on this device.'), ...statement.sends.map(item => h('dl', {}, ...Object.entries(item).flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)]))),
+    h('p', {}, 'With your agreement, invented practice bytes become public on HashBin after your chosen DBA gate and wait. Private notes and pair keys stay on this device.'), ...sendsList(statementFor(FEATURES.practicePublish).sends),
     h('label', {}, consent, ' I agree to these DBA and HashBin practice requests.'), connect, publish, status,
-    button('Stop all app sharing', () => { sharing.stopAll(); }, '', 'practice-stop'),
+    stopSharingButton('practice-stop'),
     h('h2', {}, 'Saved practices'), ledger,
     note('Only one publish is allowed by this device permission. Revoke the app device in DBA before setting up a later practice. App stops disconnect this page; they cannot recall public bytes or remove a service wait. A lost reply is checked through the original account, never by uploading again.'));
   if (!active) return;

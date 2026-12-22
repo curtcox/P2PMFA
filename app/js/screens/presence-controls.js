@@ -22,28 +22,27 @@ export function presenceControls(pair, { handle, signal, active, canSend = () =>
     kind.disabled = practice.disabled = busy || signal.aborted;
     onBusyChange();
   };
-  const send = async intent => {
-    if (busy || !active() || signal.aborted) return;
-    if (!canSend()) { status.textContent = 'Connect a verified sending route and agree before sending.'; return; }
+  /** Runs one provider request, then shows what it returned and what is now saved. */
+  const run = async (work, describe) => {
     setBusy(true);
     try {
-      const result = await sendProviderPresence(handle(), { ...intent, signal });
-      if (active() && !signal.aborted) status.textContent = result?.outcome === 'delivered'
-        ? 'SubEtha saved this message. A service receipt is not a signed answer. Connect your receiving route and check for replies.'
-        : 'The send is unconfirmed. Use Check the previous send. Do not send it again.';
+      const result = await work();
+      if (active() && !signal.aborted) status.textContent = describe(result);
     } catch (e) { if (active() && !signal.aborted) status.textContent = e.message; }
     finally { setBusy(false); if (active() && !signal.aborted) await refresh(); }
   };
+  const send = async intent => {
+    if (busy || !active() || signal.aborted) return;
+    if (!canSend()) { status.textContent = 'Connect a verified sending route and agree before sending.'; return; }
+    await run(() => sendProviderPresence(handle(), { ...intent, signal }), result => result?.outcome === 'delivered'
+      ? 'SubEtha saved this message. A service receipt is not a signed answer. Connect your receiving route and check for replies.'
+      : 'The send is unconfirmed. Use Check the previous send. Do not send it again.');
+  };
   const checkMessage = async id => {
     if (busy || !active() || signal.aborted || !canSend()) return;
-    setBusy(true);
-    try {
-      const result = await checkProviderPresenceMessage(handle(), id, { signal });
-      if (active() && !signal.aborted) status.textContent = result.outcome === 'delivered'
-        ? 'SubEtha storage receipt confirmed. This is not a signed identity answer or an approval.'
-        : 'The signed send remains unconfirmed. Do not send it again. Check another way.';
-    } catch (e) { if (active() && !signal.aborted) status.textContent = e.message; }
-    finally { setBusy(false); if (active() && !signal.aborted) await refresh(); }
+    await run(() => checkProviderPresenceMessage(handle(), id, { signal }), result => result.outcome === 'delivered'
+      ? 'SubEtha storage receipt confirmed. This is not a signed identity answer or an approval.'
+      : 'The signed send remains unconfirmed. Do not send it again. Check another way.');
   };
   async function refresh() {
     if (!active() || signal.aborted) return;

@@ -1,21 +1,23 @@
 /** Own-session draft import, explicit attachment consent and separate release review. */
 import { SERVICES } from '../services.js';
 import { sharing } from '../sharing.js';
-import { DISCLOSURES, FEATURES } from '../disclosures.js';
+import { FEATURES } from '../disclosures.js';
 import { accountCirclePermissions, connectAccountCircle, replaceDbaPermission } from '../hashbin-session.js';
 import { listAccountCircles, importAccountCircle, saveBindingView, claimBindingActivation, saveBindingReview, claimBindingCheck, finishBindingCheck } from '../account-circle-storage.js';
-import { back, button, h, link, mount, note, onLeave, formatDate } from '../ui.js';
+import { back, h, link, mount, note, formatDate } from '../ui.js';
+import { lockPage, pageActions, watchFilePage } from './page-session.js';
+import { approvalBox, statementFor, stopSharingButton, whatLeaves } from './sharing-parts.js';
 
 export function accountCircleScreen() {
   const controller = new AbortController(), revision = sharing.state().revision;
-  let active = false, busy = false, row = null, frame = null, mode = null, approving = false, connection = new AbortController();
+  let active = false, row = null, frame = null, mode = null, approving = false, connection = new AbortController();
   const file = h('input', { type: 'file', accept: '.json,application/json', testid: 'binding-file' });
   const input = h('textarea', { rows: 8, maxlength: 4096, testid: 'binding-draft', 'aria-label': 'Public HashBin setup draft' });
   const consent = h('input', { type: 'checkbox', testid: 'binding-consent' });
   const grants = h('textarea', { readonly: true, rows: 10, testid: 'binding-grants', 'aria-label': 'Exact DBA permissions' });
   const selected = h('section', { testid: 'binding-selected' }), ledger = h('div', { testid: 'binding-ledger' });
   const status = h('p', { role: 'status', testid: 'binding-status' }, 'Off. Importing a draft stays on this device.');
-  const frameBox = h('section', { class: 'dba-approval', 'aria-label': 'DBA approval' });
+  const frameBox = approvalBox();
   const usable = () => active && !controller.signal.aborted && !document.hidden;
   const clear = () => { input.value = ''; file.value = ''; };
   const invalidate = () => { connection.abort(); frame?.disconnect(); frame = null; mode = null; };
@@ -45,7 +47,7 @@ export function accountCircleScreen() {
     if (row.check) selected.append(note('A saved HashBin update is unconfirmed. Connect to review its saved state; do not repeat the update.'));
   }
   function update() {
-    for (const el of [file, input, consent, ...document.querySelectorAll('[data-binding-action]')]) el.disabled = busy || controller.signal.aborted;
+    lockPage([file, input, consent], isBusy() || controller.signal.aborted);
     setupConnect.disabled ||= !row || row.attempted || !consent.checked;
     activate.disabled ||= !frame || mode !== 'setup' || !row || row.attempted || !consent.checked;
     reviewConnect.disabled ||= !row || !consent.checked;
@@ -54,18 +56,15 @@ export function accountCircleScreen() {
     check.disabled ||= !frame || mode !== 'check' || !row?.review || row.check || !consent.checked;
     draw();
   }
-  function action(label, id, work) {
-    const el = button(label, async () => {
-      if (!usable() || busy) return;
-      busy = true; update();
-      try { await work(); }
-      catch (error) { if (usable()) status.textContent = error.message || 'This action was not confirmed. Keep protection in place.'; }
-      finally {
-        busy = false;
-        if (usable()) { await refresh().catch(() => { status.textContent = 'The saved binding list could not be opened.'; }); update(); }
-      }
-    }, '', id); el.dataset.bindingAction = ''; return el;
-  }
+  const { action, isBusy } = pageActions({
+    ready: usable, started: update,
+    failed(error) { if (usable()) status.textContent = error.message || 'This action was not confirmed. Keep protection in place.'; },
+    async settled() {
+      if (!usable()) return;
+      await refresh().catch(() => { status.textContent = 'The saved binding list could not be opened.'; });
+      update();
+    },
+  });
   async function refresh() {
     const rows = await listAccountCircles(); if (!usable()) return;
     if (row) row = rows.find(r => r.setup.binding === row.setup.binding) || row;
@@ -137,7 +136,6 @@ export function accountCircleScreen() {
     row = await finishBindingCheck(setup, claim, result.view, revision, signal); invalidate();
     status.textContent = `HashBin saved state confirmed: ${row.view.binding.state}. Stopping app sharing does not remove active protection.`;
   });
-  const statement = DISCLOSURES.find(s => s.feature === FEATURES.accountCircle);
   active = mount('Account circle', back(), h('h1', {}, 'Protect a HashBin account with your circle'),
     note('Local test checkpoint only. Prepare a public draft using your account’s own sign-in in HashBin. Then import it here. No protection is turned on by importing or connecting.'),
     h('a', { class: 'btn', href: `${SERVICES.hashbin}/circle.html`, target: '_blank', rel: 'noopener noreferrer' }, 'Prepare or find my HashBin draft'),
@@ -146,20 +144,14 @@ export function accountCircleScreen() {
     note('Removal requires an announced full day in the original DBA circle. Stop sharing does not remove protection. This app cannot request, cancel or approve release, or shorten the wait.'),
     h('a', { class: 'btn', href: `${SERVICES.dba}/app.html#circle`, target: '_blank', rel: 'noopener noreferrer' }, 'Open my original DBA circle dashboard'),
     note('Connecting replaces this app’s DBA permission and stops local background alerts. Reconnect alert routes afterwards; remove old SubEtha endpoints to stop their rent.'),
-    note(statement.summary), h('details', {}, h('summary', {}, 'What leaves this device and how to stop'),
-      ...statement.sends.map(s => h('dl', {}, ...Object.entries(s).flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])))),
+    note(statementFor(FEATURES.accountCircle).summary), whatLeaves(FEATURES.accountCircle, { summary: false }),
     h('label', {}, consent, ' I agree to these account-circle requests and the displayed fees.'),
     h('details', {}, h('summary', {}, 'Exact permissions to review in DBA'), grants), setupConnect, activate, reviewConnect, review, checkConnect, check,
-    status, button('Stop all app sharing', () => sharing.stopAll(), '', 'binding-stop'), h('h2', {}, 'Saved account circles'), ledger,
+    status, stopSharingButton('binding-stop'), h('h2', {}, 'Saved account circles'), ledger,
     link('Practice with approvals and waits', '#/practice-publish'));
   if (!active) return;
   const changed = () => { invalidate(); row = null; grants.value = ''; update(); };
   file.addEventListener('change', changed); input.addEventListener('input', changed);
-  consent.addEventListener('change', () => { if (!consent.checked) invalidate(); update(); });
-  const leave = () => { controller.abort(); invalidate(); clear(); update(); };
-  const hide = () => { if (document.hidden && !approving) leave(); };
-  const unsubscribe = sharing.subscribe(s => { if (s.revision !== revision || s.stopped) { leave(); status.textContent = 'Sharing is stopped. Reopen this page before connecting again.'; } });
-  window.addEventListener('hashchange', leave); document.addEventListener('visibilitychange', hide);
-  onLeave(() => { active = false; leave(); frameBox.remove(); unsubscribe(); window.removeEventListener('hashchange', leave); document.removeEventListener('visibilitychange', hide); });
+  watchFilePage({ controller, revision, consent, status, invalidate, clear, update, approving: () => approving, closed() { active = false; frameBox.remove(); } });
   update(); void refresh().catch(() => { if (usable()) status.textContent = 'Saved account circles could not be opened.'; });
 }

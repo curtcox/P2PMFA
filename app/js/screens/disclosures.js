@@ -2,6 +2,7 @@ import { DISCLOSURES, FEATURES } from '../disclosures.js';
 import { stopBackgroundAlerts } from '../background-alerts.js';
 import { clearSharingHistory, sharing, sharingHistory } from '../sharing.js';
 import { back, button, formatDate, h, link, mount, note, onLeave } from '../ui.js';
+import { sendsList } from './sharing-parts.js';
 
 const results = {
   requested: 'Requested. Delivery is not confirmed.',
@@ -9,13 +10,6 @@ const results = {
   unconfirmed: 'Delivery is not confirmed. Some data may have reached the service.',
   cancelled: 'Stopped before sending.',
 };
-
-function details(sends) {
-  return sends.map((send) => h('dl', {}, ...[
-    ['What leaves this device', send.what], ['Who receives it', send.to],
-    ['How long it stays', send.kept], ['How to stop it', send.stop],
-  ].map(([label, text]) => [h('dt', {}, label), h('dd', {}, text)]).flat()));
-}
 
 export async function disclosuresScreen() {
   let active = false;
@@ -43,7 +37,7 @@ export async function disclosuresScreen() {
           h('h3', {}, entry.title), h('p', {}, formatDate(entry.at)),
           h('p', {}, entry.mode === 'own-account' ? 'My own provider account' : 'Hosted service'),
           h('p', {}, results[entry.result] || results.unconfirmed),
-          h('p', {}, entry.summary), ...details(entry.sends))))
+          h('p', {}, entry.summary), ...sendsList(entry.sends))))
         : h('p', {}, 'No app sharing requests are recorded on this device.'));
     } catch {
       if (active && current === sequence) error.textContent = 'The sharing history could not be opened. No data was sent by opening this screen.';
@@ -66,7 +60,7 @@ export async function disclosuresScreen() {
       h('h2', { id: `sharing-${statement.feature}-title` }, statement.panel.label),
       h('p', { class: 'badge trust-high', 'data-sharing-feature': statement.feature }, statement.panel.mode === 'device' ? 'On this device' : sharing.mode(statement.feature) === 'own-account' ? 'My own provider account (requests allowed)' : 'Off'),
       h('p', {}, statement.summary),
-      h('details', { class: 'fallback' }, h('summary', {}, 'What is sent, who sees it, and how to stop'), ...details(statement.sends)),
+      h('details', { class: 'fallback' }, h('summary', {}, 'What is sent, who sees it, and how to stop'), ...sendsList(statement.sends)),
       [FEATURES.circleAlerts, FEATURES.backgroundAlerts].includes(statement.feature) ? note('Choose a paired person, then open optional online alert setup. A saved route alone does not keep a connection open.') : link('Open this feature', statement.panel.route))),
     h('h2', {}, 'App sharing history'),
     note('The latest 100 requests are kept here, with their disclosure text and outcome. Notes, keys, messages, account details and credentials are never part of this list. It does not record app updates, websites you open, printouts or files you share yourself.'),

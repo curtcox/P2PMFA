@@ -2,11 +2,12 @@ import { SERVICES } from '../services.js';
 import { allProviderAlertChannels } from '../alert-storage.js';
 import { listPairs } from '../pairs.js';
 import { sharing } from '../sharing.js';
-import { DISCLOSURES, FEATURES } from '../disclosures.js';
+import { FEATURES } from '../disclosures.js';
 import { listReminders } from '../reminder-storage.js';
 import { reminderStorageMessage } from '../reminder-receipts.js';
 import { connectReminders, disconnectReminders, quoteReminder, scheduleReminder, checkReminder, quoteReminderCancellation, cancelReminder, reminderSettings } from '../reminders.js';
 import { back, button, formatDate, h, link, mount, note, onLeave } from '../ui.js';
+import { approvalBox, stopSharingButton, whatLeaves } from './sharing-parts.js';
 
 const dollars = value => `$${(value / 1000000).toFixed(6)}`;
 const states = { prepared: 'Prepared here. Not scheduled.', scheduled: 'Scheduled by Cronly. Delivery is not confirmed.',
@@ -28,7 +29,7 @@ export async function remindersScreen() {
   const trusted = h('input', { type: 'checkbox', testid: 'reminder-trusted' });
   const definitions = h('pre', { class: 'evidence-notes', testid: 'reminder-definitions' });
   const status = h('p', { role: 'status', testid: 'reminder-status' }, 'Off. Sign in only when you want to set up or check a reminder.');
-  const ledger = h('div', { testid: 'reminder-ledger' }), frameBox = h('section', { class: 'dba-approval', 'aria-label': 'DBA approval' });
+  const ledger = h('div', { testid: 'reminder-ledger' }), frameBox = approvalBox();
   const price = h('p', { testid: 'reminder-price' }), actions = [];
   const agree = () => {
     if (!consent.checked) throw new Error('Read and agree to the reminder sharing details first.');
@@ -97,13 +98,11 @@ export async function remindersScreen() {
   });
   const showDefinitions = () => { try { definitions.textContent = reminderSettings(job.value.trim()); } catch { definitions.textContent = 'Enter the dedicated job name.'; } };
   showDefinitions();
-  const statement = DISCLOSURES.find(s => s.feature === FEATURES.reminders);
   active = mount('Optional reminders', back(), h('h1', {}, 'Optional PRACTICE reminders'),
     note('Ask a paired person to practise calling you back at a chosen time. The encrypted reminder stays readable for ten minutes after that time. Agree on the practice together first.'),
     note('This does not start, end or cancel a DBA wait. Scheduling does not prove delivery. Use another way for urgent help.'),
     h('p', {}, 'Cronly reminders use your own account only after you agree. Only encrypted practice alerts and scheduling details leave this device.'),
-    h('details', {}, h('summary', {}, 'What leaves this device and how to stop'), ...statement.sends.map(s => h('dl', {},
-      ...Object.entries(s).flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)])))),
+    whatLeaves(FEATURES.reminders, { summary: false }),
     h('h2', {}, 'Set up your own Cronly job'),
     note('In Cronly, create the action and job below with the same name. Link your DBA account and approve the job’s SubEtha publish permission for only this private topic. The app checks the saved definitions and never changes them.'),
     h('a', { class: 'btn', href: `${SERVICES.cronly}/app.html`, target: '_blank', rel: 'noopener noreferrer' }, 'Open my Cronly account'),
@@ -115,7 +114,7 @@ export async function remindersScreen() {
     h('h2', {}, 'Prepare a practice reminder'), routes.length ? h('label', {}, 'Person and verified route', route)
       : note('Set up and verify a sending alert route with your paired person first.'),
     h('label', {}, 'Reminder time on this device', at), quote, price, schedule, status,
-    button('Stop all app sharing', () => { sharing.stopAll(); }, '', 'reminder-stop'),
+    stopSharingButton('reminder-stop'),
     note('Stop sharing clears this page’s connection. A scheduled service reminder can still run. Reopen this page, agree again, sign in to its saved account and job, then check or cancel it. Cancellation may be too late once dispatch begins.'),
     h('h2', {}, 'Saved reminders'), ledger, link('Set up a paired alert route', '#/'));
   if (!active) return;

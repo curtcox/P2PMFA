@@ -4,20 +4,11 @@ import { buildSignCallbackUrl, takePendingSignCallback } from '../link-callback.
 import { parseSignedLinkRoute } from '../link-check-input.js';
 import { checkProof, makeProof, proofPairs } from '../link-proofs.js';
 import { TRUST, back, button, formatDate, h, link, mount, note, onLeave } from '../ui.js';
+import { privateView } from './private-view.js';
 
 const notApproval = () => note('This only says who shared the document address. It does not mean the document is safe. It never approves a payment.');
 
-/** Screen contents clear when the page is hidden or left, like the document check. */
-function view(title) {
-  const root = h('section', { class: 'link-check' }), hash = location.hash;
-  let active = mount(title, back('#/'), root);
-  const live = () => active && !document.hidden && location.hash === hash;
-  const draw = (...nodes) => { if (live()) root.replaceChildren(...nodes.filter(Boolean)); };
-  const hide = () => { if (!document.hidden) return; active = false; root.replaceChildren(h('h1', {}, 'This screen is closed'), link('Start again', hash)); };
-  document.addEventListener('visibilitychange', hide);
-  onLeave(() => { active = false; root.replaceChildren(); document.removeEventListener('visibilitychange', hide); });
-  return { draw, live };
-}
+const view = title => privateView(title, { backHash: '#/', closed: 'This screen is closed', restart: location.hash });
 
 function problem(error) { return mount('Signed link', back(), h('h1', {}, 'This link could not be used'), note(error.message)); }
 
