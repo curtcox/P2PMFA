@@ -5,6 +5,7 @@
 import { SERVICES } from '../services.js';
 import { FEATURES } from '../disclosures.js';
 import { sharing } from '../sharing.js';
+import { failed, step } from '../problem-log.js';
 
 export const PROVIDER_FEATURE = FEATURES.circleAlerts;
 const ORIGINS = Object.freeze({ subetha: SERVICES.subetha, cronly: SERVICES.cronly });
@@ -40,7 +41,7 @@ export async function boundedText(response, signal, limit = 16384) {
 export function createProviderHttp(provider, { signedTransport, feature = PROVIDER_FEATURE, controls = sharing }) {
   const origin = ORIGINS[provider];
   if (!origin || typeof signedTransport !== 'function') throw new Error('Unsupported provider configuration');
-  return async function request(path, { method = 'GET', body, idempotencyKey, signal, ndjson = false, allowNotFound = false, accepted = [200] } = {}) {
+  const send = async (path, { method = 'GET', body, idempotencyKey, signal, ndjson = false, allowNotFound = false, accepted = [200] } = {}) => {
     const url = new URL(path, origin);
     if (url.origin !== origin || url.username || url.password || url.hash || !path.startsWith('/') || path.startsWith('//')) throw new Error('Invalid provider destination');
     if (!signal || signal.aborted) throw new DOMException('Provider action was stopped', 'AbortError');
@@ -58,6 +59,7 @@ export function createProviderHttp(provider, { signedTransport, feature = PROVID
         signal: combined, redirect: 'error', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
       });
       combined.throwIfAborted();
+      if (!response.ok) step('a service refused', { service: provider, status: response.status });
       if (response.redirected || response.url && response.url !== url.href) { await response.body?.cancel(); throw new Error('Unexpected provider destination'); }
       if (response.status === 404 && allowNotFound) { await response.body?.cancel(); return null; }
       if (!accepted.includes(response.status)) { await response.body?.cancel(); throw new Error('Provider request was not confirmed'); }
@@ -74,5 +76,9 @@ export function createProviderHttp(provider, { signedTransport, feature = PROVID
       }
       catch { throw new Error('Invalid provider reply'); }
     });
+  };
+  return async function request(path, options) {
+    try { return await send(path, options); }
+    catch (error) { failed('a service request', error, { unexpected: globalThis.navigator?.onLine !== false, service: provider }); throw error; }
   };
 }

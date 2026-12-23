@@ -1,3 +1,4 @@
+import { failed } from '../problem-log.js';
 import { getPair } from '../pairs.js';
 import { beginPresenceSetup, inspectPresenceOffer, confirmPresenceSetup } from '../presence-mailbox.js';
 import { back, button, h, link, mount, note, onLeave, wordsBlock } from '../ui.js';
@@ -12,7 +13,7 @@ export async function presenceSetupScreen(id) {
   const comparison = h('div', { testid: 'presence-comparison' });
   const agreed = h('input', { type: 'checkbox', testid: 'presence-agreed' });
   const error = h('p', { role: 'alert' });
-  const run = fn => async () => { error.textContent = ''; try { await fn(); } catch (e) { if (active) error.textContent = e.message; } };
+  const run = fn => async () => { error.textContent = ''; try { await fn(); } catch (e) { failed('signed check setup', e); if (active) error.textContent = e.message; } };
   active = mount('Signed check setup', back(`#/p/${id}`), h('h1', {}, `Signed checks with ${pair.name}`),
     note('Set up together on a quiet day. Call the number you already have, or meet in person. Check each other’s rotating words first.'),
     link('Check their words', `#/p/${id}/check`),

@@ -13,6 +13,10 @@ subscription or human reach. Cronly reminders and enforced waits have no setup h
 The generator allows the reviewed `circle-alerts` own-account mode and keeps local features
 separate. It rejects unsupported online modes.
 
+Problem reports ([problem-reports.md](problem-reports.md)) are outside these consent choices: nothing
+is allowed in advance, and each report needs its own Send after the person has read it. A send is still
+written to the journal first, and "Stop all app sharing" aborts one in progress.
+
 ## Stop behavior
 
 `app/js/sharing.js` owns small stop and consent records in localStorage, separate from pair keys.

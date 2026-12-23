@@ -1,4 +1,5 @@
 import { authenticateUnlock, enrollUnlock, savedUnlock, saveUnlock, securityKeyAvailable, turnOffUnlock, unlockAvailable } from '../device-unlock.js';
+import { lockReports } from '../problem-reports.js';
 import { back, button, go, h, link, mount, mountLocked, note, resumeScreens } from '../ui.js';
 
 let unlocked = false;
@@ -13,6 +14,7 @@ export async function initializeUnlock() {
   kind = saved?.attachment === 'cross-platform' ? 'cross-platform' : 'platform';
   unlocked = false;
   if (!enabled) resumeScreens();
+  lockReports(enabled);
 }
 
 export function lockDevice() {
@@ -30,6 +32,7 @@ export function requireUnlock() {
 }
 
 function lockedScreen() {
+  lockReports(true);
   const error = h('p', { role: 'alert', testid: 'unlock-error' });
   const unlock = button('Unlock this app', async () => {
     if (attempt) return;
@@ -44,6 +47,7 @@ function lockedScreen() {
       if (current !== revision || controller.signal.aborted) return;
       unlocked = true;
       resumeScreens();
+      lockReports(false);
       go(location.hash || '#/');
     } catch {
       error.textContent = 'The app is still locked. Try again with your device unlock.';

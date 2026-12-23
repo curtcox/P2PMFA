@@ -1,4 +1,5 @@
 import { deleteEverything } from '../device-data.js';
+import { openReport, reportsOn } from '../problem-reports.js';
 import { back, button, go, h, link, mount } from '../ui.js';
 import { initializeUnlock } from './unlock.js';
 
@@ -33,6 +34,9 @@ export async function aboutScreen() {
       ? 'This browser has agreed to keep the app\'s data.'
       : 'This browser may clear the app\'s data if the phone runs low on space or the app is not used for a while. Add the app to your home screen to keep it. If your pairs are lost, simply pair again in person.'),
     h('p', {}, 'If your phone is lost or stolen, tell the people you paired with. They should delete the pair and pair again with your new phone, in person.'),
+    reportsOn() && [h('h2', {}, 'If something goes wrong'),
+      h('p', {}, 'Report a problem to the people who run this copy. You need no account. You see exactly what will be sent first, and nothing is sent until you press Send. It leaves out names, keys, circles and who checked whom.'),
+      button('Report a problem', openReport, '', 'about-report')],
     h('h2', {}, 'Open and checkable'),
     h('p', {}, `Version ${APP_VERSION}. The app, its protocol and its test vectors are open source (MIT).`),
     h('p', {}, h('a', { href: 'https://github.com/curtcox/P2PMFA', rel: 'noopener' }, 'Source code and protocol')),

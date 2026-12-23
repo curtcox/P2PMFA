@@ -1,3 +1,4 @@
+import { failed } from '../problem-log.js';
 import { SERVICES } from '../services.js';
 import { sharing } from '../sharing.js';
 import { FEATURES } from '../disclosures.js';
@@ -56,7 +57,7 @@ export async function practiceScreen() {
       if (!active || busy || signal.aborted) return;
       busy = true; actions.forEach(el => { el.disabled = true; });
       try { await fn(); }
-      catch (e) { if (active) status.textContent = sharing.state().revision !== revision ? 'Sharing is stopped. Reopen this page to check any unconfirmed practice.' : `${e.message || 'This action stopped.'} Any attempted upload may already have reached HashBin.`; }
+      catch (e) { failed('a practice action', e); if (active) status.textContent = sharing.state().revision !== revision ? 'Sharing is stopped. Reopen this page to check any unconfirmed practice.' : `${e.message || 'This action stopped.'} Any attempted upload may already have reached HashBin.`; }
       finally { busy = false; if (active) { actions.forEach(el => { el.disabled = false; }); await refresh().catch(() => { status.textContent = 'The saved practices could not be verified.'; }); } }
     }, '', testid);
   }

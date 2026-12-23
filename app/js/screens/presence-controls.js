@@ -1,3 +1,4 @@
+import { failed } from '../problem-log.js';
 import { listPresence } from '../presence-mailbox.js';
 import { listPresenceMessages } from '../presence-intents.js';
 import { checkProviderPresenceMessage, sendProviderPresence } from '../online-alerts.js';
@@ -28,7 +29,7 @@ export function presenceControls(pair, { handle, signal, active, canSend = () =>
     try {
       const result = await work();
       if (active() && !signal.aborted) status.textContent = describe(result);
-    } catch (e) { if (active() && !signal.aborted) status.textContent = e.message; }
+    } catch (e) { failed('a signed check', e); if (active() && !signal.aborted) status.textContent = e.message; }
     finally { setBusy(false); if (active() && !signal.aborted) await refresh(); }
   };
   const send = async intent => {

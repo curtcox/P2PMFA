@@ -1,3 +1,4 @@
+import { failed } from '../problem-log.js';
 import { SERVICES } from '../services.js';
 import { allProviderAlertChannels } from '../alert-storage.js';
 import { listPairs } from '../pairs.js';
@@ -41,7 +42,7 @@ export async function remindersScreen() {
       busy = true; actions.forEach(b => { b.disabled = true; });
       for (const field of [job, route, at, consent, trusted]) field.disabled = true;
       try { agree(); await work(); }
-      catch (error) { if (active) status.textContent = `${error.message || 'This action stopped.'} Any attempted scheduling or cancellation may already have reached Cronly.`; }
+      catch (error) { failed('a reminder action', error); if (active) status.textContent = `${error.message || 'This action stopped.'} Any attempted scheduling or cancellation may already have reached Cronly.`; }
       finally { busy = false; if (active) { actions.forEach(b => { b.disabled = false; });
         for (const field of [job, route, at, consent, trusted]) field.disabled = false;
         try { await refresh(); } catch { if (active) status.textContent += ' Saved reminders could not be reopened.'; }

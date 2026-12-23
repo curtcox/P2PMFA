@@ -1,0 +1,19 @@
+{
+  "feature": "problem-reports",
+  "title": "Report a problem to the people who run this copy",
+  "panel": { "label": "Problem reports", "route": "#/about", "mode": "off", "modes": [] },
+  "files": ["app/js/problem-log.js", "app/js/problem-reports.js", "app/js/reports-config.js", "app/js/providers/problem-reports.js", "app/vendor/subetha-reports/"],
+  "summary": "A problem report is sent only after you read exactly what it holds and press Send. It never holds keys, names, circles or who verified whom.",
+  "shown_on": "app/js/disclosures-local.js",
+  "sends": [
+    {
+      "what": "Only if this copy's owner has turned reports on, and only when you press Send: the app's name and version, the kind of screen you were on, the last steps and errors by fixed names, your browser, language, screen size and whether you were online, and what you write yourself. Error messages are left out because they could hold a name. You need no account. The report is encrypted on this device before it goes. Read your own words before you send them: the app cannot know that an ordinary word is a name.",
+      "to": "The people who run this copy of the app, through SubEtha at subetha.us. SubEtha cannot read a report. It sees when it was sent, its size, which app it is for, a random name this device made only for reports, and your network address, which it keeps only as a keyed hash for less than two days.",
+      "kept": "SubEtha keeps a report for the number of days shown when you send it, never more than 90. The steps are only in this page's memory until you send. A report you try to send while offline is kept on this device, at most three of them and for at most 30 days. It is sent only if you read it and agree again when you are online.",
+      "stop": "Do not press Send. Delete a waiting report where the app shows it, or delete everything in About. Stop all app sharing ends a send in progress but cannot recall one that arrived. To have a sent report deleted, give its number to the people who run this copy."
+    }
+  ],
+  "network": [
+    { "file": "app/js/providers/problem-reports.js", "api": "fetch", "target": "subetha.us", "why": "Sends one encrypted report after the person has read it and pressed Send. No account or cookie goes with it." }
+  ]
+}

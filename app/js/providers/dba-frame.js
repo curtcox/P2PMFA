@@ -1,6 +1,7 @@
 /** Device sign-in through DBA's frame, release 1.6. Keys, credentials and DPoP proofs stay on DBA's origin. */
 import { SERVICES, FRAME_AUDIENCES, audience as host } from '../services.js';
 import { createDbaFrame, FRAME_VERSION } from '../../vendor/fragment-kit/src/connect/dba.js';
+import { failed } from '../problem-log.js';
 import { readResponse } from '../../vendor/fragment-kit/src/core/bytes.js';
 
 const ORIGIN = SERVICES.dba;
@@ -55,8 +56,9 @@ export function createDbaClient(attach, { embedder, audience = host('subetha'), 
     let stop;
     const stopped = new Promise((_, reject) => { stop = () => reject(limit.reason); limit.addEventListener('abort', stop, { once: true }); });
     try { limit.throwIfAborted(); return await Promise.race([work(limit), stopped]); }
-    catch {
+    catch (error) {
       if (signal?.aborted) throw signal.reason;
+      if (!closed) failed('a DBA request', error, { unexpected: globalThis.navigator?.onLine !== false });
       throw closed ? new DOMException('DBA disconnected', 'AbortError') : fail();
     } finally { limit.removeEventListener('abort', stop); }
   };

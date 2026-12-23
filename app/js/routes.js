@@ -46,6 +46,8 @@ const SETUP_FREE = true;
 /** `path` is a regular expression for everything after '#', where :pair and :sheet capture an ID. */
 const route = (path, open, setupFree = false) => Object.freeze({
   pattern: new RegExp(`^#${path.replace(/:(pair|sheet)\b/g, (id) => IDS[id])}$`), open, setupFree,
+  // The part before any choice or question mark, with no ID in it: what a problem report may hold.
+  screen: path.split('(')[0],
 });
 
 export const ROUTES = Object.freeze([
@@ -96,7 +98,7 @@ export const ROUTES = Object.freeze([
 export function findRoute(hash) {
   for (const entry of ROUTES) {
     const match = entry.pattern.exec(hash);
-    if (match) return { setupFree: entry.setupFree, open: () => entry.open(match) };
+    if (match) return { screen: entry.screen, setupFree: entry.setupFree, open: () => entry.open(match) };
   }
   return null;
 }

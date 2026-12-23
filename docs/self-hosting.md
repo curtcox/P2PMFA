@@ -21,6 +21,11 @@ services in its frame; the devicebasedauth.org frames list only the default site
 Change origins before people start using a copy. Saved alert routes, reminders and receipts belong
 to the service that issued them and do not move to another one.
 
+## Problem reports
+
+A new copy has no "Report a problem" button and sends no reports. To take them, use a topic of your
+own: see [problem-reports.md](problem-reports.md).
+
 ## Web addresses
 
 `site` and `app` in `app/js/services.js` are this copy's own addresses. Choose the app's address

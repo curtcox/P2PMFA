@@ -4,7 +4,7 @@ import { handleAlertPush, stopWorkerPush } from './js/push-inbox.js';
  * Offline cache for the app's own files. Same-origin only; no data is sent anywhere
  * (disclosures/id-app.json). VERSION is a hash of FILES: run `npm run sw:write`.
  */
-const VERSION = 'p2pmfa-app-770790f4d6f324b7';
+const VERSION = 'p2pmfa-app-3ed4b174f7b4f1e8';
 const FILES = [
   './',
   '.well-known/256t-app.json',
@@ -88,6 +88,10 @@ const FILES = [
   'js/providers/dba-frame.js',
   'js/providers/subetha.js',
   'js/providers/subetha-setup.js',
+  'js/problem-log.js',
+  'js/problem-reports.js',
+  'js/reports-config.js',
+  'js/providers/problem-reports.js',
   'js/red-flags.js',
   'js/payment-change.js',
   'js/relations.js',
@@ -151,6 +155,8 @@ const FILES = [
   'vendor/fragment-kit/vendor/LICENSE-jsQR',
   'vendor/fragment-kit/vendor/jsqr/jsQR-fk.js',
   'vendor/fragment-kit/vendor/jsqr/package.json',
+  'vendor/subetha-reports/LICENSE',
+  'vendor/subetha-reports/reports.js',
 ];
 
 self.addEventListener('install', (event) => {

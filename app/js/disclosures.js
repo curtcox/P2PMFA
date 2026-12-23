@@ -18,6 +18,7 @@ export const FEATURES = Object.freeze({
   office: 'office',
   paymentChange: 'payment-change',
   practicePublish: 'practice-publish',
+  problemReports: 'problem-reports',
   redFlags: 'red-flags',
   reminders: 'reminders',
   responseNotes: 'response-notes',

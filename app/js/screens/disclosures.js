@@ -1,4 +1,5 @@
 import { DISCLOSURES, FEATURES } from '../disclosures.js';
+import { reportsOn } from '../problem-reports.js';
 import { stopBackgroundAlerts } from '../background-alerts.js';
 import { clearSharingHistory, sharing, sharingHistory } from '../sharing.js';
 import { back, button, formatDate, h, link, mount, note, onLeave } from '../ui.js';
@@ -11,6 +12,13 @@ const results = {
   cancelled: 'Stopped before sending.',
 };
 
+/** What each feature may send now. */
+function badge(feature, state) {
+  if (feature === FEATURES.problemReports) return reportsOn() ? 'Only when you press Send' : 'Off';
+  const mode = sharing.mode(feature, state);
+  return mode === 'device' ? 'On this device' : mode === 'own-account' ? 'My own provider account (requests allowed)' : 'Off';
+}
+
 export async function disclosuresScreen() {
   let active = false;
   let sequence = 0;
@@ -21,10 +29,7 @@ export async function disclosuresScreen() {
     status.textContent = state.saved
       ? (state.stopped ? 'App sharing is off. Local checks and notes still work.' : 'Agreed provider requests are allowed. Each feature also needs its own connection and setup. Local checks and notes still work.')
       : 'Sharing is stopped in this tab. The stop setting could not be saved. Close other app tabs too.';
-    for (const badge of document.querySelectorAll('[data-sharing-feature]')) {
-      const mode = sharing.mode(badge.dataset.sharingFeature, state);
-      badge.textContent = mode === 'device' ? 'On this device' : mode === 'own-account' ? 'My own provider account (requests allowed)' : 'Off';
-    }
+    for (const el of document.querySelectorAll('[data-sharing-feature]')) el.textContent = badge(el.dataset.sharingFeature, state);
   };
   const stop = button('Stop all app sharing', async () => { updateStatus(sharing.stopAll()); try { await stopBackgroundAlerts(); } catch { error.textContent = 'Local background alerts are disabled. Browser unsubscribe was not confirmed; check SubEtha for remaining endpoints and charges.'; } }, 'primary', 'sharing-stop');
   const refreshHistory = async () => {
@@ -58,7 +63,7 @@ export async function disclosuresScreen() {
     note('Stopping app sharing cannot recall data already sent or stop files you share yourself. It does not remove a wait or approval set up with another service. App files can still load and update.'),
     ...DISCLOSURES.map((statement) => h('section', { class: 'sharing-feature', testid: `sharing-${statement.feature}`, 'aria-labelledby': `sharing-${statement.feature}-title` },
       h('h2', { id: `sharing-${statement.feature}-title` }, statement.panel.label),
-      h('p', { class: 'badge trust-high', 'data-sharing-feature': statement.feature }, statement.panel.mode === 'device' ? 'On this device' : sharing.mode(statement.feature) === 'own-account' ? 'My own provider account (requests allowed)' : 'Off'),
+      h('p', { class: 'badge trust-high', 'data-sharing-feature': statement.feature }, badge(statement.feature)),
       h('p', {}, statement.summary),
       h('details', { class: 'fallback' }, h('summary', {}, 'What is sent, who sees it, and how to stop'), ...sendsList(statement.sends)),
       [FEATURES.circleAlerts, FEATURES.backgroundAlerts].includes(statement.feature) ? note('Choose a paired person, then open optional online alert setup. A saved route alone does not keep a connection open.') : link('Open this feature', statement.panel.route))),

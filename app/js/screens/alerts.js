@@ -1,3 +1,4 @@
+import { failed } from '../problem-log.js';
 import { SERVICES } from '../services.js';
 import { getPair } from '../pairs.js';
 import { listProviderAlertChannels, readAlertChannel, closeAlertChannel } from '../alert-storage.js';
@@ -49,7 +50,7 @@ export async function alertsScreen(pairId) {
     if (!active || signal.aborted) return;
     error.textContent = ''; actions.forEach(el => { el.disabled = true; });
     try { await fn(); }
-    catch (e) { if (active && !signal.aborted) error.textContent = e.name === 'AbortError' ? 'This action stopped. Any send may already have reached the service.' : e.name === 'OperationError' ? 'This alert could not be opened. Slow down and check another way.' : (e.message || 'This check could not be completed. Try another way.'); }
+    catch (e) { failed('an online alert action', e); if (active && !signal.aborted) error.textContent = e.name === 'AbortError' ? 'This action stopped. Any send may already have reached the service.' : e.name === 'OperationError' ? 'This alert could not be opened. Slow down and check another way.' : (e.message || 'This check could not be completed. Try another way.'); }
     finally { if (active) { actions.forEach(el => { el.disabled = false; }); updateActions(); } }
   };
   const action = (label, id, fn) => {

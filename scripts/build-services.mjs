@@ -15,7 +15,7 @@ import { SERVICES } from '../app/js/services.js';
 /** This copy's own addresses, which are not services that receive anything. */
 const OWN = ['site', 'app'];
 /** Services the page itself calls; the others are reached only through the DBA frame or a link. */
-const CONNECT = ['hashbin', 'content'];
+const CONNECT = ['hashbin', 'content', 'subetha'];
 
 export function originProblems(services) {
   return Object.entries(services).flatMap(([name, value]) => {

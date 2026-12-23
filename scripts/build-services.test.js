@@ -29,7 +29,7 @@ describe('service origins', () => {
 
   it('move the content policy and the frame with a fork', () => {
     const headers = applyHeaders(read('app/_headers'), fork);
-    expect(headers).toContain("connect-src 'self' hashbin.example content.example;");
+    expect(headers).toContain("connect-src 'self' hashbin.example content.example subetha.example;");
     expect(headers).toContain('frame-src https://dba.example;');
     expect(applyHeaders(headers, SERVICES)).toBe(read('app/_headers'));
     const index = applyIndex(read('app/index.html'), fork);

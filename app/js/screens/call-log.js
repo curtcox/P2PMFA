@@ -3,6 +3,7 @@
  * chats offline, explicitly start S5 get-help notes with a clean summary when signs appear, and
  * generate reviewable Cronly templates for periodic checks. Sends nothing over the network.
  */
+import { failed } from '../problem-log.js';
 import {
   buildCronlyCheckInTemplate,
   buildCronlyReviewTemplate,
@@ -146,6 +147,7 @@ export function callLogScreen() {
       glOut.value = JSON.stringify({ action: tpl.action, job: tpl.job }, null, 2);
       glBox.hidden = false;
     } catch (e) {
+      failed('making a review template', e);
       glBox.hidden = true;
       glOut.value = '';
       glErr.textContent = String(e.message || e);
@@ -167,6 +169,7 @@ export function callLogScreen() {
       ciOut.value = JSON.stringify({ action: tpl.action, job: tpl.job }, null, 2);
       ciBox.hidden = false;
     } catch (e) {
+      failed('making a check-in template', e);
       ciBox.hidden = true;
       ciOut.value = '';
       ciErr.textContent = String(e.message || e);

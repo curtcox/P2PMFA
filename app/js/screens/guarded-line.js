@@ -2,6 +2,7 @@
  * S8 guarded-line setup: builds the settings file for the user's own Twilio Functions, offline.
  * Nothing is saved or sent; the export token appears only on this screen.
  */
+import { failed } from '../problem-log.js';
 import {
   GUARD_DEFAULT_TTL,
   GUARD_MAX_CIRCLE,
@@ -101,6 +102,7 @@ export function guardedLineScreen() {
         elevenLabsVoiceId: elevenVoiceId, guardedNumber, slowdownToken,
       });
     } catch (error) {
+      failed('making guarded line settings', error);
       errors.replaceChildren(h('p', { class: 'error' }, String(error.message || error)));
       return;
     }

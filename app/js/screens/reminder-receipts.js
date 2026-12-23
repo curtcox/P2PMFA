@@ -1,3 +1,4 @@
+import { failed } from '../problem-log.js';
 import { listReminders } from '../reminder-storage.js';
 import { checkReminderReceipt, reminderStorageMessage } from '../reminder-receipts.js';
 import { sharing } from '../sharing.js';
@@ -35,6 +36,7 @@ export function reminderReceiptControls(pair, { handle, signal, active }) {
           const result = await checkReminderReceipt(row.id, selected, { revision, signal });
           if (active() && !signal.aborted) status.textContent = reminderStorageMessage(result);
         } catch (error) {
+          failed('checking a reminder receipt', error);
           if (active() && !signal.aborted) status.textContent = error.name === 'AbortError' ? 'This storage check stopped. Check again after reconnecting.' : error.message || 'Storage could not be confirmed. Use another way to reach your person.';
         } finally {
           busy = false;

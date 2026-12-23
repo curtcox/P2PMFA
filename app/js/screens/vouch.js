@@ -3,6 +3,7 @@
  *  - `#/p/<id>/vouch`: show a remote pair's vouch request and accept a vouch code from an in-person pair.
  *  - `#/vouch`: an in-person circle member compares two remote-pairing requests and issues two vouch codes.
  */
+import { failed } from '../problem-log.js';
 import { createVouchToken, encodeVouchRequest, matchVouchRequests, verifyVouchToken } from '../core/vouch.js';
 import { qrSvg } from '../qr.js';
 import { acceptVouch, getPair, inPersonPairs, listPairs } from '../pairs.js';
@@ -62,6 +63,7 @@ export async function pairVouchScreen(id) {
             go(`#/p/${pair.id}`);
           }, 'primary', 'vouch-accept')));
     } catch (e) {
+      failed('reading a vouch', e);
       error.textContent = e.message;
     }
   };
@@ -138,6 +140,7 @@ export async function vouchOthersScreen() {
           h('h3', {}, `Send to ${secondPair.name}`),
           copyBlock(tokenForSecond, `Vouch code for ${secondPair.name}`, 'vouch-out-second')));
     } catch (e) {
+      failed('reading a vouch', e);
       error.textContent = e.message;
     }
   };

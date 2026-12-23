@@ -16,6 +16,7 @@ deception is found late. The design is [`todo/master_plan.md`](todo/master_plan.
 | The protocol | [`spec/protocol-v0.md`](spec/protocol-v0.md), vectors in `spec/test-vectors.json` |
 | What leaves the device, per feature | [`disclosures/`](disclosures/) (checked by CI) |
 | Inbound URL forms | [`docs/links.md`](docs/links.md) |
+| Problem reports: what they hold, how an owner turns them on | [`docs/problem-reports.md`](docs/problem-reports.md) |
 | Threats and scam scenarios | [`docs/threat-model.md`](docs/threat-model.md), [`docs/scenarios/`](docs/scenarios/) |
 
 ## Repository map
@@ -28,6 +29,7 @@ app/                 The ID app (planned origin app.p2pmfa.org). Static, no buil
                      service origins (`docs/self-hosting.md`).
   vendor/            Fragment Kit modules (QR, 256t addresses, DBA frame client, dialog) copied
                      from node_modules by `npm run vendor`; never edit. Change them in the kit.
+                     SubEtha's problem report client is pinned by hash in `scripts/vendor.mjs`.
 guarded-line/        S8 guarded line: Twilio Functions for the user's own account (no P2PMFA server).
 site/                Public site (planned p2pmfa.org): procedures pack, printables, spec pointer.
 spec/                Protocol spec, word list, test vectors, Python reference implementation.
@@ -71,6 +73,8 @@ Node 22.13+ and Python 3 with `cryptography`. Run `npm install` first.
   URL fails CI until a file in `disclosures/` names it. The Phase 1 app sends nothing.
 - **Plain words for people over 70.** Short sentences, large type, words not digits. No alarming
   verdicts: a failed check means "slow down and use another way", never "this is a fraud".
+- **A problem report never holds a key, a name, a circle, who verified whom or anything typed.**
+  Record fixed names and small facts through `app/js/problem-log.js`, which leaves error messages out.
 - **No covert features.** Nothing that hides from the person it concerns.
 - **State each fact once.** New knowledge goes into the table, statement or generator that already
   holds that kind of fact, never a second copy or a special case in a validator:

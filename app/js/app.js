@@ -8,6 +8,9 @@ import { initializeBackgroundAlerts } from './background-alerts.js';
 import { captureLinkCallback } from './link-callback.js';
 import { unknownLinkScreen } from './screens/not-found.js';
 import { findRoute } from './routes.js';
+import { failed, screenOpened } from './problem-log.js';
+import { startReports } from './problem-reports.js';
+import { APP_VERSION } from './screens/about.js';
 
 let showing = null, turn = 0;
 /**
@@ -38,6 +41,7 @@ async function showRoute() {
     }
     if (requireUnlock()) return;
     const matched = findRoute(hash);
+    screenOpened(matched?.screen ?? 'unknown');
     if (!matched) return unknownLinkScreen();
     const named = await getMyName();
     if (moved()) return;
@@ -45,6 +49,7 @@ async function showRoute() {
     return await matched.open();
   } catch (error) {
     console.error(error);
+    failed('opening a screen', error, { unexpected: true });
     mount('Problem', h('h1', {}, 'Something went wrong'), h('p', {}, String(error.message || error)), h('a', { href: '#/', class: 'btn' }, 'Go to the start'));
   }
 }
@@ -57,6 +62,7 @@ function checkSupport() {
 }
 
 async function start() {
+  startReports({ version: APP_VERSION });
   captureLinkCallback();
   const missing = checkSupport();
   if (missing.length) {
@@ -76,6 +82,7 @@ async function start() {
 
 start().catch((error) => {
   console.error(error);
+  failed('starting', error, { unexpected: true });
   mount('Saved data could not be opened', h('h1', {}, 'Your saved data could not be opened'),
     h('p', {}, String(error.message || error)),
     h('p', {}, 'Your saved data has not been deleted.'),

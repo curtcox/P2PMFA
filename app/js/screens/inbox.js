@@ -1,4 +1,5 @@
 /** Local inbox UI. It never reconnects, checks a provider or acknowledges a message. */
+import { failed } from '../problem-log.js';
 import { listPairs } from '../pairs.js';
 import { alertNow } from '../alert-storage.js';
 import { listSavedAlerts, openSavedAlert, dismissSavedAlert } from '../saved-alerts.js';
@@ -21,6 +22,7 @@ export async function inboxScreen(pairId = null) {
     busy = true; controls();
     try { await work(); }
     catch (error) {
+      failed('an inbox action', error);
       if (active && !signal.aborted) status.textContent = error.name === 'OperationError' || error.name === 'SyntaxError'
         ? 'This alert could not be opened. Slow down and check another way.' : error.message || 'This alert is no longer available. Check another way.';
     } finally {

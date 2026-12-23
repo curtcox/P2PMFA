@@ -108,6 +108,7 @@ legend { font-weight: 600; margin-bottom: 0.2rem; }
 .sharing-feature dd, .sharing-history dd { margin: 0.2rem 0 0; }
 .sharing-history { padding-left: 1.2rem; overflow-wrap: anywhere; }
 footer { margin-top: 2rem; font-size: 0.9rem; }
+.reports { max-width: 34rem; margin: 0 auto; padding: 0 1rem 2rem; }
 table.grid { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
 table.grid th, table.grid td { border: 1px solid var(--border); padding: 0.4rem 0.2rem; text-align: center; }
 table.grid td.used { color: var(--muted); text-decoration: line-through; }

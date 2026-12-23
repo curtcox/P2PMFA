@@ -1,4 +1,5 @@
 /** Actions and endings for a screen that holds an online connection while it is open. */
+import { failed as recordFailure } from '../problem-log.js';
 import { sharing } from '../sharing.js';
 import { button, onLeave } from '../ui.js';
 
@@ -22,7 +23,7 @@ export function pageActions({ ready, started, failed, settled }) {
       busy = true;
       started();
       try { await work(); }
-      catch (error) { failed(error, note); }
+      catch (error) { recordFailure('an online page action', error); failed(error, note); }
       finally {
         busy = false;
         await settled();

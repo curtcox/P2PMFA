@@ -3,6 +3,7 @@
  * shows M3; B scans it. Both then compare three words aloud before the pair is saved.
  * Any step done by pasting text instead of scanning marks the pair as "remote" (lower trust).
  */
+import { failed as recordFailure } from '../problem-log.js';
 import { decode } from '../messages.js';
 import { beginPairing, comparePairing, firstCode, heardFrom, heardThird, savePairing, secondCode, thirdCode } from '../pairing.js';
 import { startScanner, qrSvg } from '../qr.js';
@@ -61,6 +62,7 @@ function scanCode(expected, onMessage, testid, state) {
       if (viaPaste) state.remote = true;
       onMessage(msg);
     } catch (e) {
+      recordFailure('reading a pairing code', e);
       error.textContent = e.message;
     }
   };

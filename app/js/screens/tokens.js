@@ -3,6 +3,7 @@
  * Works completely offline: builds app links for NFC tags, optionally writes NDEF URL records via
  * Web NFC when available, and links to FIDO2 security-key unlock and paper code sheets.
  */
+import { failed } from '../problem-log.js';
 import { PAIR_ID_PATTERN } from '../core/protocol.js';
 import { qrSvg } from '../qr.js';
 import { listPairs } from '../pairs.js';
@@ -69,6 +70,7 @@ export async function tokensScreen() {
       await reader.write({ records: [{ recordType: 'url', data: urlInput.value }] });
       status.textContent = 'Written! Tap the tag with your phone to test that it opens the right screen.';
     } catch (e) {
+      failed('writing an NFC tag', e);
       status.textContent = `Could not write to the NFC tag: ${e?.message || 'try again or use an NFC writer app.'}`;
     } finally {
       writing = false;

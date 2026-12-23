@@ -2,6 +2,7 @@
  * S10 speakerphone listener screen. Announced, on-device only, cleared on leave.
  * See app/js/listener.js and disclosures/listener.json.
  */
+import { failed } from '../problem-log.js';
 import { createListenSession, installLocalSpeech, localSpeechStatus, startLocalRecognizer } from '../listener.js';
 import { back, button, h, link, mount, note, onLeave } from '../ui.js';
 
@@ -111,6 +112,7 @@ export async function listenScreen() {
         },
       });
     } catch (error) {
+      failed('starting to listen', error);
       recognizer = null;
       status = 'unavailable';
       renderControls();
