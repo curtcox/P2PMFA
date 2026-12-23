@@ -120,6 +120,26 @@ before dependent protection is claimed.
 
 Requested 2026-12-06; plan [`todo/fragment_kit_links.md`](todo/fragment_kit_links.md). FK1 and FK2 are built and deployed.
 
+## Confirming someone's identity to a service
+
+Owner request 2026-12-23. A service should be able to ask a person who knows you, "Is this really them?",
+and get a signed answer it can check. Today's signed checks stay between the two people, and
+`spec/presence-v1.md` says a yes is not a DBA gate answer. That stays true: this is a separate format
+with its own question.
+
+- [ ] Abuse analysis of confirming someone to a service ^identity-abuse needs:docs who:claude
+  docs/abuse-analysis-identity.md, before any code. A controlling relative who refuses to confirm, or is told what the person does; a scammer who talks the confirmer through it; asking so often that people stop looking. Proposed rules: the person chooses and removes their confirmers; a confirmer sees the service and the kind of request, nothing more; no one is ever the only way to get in.
+- [ ] Decide the rules for confirming someone to a service ^identity-decide needs:decide who:curt after:identity-abuse
+  Also decide whether "it is them, but something is wrong" is offered. That is the open duress result deferred in D6 (docs/abuse-analysis-duress.md §4): honest on every screen, it stops the request and says to call them. The covert variant stays rejected.
+- [ ] A signed receipt: I checked, it is them ^identity-receipt needs:js,python,docs,tests after:identity-decide
+  spec/identity-v1.md, Python reference and vectors in one commit. Says who confirmed whom, how (in person, or a call back with request-bound words), when, the trust level of the pair, and the digest of the one request. Valid for minutes. Only an in-person or vouched pair may issue one. The service checks it without learning the pair secret; it needs a signing key it can recognize, bound to the confirmer's DBA account.
+- [ ] The screen that walks the confirmer through the check ^identity-screen needs:js,css,docs,tests after:identity-receipt
+  Opens from an alert or a link. Says who asks and for what kind of thing, then guides the check: be together, or call back on a known number and compare words. Answers: "I checked, it is them", "It is not them", "I could not check". Never one bare Approve button, and no yes until the check is done. Disclosure file included.
+- [ ] More than one confirmer for one request ^identity-several needs:js,docs,tests after:identity-receipt
+  Two people check separately, and neither sees the other's answer first. One "not them" stops it. A service can ask for a number of confirmers, checked by DBA (`^mp-identity-gate` there).
+- [ ] Practice confirmations ^identity-practice needs:js,docs,tests after:identity-screen
+  As with today's drills: marked as practice and never accepted by a service. Someone asked once a year in a real emergency needs to have done it before.
+
 ## Open owner decisions
 
 See master plan §12. Taken as proposed so far: D2 (MIT), D3 (free local core; metered
