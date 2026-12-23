@@ -215,3 +215,10 @@ a check enforces. Fixes first, then tools that would have flagged each problem.
 - [x] Share the code copied between screens ^screen-copies who:claude done:2026-12-21
   The callback, receive and signed-check screens repeat one connection flow; account-circle and evidence-publish repeat another; the two link screens repeat their clearing view. Lower scripts/duplication-baseline.json by all 16 screen copies.
   All 16 copies between or within screens removed; the duplication baseline went from 128 to 112 and names no screen. Shared parts: route-connection, page-session, private-view and sharing-parts in app/js/screens/. 285 unit tests, 180 Chromium browser tests, lint, static checks and vectors passed.
+
+## Diagnostics
+
+- [ ] SubEtha releases its diagnostics client (its ^diag-client) ^diag-ready who:subetha #external
+- [ ] "Report a problem": send a diagnostic log through SubEtha ^diagnostics needs:tests who:claude after:diag-ready
+  Owner decisions 2026-12-22. An app sends a log only when the person agrees: they press "Report a problem", or accept the offer made after an error. They see exactly what will be sent first. Tokens, keys and message contents are always removed. Reports are encrypted on the sender's device; only the topic's owner, and agents the owner gives a read-only key, can read them. Everyone can report, signed in or not. An unpaid user can send 5 reports an hour and 20 a day from one device; a report sent in parts counts once.
+  Use SubEtha's diagnostics client, with this app's topic in its configuration (none in a fork until its owner sets one), and record this app's own steps and errors. Leave out keys, names, circles and who verified whom. Reporting must not break use offline: keep the report until the person is online and agrees again. Test that reporting works signed out, that planted secrets are removed, and that nothing is sent without agreement. Disclose it where the app says what it sends.
