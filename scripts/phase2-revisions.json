@@ -1,22 +1,22 @@
 {
   "dba": {
     "repository": "curtcox/device-based-auth",
-    "commit": "ad996fcf838fd652243b5f0c9a0fca7f2c94a1ec"
+    "commit": "b47c6e36752f9c28ba412c8b05fe9eaf7ae2d725"
   },
   "hashbin": {
     "repository": "curtcox/hashbin.org",
-    "commit": "a50b7886fdef86db9b9f4ae2e4ae8a0d01d1ef78"
+    "commit": "68d46b461551f5b43cd0359839f1614d5c5b0d96"
   },
   "cronly": {
     "repository": "curtcox/cronly",
-    "commit": "c4b7132cc571f03d58c454998186db9a27368246"
+    "commit": "f038724fe77d58e895ad1f576e8a4a59cd2d3d19"
   },
   "subetha": {
     "repository": "curtcox/subetha",
-    "commit": "94d8807510b4fca022066d8747183cc36fe61b73"
+    "commit": "e8e226c159ef47aa763119d4837f925f0e2e8e45"
   },
   "tally": {
     "repository": "curtcox/tally",
-    "commit": "735f4b7abe4ac434024599835de6d66d55ddbb6a67357354122d0328d38c3d98"
+    "commit": "48a3bdcfe7b8d6b617238c485cb021db75525e8f3d31efa6201d479978f96828"
   }
 }

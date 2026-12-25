@@ -4,7 +4,7 @@ import { handleAlertPush, stopWorkerPush } from './js/push-inbox.js';
  * Offline cache for the app's own files. Same-origin only; no data is sent anywhere
  * (disclosures/id-app.json). VERSION is a hash of FILES: run `npm run sw:write`.
  */
-const VERSION = 'p2pmfa-app-3ed4b174f7b4f1e8';
+const VERSION = 'p2pmfa-app-a4f5e0073f5e0262';
 const FILES = [
   './',
   '.well-known/256t-app.json',

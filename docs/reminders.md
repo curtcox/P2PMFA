@@ -35,7 +35,8 @@ bank controls, an approval or a DBA wait. A scheduled/queued run is not delivery
    capped at one cent; setup/status reads and DBA/SubEtha fees are separate.
 
 The app inspects the actual saved job/action and independently computes the pinned service's
-definition fingerprint (recursively sorted JSON, SHA-256, base64url). The quote must match
+definition fingerprint (recursively sorted JSON, SHA-256, base64url, without the job's
+`max_run_microdollars`, which is a price). The quote must match
 those inspected bytes. Scheduling sends that same fingerprint, exact execution limit and
 random idempotency key; Cronly refuses definition or execution-price changes. A later
 definition change also prevents the queued one-shot from running the new action.

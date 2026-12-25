@@ -6,8 +6,9 @@ import { SERVICES, audience as host } from '../services.js';
 
 export const REMINDER_CAP = 10000; // One cent, per quoted Cronly scheduling/execution operation.
 const NAME = /^[a-z0-9-]{1,64}$/;
-// The pinned Cronly definition fingerprint: recursively sorted JSON, SHA-256, base64url.
-export async function reminderDefinitionHash(job, action) {
+// The pinned Cronly definition fingerprint: recursively sorted JSON, SHA-256, base64url. Cronly adds
+// today's highest run price when a job is read. That is a price, not part of the definition.
+export async function reminderDefinitionHash({ max_run_microdollars: _price, ...job }, action) {
   const canonical = value => Array.isArray(value) ? `[${value.map(canonical).join(',')}]` : value && typeof value === 'object'
     ? `{${Object.keys(value).sort().map(k => `${JSON.stringify(k)}:${canonical(value[k])}`).join(',')}}` : JSON.stringify(value);
   return toBase64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', utf8(canonical({ job, action })))));

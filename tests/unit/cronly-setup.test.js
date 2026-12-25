@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createCronlySetup, cronlyReminderGrants, reminderDefinitions, verifyReminderDefinitions } from '../../app/js/providers/cronly-setup.js';
+import { createCronlySetup, cronlyReminderGrants, reminderDefinitionHash, reminderDefinitions, verifyReminderDefinitions } from '../../app/js/providers/cronly-setup.js';
 import { createCronlyAdapter } from '../../app/js/providers/cronly.js';
 import { createDbaClient } from '../../app/js/providers/dba-frame.js';
 import { providerFixture, signal } from './provider-helpers.js';
@@ -29,6 +29,12 @@ describe('Cronly reminder setup', () => {
       ([, a]) => { a.value.headers['X-Extra'] = 'hidden'; }, ([, a]) => { a.value.body = 'plaintext'; },
     ];
     for (const change of changes) { const values = reply(); change(values); expect(() => verifyReminderDefinitions(job, ...values)).toThrow(); }
+  });
+
+  it('leaves the price Cronly shows on a job out of its definition fingerprint', async () => {
+    const hash = await reminderDefinitionHash(template.job, template.action);
+    expect(await reminderDefinitionHash({ ...template.job, max_run_microdollars: 79 }, template.action)).toBe(hash);
+    expect(await reminderDefinitionHash({ ...template.job, retries: 1 }, template.action)).not.toBe(hash);
   });
 
   it('checks the account, saved definitions and both fees using non-mutating requests', async () => {

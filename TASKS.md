@@ -5,13 +5,13 @@ the only source of truth for project status. If another document disagrees with 
 Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Finished tasks are in
 [TASKS-done.md](TASKS-done.md).
 
-- **Last updated:** 2026-12-21
+- **Last updated:** 2026-12-24
 - **Production update:** CI deployed all three P2PMFA Workers from `3b0895e9` on 2026-12-08.
   All 129 public app/site static files match the committed source byte-for-byte. Live headers,
   cached assets, procedure/print pages, test exclusions and redirects pass independent verification.
   This publishes the app/site code described here and in the archive, including earlier "not deployed" build
   checkpoints. Later pushes to `main` deploy after CI passes.
-- **Sibling services:** on 2026-12-16 the commits in `scripts/phase2-revisions.json` were each
+- **Sibling services:** on 2026-12-24 the commits in `scripts/phase2-revisions.json` were each
   repository's `main` and its own deploy workflow had succeeded for them. Trying the online
   features there with real accounts and phones is `^online-production`.
 - **Overall (2026-12-08):** [todo/status_overview.md](todo/status_overview.md).

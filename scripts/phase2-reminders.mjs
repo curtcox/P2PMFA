@@ -55,7 +55,9 @@ export async function verifyReminderSetup(api, sites, dbaDir, pubAuth, readAuth,
   const adapter = createCronlyAdapter({ job, maxLimitMicrodollars: REMINDER_CAP, maxOperationMicrodollars: REMINDER_CAP }, options);
   await assert.rejects(adapter.schedule(intent, { signal }), /Invented lost/);
   const found = await adapter.reconcile(intent, { signal }); assert.equal(found.state, 'scheduled'); assert.equal(creates, 1);
-  assert.equal(await setup.quoteCancellation(found.onceId, { signal }), 100);
+  // Cronly prices scheduling and cancelling alike, so the fee just reviewed is the expected one.
+  assert(quote.schedulingFeeMicrodollars > 0);
+  assert.equal(await setup.quoteCancellation(found.onceId, { signal }), quote.schedulingFeeMicrodollars);
   // Let this reminder execute; cancellation itself is exercised on the original job.
   await until(() => adapter.status(found.onceId, { signal }), value => value.state === 'dispatched', 'scoped app reminder dispatch', 60000, CRONLY_POLL_MS);
   const inbox = await until(async () => {

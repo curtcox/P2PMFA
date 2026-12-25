@@ -34,7 +34,7 @@ it at the minimum height; malformed or excessive measurements still disconnect.
 Use clean checkouts at the full commits in `scripts/phase2-revisions.json`. The runner checks
 each HEAD and rejects tracked changes before starting. The pins are
 commits on each repository's `main` that its own deploy workflow reported as deployed on
-2026-12-16. Do not move your main checkouts just to run this test; separate worktrees are suitable.
+2026-12-24. Do not move your main checkouts just to run this test; separate worktrees are suitable.
 
 Install dependencies in the siblings first:
 
