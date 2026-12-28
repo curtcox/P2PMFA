@@ -29,13 +29,14 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
 
 ## Phase 0: foundations
 
-- [/] Spike: web key storage ^spike-web-key needs:ops who:curt #external
+- [ ] Spike: web key storage ^spike-web-key needs:ops who:curt #external
   `docs/spikes/web-key-storage.md`.
   Desktop engines done; iOS and Android devices pending.
-- [ ] External review of the spec ^D8 needs:decide who:curt
+- [ ] External review of the spec ^D8 needs:decide who:curt start:2027-03-27
   D8.
   Questions listed in spec §8.
   Owner 2026-12-16 (asked in session): outside security reviews are deferred; the app stays in beta and the Internet-Draft stays unsubmitted
+  Put off by the owner, as noted above. No date was named, so this returns for a look on 2027-03-27
 
 ## Phase 1: ID app (`app/`)
 
@@ -43,7 +44,7 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
   Optional WebAuthn platform gate with required user verification; offline Chromium virtual-authenticator test passes.
   Real-phone checks in `docs/owner-checks.md` pending.
   UI lock, not encryption of stored keys.
-  - [ ] Owner's steps (see notes) needs:ops who:curt #external
+  - [ ] Check on real phones that codes stay hidden until the device unlocks (docs/owner-checks.md, step 8) ^device-unlock-phones needs:ops who:curt #external
 - [ ] Exit: two real phones in airplane mode pair and verify both ways ^exit-two-real needs:ops who:curt #external
   Needs a deployed HTTPS origin and two phones.
 - [ ] Exit: five people over 65 complete a check in < 30 s ^exit-five-people needs:decide who:curt
@@ -52,32 +53,32 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
   Deterministic committed-source archive, per-file SHA-256 manifest and independent byte-for-byte rebuild check built.
   CI saves verified artifacts; optional pinned DBA Actions publish with signed workload provenance (`docs/releases.md`).
   Owner must configure a linked-account trust policy via `P2PMFA_HASHBIN_POLICY`; no HashBin build published yet.
-  - [ ] Owner's steps (see notes) needs:ops who:curt #external
+  - [ ] Set the linked-account trust policy (`P2PMFA_HASHBIN_POLICY`) so builds can be published on HashBin ^hashbin-build-policy needs:ops who:curt #external
 
 ## Phase 2: slow down, circle, limits
 
 - [/] S4 HashBin account-circle app setup and release review ^s4-hashbin-account
   Full row: [todo/status_notes.md](todo/status_notes.md).
-  - [ ] Owner's steps (see notes) needs:ops who:curt #external
+  - [ ] Try the account circle on production with real devices ^account-circle-live needs:ops who:curt #external
 - [/] S5/P6 golden-hour runbook ^s5-p6-golden
   Offline steps, payment-method guidance, private timeline and explicit unencrypted file/print export built.
   Official US guidance linked.
   Encrypted HashBin publishing is built separately below; production remains.
-  - [ ] Owner's steps (see notes) needs:ops who:curt #external
+  - [ ] Check the golden-hour runbook on production ^golden-hour-live needs:ops who:curt #external
 - [/] S5 encrypted HashBin publishing ^s5-encrypted-hashbin
   Full row: [todo/status_notes.md](todo/status_notes.md).
-  - [ ] Owner's steps (see notes) needs:ops who:curt #external
+  - [ ] Publish encrypted notes on production from real devices ^encrypted-notes-live needs:ops who:curt #external
 - [/] S4 HashBin practice publishing ^s4-hashbin-practice
   Full row: [todo/status_notes.md](todo/status_notes.md).
-  - [ ] Owner's steps (see notes) needs:ops who:curt #external
+  - [ ] Publish the practice file on production with a real account (docs/owner-checks.md) ^practice-publish-live needs:ops who:curt #external
 - [/] S2 background browser alerts ^s2-background-browser
   Separate permission/price review, device-owned endpoint registration plus readback, IDB v4 worker binding, authenticated encrypted inbox/replay commit, generic notifications, local stop/unsubscribe and readback-confirmed provider removal built (`docs/background-alerts.md`).
   Actual worker push events are tested; native OS notification API is stubbed in this headless runtime.
   Push-vendor/phone delivery and staged reach remain.
-  - [ ] Owner's steps (see notes) needs:ops who:curt #external
+  - [ ] Check background alerts on real phones (docs/owner-checks.md) ^background-alerts-phones needs:ops who:curt #external
 - [ ] Exit: circle reached within two minutes; waits and approver removal enforced ^exit-circle-reached
   Staged acceptance after real integration; D3, D5 and D9 accepted.
-  - [ ] Owner's steps (see notes) needs:ops who:curt #external
+  - [ ] Time a real circle: reached within two minutes, waits and approver removal enforced ^circle-timed-live needs:ops who:curt #external
 - [ ] Try the online features on production with real accounts and phones ^online-production needs:ops who:curt #external
   Steps: docs/owner-checks.md, "Online features on production". Covers DBA sign-in, alert routes, callback, inbox, incoming and signed checks, reminders, their storage checks and circle policy. Automated checks use local Workers at the deployed versions; no signed-in production request has been made.
   HashBin keeps account-circle setup off in production until its CIRCLE_ACTIVATION variable and DBA_API_KEY secret are set (its TASKS.md lists this).
@@ -92,29 +93,29 @@ before dependent protection is claimed.
   Announcement on every call, spoken screening (optional `ASK_FOR_WORDS` challenges callers including saved numbers before ringing, no secrets on Twilio), owner whisper, live two-sided transcription with bundled app rules, caller hold with private warning, one-time circle calls, optional fixed-prompt ElevenLabs screener voice (`/speak`, no caller speech sent), token-protected `/transcript-export` and JSON `/transcript-review` (titles/counts only), and optional H6 `/slowdown-webhook` (10-minute Sync cooldown for PebbleWatchButton/smartwatches).
   Offline `#/guarded-line` builds `.env`. 18 stand-in tests pass; real-call exit is an owner check (`docs/guarded-line.md`).
   Hosted version waits for legal review.
-  - [ ] Owner's steps (see notes) needs:ops who:curt #external
+  - [ ] Make real calls through the guarded line on your own Twilio account (docs/guarded-line.md) ^guarded-line-calls needs:ops who:curt #external
 - [/] S9 call-log monitor (Phase 4) ^S9
   Offline `#/call-log` (`app/js/call-log-monitor.js`, `docs/call-log-monitor.md`) scans up to 10 transcripts/voicemails/chats in memory, explicitly seeds S5 response notes with file names and warning titles only (never raw quotes), generates offline Cronly review (`/transcript-review`) and P7 check-in templates, and clears on leave.
   Disclosure `disclosures/call-log.json`; unit and offline Chromium tests pass.
   Live Twilio/Cronly run remains an owner check.
-  - [ ] Owner's steps (see notes) needs:ops who:curt #external
+  - [ ] Run the call-log monitor against live Twilio and Cronly ^call-log-live needs:ops who:curt #external
 - [/] S10 speakerphone listener with H7 (Phase 4) ^S10
   `#/listen` announces itself before starting, runs speech recognition only with the browser's on-device setting (fails closed otherwise, with typed-line fallback), and checks each line with the S7/S9 rules in memory, cleared on leave (`docs/listener.md`).
   Disclosure check now flags any speech recognition use.
   Unit and stand-in-recognizer browser tests pass; real speakerphone checks remain (`docs/owner-checks.md`).
-  - [ ] Owner's steps (see notes) needs:ops who:curt #external
+  - [ ] Try the listener on a real speakerphone call (docs/owner-checks.md) ^listener-phones needs:ops who:curt #external
 - [/] S12 meeting check (Phase 6) ^s12-meeting-check
   Offline `#/meeting` (`app/js/meeting.js`): pick the paired people in a work meeting who are asking for something (work relations listed first, at most 12), choose money, code or other, then each gets their own special question to send privately, never aloud in the meeting.
   Each answer is recorded in that pair's history (with the staff name on an office device).
   Any failed or missing answer says to act on nothing and call back on a known number; never a verdict.
   Unit and three-browser offline Chromium tests.
   A plug-in inside meeting platforms (Zoom, Teams, Meet) needs their app registration and review: ops.
-  - [ ] Owner's steps (see notes) needs:ops who:curt #external
+  - [ ] Register an app with Zoom, Teams or Meet, for a plug-in inside meetings ^meeting-app-registration needs:ops who:curt #external
 - [/] Standards-track protocol write-up (Phase 6) ^standards-track-protocol
   `spec/draft-p2pmfa-word-checks-00.md`: kramdown-rfc Internet-Draft restating protocol v0 (pairing, codes, challenges, ratchet, paper grid) with BCP 14 requirements, UI requirements, security and privacy considerations and an Appendix A vector excerpt.
   `tests/unit/draft-vectors.test.js` checks every quoted vector, the word-list hash and that every v0 label appears.
   Not submitted; submission and stream choice wait for external review (D8).
-  - [ ] Owner's steps (see notes) needs:decide who:curt
+  - [ ] Choose the stream and submit the Internet-Draft, after the external review ^submit-draft needs:decide who:curt after:D8
 
 ## Requests from other apps: Fragment Kit
 
@@ -218,8 +219,9 @@ a check enforces. Fixes first, then tools that would have flagged each problem.
 
 ## Diagnostics
 
-- [ ] SubEtha releases its diagnostics client (its ^diag-client) ^diag-ready who:subetha #external
+- [x] SubEtha releases its diagnostics client (its ^diag-client) ^diag-ready who:subetha #external done:2026-12-27
   SubEtha's client is on its main and live, 2026-12-23 (https://subetha.us/sdk/v0.1.0/reports.js).
+  Finished in subetha as ^diag-client on 2026-12-23 (tasklines audit --fix)
 - [x] "Report a problem": send a diagnostic log through SubEtha ^diagnostics needs:tests who:claude after:diag-ready done:2026-12-23
   Owner decisions 2026-12-22. An app sends a log only when the person agrees: they press "Report a problem", or accept the offer made after an error. They see exactly what will be sent first. Tokens, keys and message contents are always removed. Reports are encrypted on the sender's device; only the topic's owner, and agents the owner gives a read-only key, can read them. Everyone can report, signed in or not. An unpaid user can send 5 reports an hour and 20 a day from one device; a report sent in parts counts once.
   Use SubEtha's diagnostics client, with this app's topic in its configuration (none in a fork until its owner sets one), and record this app's own steps and errors. Leave out keys, names, circles and who verified whom. Reporting must not break use offline: keep the report until the person is online and agrees again. Test that reporting works signed out, that planted secrets are removed, and that nothing is sent without agreement. Disclose it where the app says what it sends.
