@@ -90,12 +90,12 @@ jobs:
           path: dist/release/
       - name: Reproduce the verified archive before publishing
         run: python3 scripts/build-release.py --verify dist/release/p2pmfa-release.tar
-      - uses: curtcox/dba-actions/setup-dba@47acb871472cef632840fcdbd28ea2469beb5a7b
+      - uses: curtcox/dba-actions/setup-dba@727df801e1f9ca9905ce15dbc463204950329b29
         with:
           policy: ${{ vars.P2PMFA_HASHBIN_POLICY }}
       - name: Publish the archive with signed workflow provenance
         id: hashbin
-        uses: curtcox/dba-actions/hashbin-publish@47acb871472cef632840fcdbd28ea2469beb5a7b
+        uses: curtcox/dba-actions/hashbin-publish@727df801e1f9ca9905ce15dbc463204950329b29
         with:
           path: dist/release/p2pmfa-release.tar
           content-type: application/x-tar

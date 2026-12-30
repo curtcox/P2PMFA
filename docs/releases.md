@@ -47,7 +47,7 @@ still names the triggering commit. If the branch advanced, rerun CI on the curre
 The optional `publish` job runs after verification on `main` pushes and manual CI runs.
 It downloads that run's artifact and reproduces it before any paid service call.
 It uses `curtcox/dba-actions` pinned to commit
-`47acb871472cef632840fcdbd28ea2469beb5a7b`. `setup-dba` exchanges GitHub's job identity
+`727df801e1f9ca9905ce15dbc463204950329b29`. `setup-dba` exchanges GitHub's job identity
 for a short-lived device-bound credential; no publishing secret is stored in this repo.
 `hashbin-publish` uploads the archive, asks DBA to sign its SHA-256 with the verified workflow
 identity, and attaches the statement on HashBin. Source claims come from the workload
