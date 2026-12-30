@@ -47,8 +47,9 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
   - [ ] Check on real phones that codes stay hidden until the device unlocks (docs/owner-checks.md, step 8) ^device-unlock-phones needs:ops who:curt #external
 - [ ] Exit: two real phones in airplane mode pair and verify both ways ^exit-two-real needs:ops who:curt #external
   Needs a deployed HTTPS origin and two phones.
-- [ ] Exit: five people over 65 complete a check in < 30 s ^exit-five-people needs:decide who:curt
+- [ ] Exit: five people over 65 complete a check in < 30 s ^exit-five-people needs:ops who:curt
   Usability session.
+  Curt chose “Keep the five-person usability test as a Phase 1 exit requirement.” Run the documented session in docs/owner-checks.md and record the results.
 - [/] Publish builds by hash on hashbin (§8) ^publish-builds-hash
   Deterministic committed-source archive, per-file SHA-256 manifest and independent byte-for-byte rebuild check built.
   CI saves verified artifacts; optional pinned DBA Actions publish with signed workload provenance (`docs/releases.md`).
