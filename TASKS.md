@@ -29,9 +29,10 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
 
 ## Phase 0: foundations
 
-- [ ] Spike: web key storage ^spike-web-key needs:ops who:curt #external
+- [-] Spike: web key storage ^spike-web-key needs:ops who:curt #external
   `docs/spikes/web-key-storage.md`.
   Desktop engines done; iOS and Android devices pending.
+  Owner 2026-12-31 (asked in session): shrink the phone checks to three sittings: device-based-auth with SubEtha, P2PMFA offline, P2PMFA online. Folded into ^exit-two-real. Desktop engines were done; no phone was tried.
 - [ ] External review of the spec ^D8 needs:decide who:curt start:2027-03-27
   D8.
   Questions listed in spec §8.
@@ -44,45 +45,59 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
   Optional WebAuthn platform gate with required user verification; offline Chromium virtual-authenticator test passes.
   Real-phone checks in `docs/owner-checks.md` pending.
   UI lock, not encryption of stored keys.
-  - [ ] Check on real phones that codes stay hidden until the device unlocks (docs/owner-checks.md, step 8) ^device-unlock-phones needs:ops who:curt #external
+  - [-] Check on real phones that codes stay hidden until the device unlocks (docs/owner-checks.md, step 8) ^device-unlock-phones needs:ops who:curt #external
+    Owner 2026-12-31 (asked in session): merge the overlapping phone checks. This is step 8 of ^exit-two-real; the feature need not wait for it.
 - [ ] Exit: two real phones in airplane mode pair and verify both ways ^exit-two-real needs:ops who:curt #external
   Needs a deployed HTTPS origin and two phones.
-- [ ] Exit: five people over 65 complete a check in < 30 s ^exit-five-people needs:ops who:curt
+  Owner 2026-12-31 (asked in session): merge the overlapping phone checks. Step 8 (device unlock) covers ^device-unlock-phones.
+  Owner 2026-12-31 (asked in session): shrink the phone checks to three sittings: device-based-auth with SubEtha, P2PMFA offline, P2PMFA online. Now also covers the phone questions in docs/spikes/web-key-storage.md (from ^spike-web-key); for eviction, leave one paired phone unused for 8 weeks and look again.
+- [ ] Exit: five people over 65 complete a check in < 30 s ^exit-five-people needs:ops who:curt start:2027-04-01 after:exit-two-real,online-production
   Usability session.
   Curt chose “Keep the five-person usability test as a Phase 1 exit requirement.” Run the documented session in docs/owner-checks.md and record the results.
+  Owner 2026-12-31 (asked in session): still required, but after 2027-04-01 and once ^exit-two-real and ^online-production pass, so that nobody is brought in to test something broken.
 - [/] Publish builds by hash on hashbin (§8) ^publish-builds-hash
   Deterministic committed-source archive, per-file SHA-256 manifest and independent byte-for-byte rebuild check built.
   CI saves verified artifacts; optional pinned DBA Actions publish with signed workload provenance (`docs/releases.md`).
   Owner must configure a linked-account trust policy via `P2PMFA_HASHBIN_POLICY`; no HashBin build published yet.
-  - [ ] Set the linked-account trust policy (`P2PMFA_HASHBIN_POLICY`) so builds can be published on HashBin ^hashbin-build-policy needs:ops who:curt #external
+  - [ ] Set the linked-account trust policy (`P2PMFA_HASHBIN_POLICY`) so builds can be published on HashBin ^hashbin-build-policy who:claude
+    Owner 2026-12-31 (asked in session): agents may run this as a guided session with the owner present, using the owner's signed-in Chrome. Limits: the owner starts the session, signs in and approves; agents never type passwords or add money; it shares the $25 total agreed for live checks. Prepare everything first.
 
 ## Phase 2: slow down, circle, limits
 
 - [/] S4 HashBin account-circle app setup and release review ^s4-hashbin-account
   Full row: [todo/status_notes.md](todo/status_notes.md).
-  - [ ] Try the account circle on production with real devices ^account-circle-live needs:ops who:curt #external
+  - [-] Try the account circle on production with real devices ^account-circle-live needs:ops who:curt #external
+    Owner 2026-12-31 (asked in session): merge the overlapping phone checks. Now part of ^online-production; the feature need not wait for it.
 - [/] S5/P6 golden-hour runbook ^s5-p6-golden
   Offline steps, payment-method guidance, private timeline and explicit unencrypted file/print export built.
   Official US guidance linked.
   Encrypted HashBin publishing is built separately below; production remains.
-  - [ ] Check the golden-hour runbook on production ^golden-hour-live needs:ops who:curt #external
+  - [-] Check the golden-hour runbook on production ^golden-hour-live needs:ops who:curt #external
+    Owner 2026-12-31 (asked in session): merge the overlapping phone checks. Now part of ^online-production; the feature need not wait for it.
 - [/] S5 encrypted HashBin publishing ^s5-encrypted-hashbin
   Full row: [todo/status_notes.md](todo/status_notes.md).
-  - [ ] Publish encrypted notes on production from real devices ^encrypted-notes-live needs:ops who:curt #external
+  - [-] Publish encrypted notes on production from real devices ^encrypted-notes-live needs:ops who:curt #external
+    Owner 2026-12-31 (asked in session): merge the overlapping phone checks. Now part of ^online-production; the feature need not wait for it.
 - [/] S4 HashBin practice publishing ^s4-hashbin-practice
   Full row: [todo/status_notes.md](todo/status_notes.md).
-  - [ ] Publish the practice file on production with a real account (docs/owner-checks.md) ^practice-publish-live needs:ops who:curt #external
+  - [-] Publish the practice file on production with a real account (docs/owner-checks.md) ^practice-publish-live needs:ops who:curt #external
+    Owner 2026-12-31 (asked in session): merge the overlapping phone checks. Now part of ^online-production; the feature need not wait for it.
 - [/] S2 background browser alerts ^s2-background-browser
   Separate permission/price review, device-owned endpoint registration plus readback, IDB v4 worker binding, authenticated encrypted inbox/replay commit, generic notifications, local stop/unsubscribe and readback-confirmed provider removal built (`docs/background-alerts.md`).
   Actual worker push events are tested; native OS notification API is stubbed in this headless runtime.
   Push-vendor/phone delivery and staged reach remain.
-  - [ ] Check background alerts on real phones (docs/owner-checks.md) ^background-alerts-phones needs:ops who:curt #external
-- [ ] Exit: circle reached within two minutes; waits and approver removal enforced ^exit-circle-reached
+  - [-] Check background alerts on real phones (docs/owner-checks.md) ^background-alerts-phones needs:ops who:curt #external
+    Owner 2026-12-31 (asked in session): merge the overlapping phone checks. Now part of ^online-production; the feature need not wait for it.
+- [ ] Exit: circle reached within two minutes; waits and approver removal enforced ^exit-circle-reached after:online-production
   Staged acceptance after real integration; D3, D5 and D9 accepted.
-  - [ ] Time a real circle: reached within two minutes, waits and approver removal enforced ^circle-timed-live needs:ops who:curt #external
+  - [-] Time a real circle: reached within two minutes, waits and approver removal enforced ^circle-timed-live needs:ops who:curt #external
+    Owner 2026-12-31 (asked in session): merge the overlapping phone checks. Now part of ^online-production; the feature need not wait for it.
+  Its timing is measured in ^online-production.
 - [ ] Try the online features on production with real accounts and phones ^online-production needs:ops who:curt #external
   Steps: docs/owner-checks.md, "Online features on production". Covers DBA sign-in, alert routes, callback, inbox, incoming and signed checks, reminders, their storage checks and circle policy. Automated checks use local Workers at the deployed versions; no signed-in production request has been made.
   HashBin keeps account-circle setup off in production until its CIRCLE_ACTIVATION variable and DBA_API_KEY secret are set (its TASKS.md lists this).
+  Owner 2026-12-31 (asked in session): merge the overlapping phone checks. One session now also covers: account circle (step 5), golden-hour runbook, encrypted notes, practice file (step 5), background alerts, and timing a circle (reached within two minutes, waits and approver removal enforced). Scripts: docs/owner-checks.md.
+  Owner 2026-12-31 (asked in session): shrink the phone checks to three sittings: device-based-auth with SubEtha, P2PMFA offline, P2PMFA online. This is the third.
 
 ## Later phases
 
@@ -94,29 +109,34 @@ before dependent protection is claimed.
   Announcement on every call, spoken screening (optional `ASK_FOR_WORDS` challenges callers including saved numbers before ringing, no secrets on Twilio), owner whisper, live two-sided transcription with bundled app rules, caller hold with private warning, one-time circle calls, optional fixed-prompt ElevenLabs screener voice (`/speak`, no caller speech sent), token-protected `/transcript-export` and JSON `/transcript-review` (titles/counts only), and optional H6 `/slowdown-webhook` (10-minute Sync cooldown for PebbleWatchButton/smartwatches).
   Offline `#/guarded-line` builds `.env`. 18 stand-in tests pass; real-call exit is an owner check (`docs/guarded-line.md`).
   Hosted version waits for legal review.
-  - [ ] Make real calls through the guarded line on your own Twilio account (docs/guarded-line.md) ^guarded-line-calls needs:ops who:curt #external
+  - [ ] Make real calls through the guarded line on your own Twilio account (docs/guarded-line.md) ^guarded-line-calls needs:ops who:curt #external start:2027-07-01
+    Owner 2026-12-31 (asked in session): phone calls, text messages, radio gateways and meeting plug-ins wait until 2027-07-01. They stay built and switched off.
 - [/] S9 call-log monitor (Phase 4) ^S9
   Offline `#/call-log` (`app/js/call-log-monitor.js`, `docs/call-log-monitor.md`) scans up to 10 transcripts/voicemails/chats in memory, explicitly seeds S5 response notes with file names and warning titles only (never raw quotes), generates offline Cronly review (`/transcript-review`) and P7 check-in templates, and clears on leave.
   Disclosure `disclosures/call-log.json`; unit and offline Chromium tests pass.
   Live Twilio/Cronly run remains an owner check.
-  - [ ] Run the call-log monitor against live Twilio and Cronly ^call-log-live needs:ops who:curt #external
+  - [ ] Run the call-log monitor against live Twilio and Cronly ^call-log-live needs:ops who:curt #external start:2027-07-01
+    Owner 2026-12-31 (asked in session): phone calls, text messages, radio gateways and meeting plug-ins wait until 2027-07-01. They stay built and switched off.
 - [/] S10 speakerphone listener with H7 (Phase 4) ^S10
   `#/listen` announces itself before starting, runs speech recognition only with the browser's on-device setting (fails closed otherwise, with typed-line fallback), and checks each line with the S7/S9 rules in memory, cleared on leave (`docs/listener.md`).
   Disclosure check now flags any speech recognition use.
   Unit and stand-in-recognizer browser tests pass; real speakerphone checks remain (`docs/owner-checks.md`).
-  - [ ] Try the listener on a real speakerphone call (docs/owner-checks.md) ^listener-phones needs:ops who:curt #external
+  - [-] Try the listener on a real speakerphone call (docs/owner-checks.md) ^listener-phones needs:ops who:curt #external
+    Owner 2026-12-31 (asked in session): close the small device checks and say in the docs what has not been tried on real hardware. A bug report reopens it.
 - [/] S12 meeting check (Phase 6) ^s12-meeting-check
   Offline `#/meeting` (`app/js/meeting.js`): pick the paired people in a work meeting who are asking for something (work relations listed first, at most 12), choose money, code or other, then each gets their own special question to send privately, never aloud in the meeting.
   Each answer is recorded in that pair's history (with the staff name on an office device).
   Any failed or missing answer says to act on nothing and call back on a known number; never a verdict.
   Unit and three-browser offline Chromium tests.
   A plug-in inside meeting platforms (Zoom, Teams, Meet) needs their app registration and review: ops.
-  - [ ] Register an app with Zoom, Teams or Meet, for a plug-in inside meetings ^meeting-app-registration needs:ops who:curt #external
+  - [ ] Register an app with Zoom, Teams or Meet, for a plug-in inside meetings ^meeting-app-registration needs:ops who:curt #external start:2027-07-01
+    Owner 2026-12-31 (asked in session): phone calls, text messages, radio gateways and meeting plug-ins wait until 2027-07-01. They stay built and switched off.
 - [/] Standards-track protocol write-up (Phase 6) ^standards-track-protocol
   `spec/draft-p2pmfa-word-checks-00.md`: kramdown-rfc Internet-Draft restating protocol v0 (pairing, codes, challenges, ratchet, paper grid) with BCP 14 requirements, UI requirements, security and privacy considerations and an Appendix A vector excerpt.
   `tests/unit/draft-vectors.test.js` checks every quoted vector, the word-list hash and that every v0 label appears.
   Not submitted; submission and stream choice wait for external review (D8).
-  - [ ] Choose the stream and submit the Internet-Draft, after the external review ^submit-draft needs:decide who:curt after:D8
+  - [ ] Choose the stream and submit the Internet-Draft, after the external review ^submit-draft needs:decide who:curt after:D8 start:2027-07-01
+    Owner 2026-12-31 (asked in session): put off to 2027-07-01, since it waits on other work or a public launch. Agents may do the work it waits for before then.
 
 ## Requests from other apps: Fragment Kit
 
@@ -131,8 +151,9 @@ with its own question.
 
 - [ ] Abuse analysis of confirming someone to a service ^identity-abuse needs:docs who:claude
   docs/abuse-analysis-identity.md, before any code. A controlling relative who refuses to confirm, or is told what the person does; a scammer who talks the confirmer through it; asking so often that people stop looking. Proposed rules: the person chooses and removes their confirmers; a confirmer sees the service and the kind of request, nothing more; no one is ever the only way to get in.
-- [ ] Decide the rules for confirming someone to a service ^identity-decide needs:decide who:curt after:identity-abuse
+- [ ] Decide the rules for confirming someone to a service ^identity-decide needs:decide who:curt after:identity-abuse start:2027-07-01
   Also decide whether "it is them, but something is wrong" is offered. That is the open duress result deferred in D6 (docs/abuse-analysis-duress.md §4): honest on every screen, it stops the request and says to call them. The covert variant stays rejected.
+  Owner 2026-12-31 (asked in session): put off to 2027-07-01, since it waits on other work or a public launch. Agents may do the work it waits for before then.
 - [ ] A signed receipt: I checked, it is them ^identity-receipt needs:js,python,docs,tests after:identity-decide
   spec/identity-v1.md, Python reference and vectors in one commit. Says who confirmed whom, how (in person, or a call back with request-bound words), when, the trust level of the pair, and the digest of the one request. Valid for minutes. Only an in-person or vouched pair may issue one. The service checks it without learning the pair secret; it needs a signing key it can recognize, bound to the confirmer's DBA account.
 - [ ] The screen that walks the confirmer through the check ^identity-screen needs:js,css,docs,tests after:identity-receipt
@@ -155,9 +176,12 @@ D4 confirmed 2026-12-02 (all three registered; split as §9). D7 taken as propos
 Instructions for the owner-run device, usability, relay and external-review work:
 [`docs/owner-checks.md`](docs/owner-checks.md). No live test or external review is claimed yet.
 
-- [ ] Send the Signet message, or drop it ^signet-send who:curt needs:ops
+- [x] Send the Signet message, or drop it ^signet-send who:curt needs:ops done:2026-12-31
   Edit and post docs/signet-outreach.md as a GitHub issue. It is public.
   Owner 2026-12-16 (asked in session): send it, after the owner edits the draft
+  Owner 2026-12-31 (asked in session): post it as written, from the owner's GitHub account. Posted: https://github.com/digital-grease/signet/issues/66.
+- [ ] Read Signet's answer and say what it means for a shared profile ^signet-reply who:claude needs:docs start:2027-01-15
+  https://github.com/digital-grease/signet/issues/66. Replies in public are the owner's to approve. Any shared profile waits for the external review (^D8).
 
 ## Ecosystem principles
 
@@ -228,3 +252,5 @@ a check enforces. Fixes first, then tools that would have flagged each problem.
   Use SubEtha's diagnostics client, with this app's topic in its configuration (none in a fork until its owner sets one), and record this app's own steps and errors. Leave out keys, names, circles and who verified whom. Reporting must not break use offline: keep the report until the person is online and agrees again. Test that reporting works signed out, that planted secrets are removed, and that nothing is sent without agreement. Disclose it where the app says what it sends.
   Claimed with --force: ^diag-ready is #external and only SubEtha may tick it, but its client is already on its main and live.
   "Report a problem" is on every screen and in About once an owner sets a topic; error messages are never recorded, and a report made offline waits for a second agreement. Off here: the owner still has to run 'subetha reports init @you/p2pmfa-reports' and set app/js/reports-config.js (docs/problem-reports.md). Evidence: 7 e2e tests open the sealed report as its owner would (tests/e2e/problem-reports.spec.js), unit tests in app/js/problem-reports.test.js, full Chromium e2e passed.
+- [ ] Say in the docs what has not been tried on real hardware: the speakerphone listener on a real call ^untested-hardware who:claude needs:docs
+  Owner 2026-12-31 (asked in session): close the small device checks and say in the docs what has not been tried on real hardware. A bug report reopens it.

@@ -1,6 +1,6 @@
-# Draft message to Signet's maintainer
+# Message to Signet's maintainer
 
-Status: **draft, not sent.** For the owner to edit and send (master plan D1, taken 2026-12-15).
+Status: **sent 2026-12-31** as https://github.com/digital-grease/signet/issues/66 (master plan D1, taken 2026-12-15).
 Signet's README welcomes issues, so a GitHub issue at https://github.com/digital-grease/signet
 is the natural place. It is public.
 
