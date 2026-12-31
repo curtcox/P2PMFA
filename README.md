@@ -23,3 +23,14 @@ npm install
 npm run serve      # app on :8710, site on :8711
 npm test
 ```
+
+## Not tried on real hardware
+
+These were tested in browsers on a computer, with simulated phones, but not on real ones:
+
+- hiding codes until the phone unlocks
+- the account circle, and publishing encrypted notes, on the live site
+- alerts while the app is in the background
+- the listener on a real speakerphone call
+
+If you see a problem there, please open an issue.
