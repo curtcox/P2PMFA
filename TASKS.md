@@ -38,6 +38,11 @@ item. Long rows' notes are in [todo/status_notes.md](todo/status_notes.md).
   Questions listed in spec §8.
   Owner 2026-12-16 (asked in session): outside security reviews are deferred; the app stays in beta and the Internet-Draft stays unsubmitted
   Put off by the owner, as noted above. No date was named, so this returns for a look on 2027-03-27
+  Owner 2026-12-31 (asked in session): “Plan all three together with a shared reviewer shortlist and separate scopes. Bring me the plan before any outreach or spending.” Planning is tracked in ^review-planning.
+  The plan to approve: docs/security/review-plan.md.
+- [x] Prepare a coordinated plan for the three independent reviews ^review-planning who:claude needs:docs done:2026-12-31
+  Prepare one reviewer shortlist and separate review scopes for P2PMFA (^D8), Device Based Auth (^L12), and notjustme (^PL5). Use each project's review materials and release gates. Bring the plan to Curt for approval before any outreach or spending.
+  docs/security/review-plan.md: order, three scopes, six reviewers from their own sites, NLnet as a way to pay. Nobody contacted, nothing spent. Waits for the owner: the order, whom to ask for quotes, NLnet, and a spending limit.
 
 ## Phase 1: ID app (`app/`)
 
@@ -131,12 +136,13 @@ before dependent protection is claimed.
   A plug-in inside meeting platforms (Zoom, Teams, Meet) needs their app registration and review: ops.
   - [ ] Register an app with Zoom, Teams or Meet, for a plug-in inside meetings ^meeting-app-registration needs:ops who:curt #external start:2027-07-01
     Owner 2026-12-31 (asked in session): phone calls, text messages, radio gateways and meeting plug-ins wait until 2027-07-01. They stay built and switched off.
-- [/] Standards-track protocol write-up (Phase 6) ^standards-track-protocol
+- [/] Protocol Internet-Draft (Phase 6) ^standards-track-protocol
   `spec/draft-p2pmfa-word-checks-00.md`: kramdown-rfc Internet-Draft restating protocol v0 (pairing, codes, challenges, ratchet, paper grid) with BCP 14 requirements, UI requirements, security and privacy considerations and an Appendix A vector excerpt.
   `tests/unit/draft-vectors.test.js` checks every quoted vector, the word-list hash and that every v0 label appears.
-  Not submitted; submission and stream choice wait for external review (D8).
-  - [ ] Choose the stream and submit the Internet-Draft, after the external review ^submit-draft needs:decide who:curt after:D8 start:2027-07-01
+  The checked-in draft declares Informational status and the Independent Submission stream. Posting the draft and requesting consideration wait for the independent review (D8).
+  - [ ] Post the reviewed Informational Internet-Draft and request Independent Submission consideration ^submit-draft needs:ops who:curt after:D8 start:2027-07-01 #external
     Owner 2026-12-31 (asked in session): put off to 2027-07-01, since it waits on other work or a public launch. Agents may do the work it waits for before then.
+    Owner 2026-12-31 (asked in session): “Aim for an Informational RFC through the Independent Submission stream after the independent review.”
 
 ## Requests from other apps: Fragment Kit
 
@@ -152,8 +158,9 @@ with its own question.
 - [ ] Abuse analysis of confirming someone to a service ^identity-abuse needs:docs who:claude
   docs/abuse-analysis-identity.md, before any code. A controlling relative who refuses to confirm, or is told what the person does; a scammer who talks the confirmer through it; asking so often that people stop looking. Proposed rules: the person chooses and removes their confirmers; a confirmer sees the service and the kind of request, nothing more; no one is ever the only way to get in.
 - [ ] Decide the rules for confirming someone to a service ^identity-decide needs:decide who:curt after:identity-abuse start:2027-07-01
-  Also decide whether "it is them, but something is wrong" is offered. That is the open duress result deferred in D6 (docs/abuse-analysis-duress.md §4): honest on every screen, it stops the request and says to call them. The covert variant stays rejected.
+  The first version uses the three answers in ^identity-screen. Decide who may confirm, what information they receive, and what fallback the person has after ^identity-abuse.
   Owner 2026-12-31 (asked in session): put off to 2027-07-01, since it waits on other work or a public launch. Agents may do the work it waits for before then.
+  Owner 2026-12-31 (asked in session): “Use the three planned answers for the first version, with the abuse review before implementation.”
 - [ ] A signed receipt: I checked, it is them ^identity-receipt needs:js,python,docs,tests after:identity-decide
   spec/identity-v1.md, Python reference and vectors in one commit. Says who confirmed whom, how (in person, or a call back with request-bound words), when, the trust level of the pair, and the digest of the one request. Valid for minutes. Only an in-person or vouched pair may issue one. The service checks it without learning the pair secret; it needs a signing key it can recognize, bound to the confirmer's DBA account.
 - [ ] The screen that walks the confirmer through the check ^identity-screen needs:js,css,docs,tests after:identity-receipt
