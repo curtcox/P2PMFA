@@ -155,7 +155,7 @@ and get a signed answer it can check. Today's signed checks stay between the two
 `spec/presence-v1.md` says a yes is not a DBA gate answer. That stays true: this is a separate format
 with its own question.
 
-- [ ] Abuse analysis of confirming someone to a service ^identity-abuse needs:docs who:claude
+- [/] Abuse analysis of confirming someone to a service ^identity-abuse needs:docs who:claude
   docs/abuse-analysis-identity.md, before any code. A controlling relative who refuses to confirm, or is told what the person does; a scammer who talks the confirmer through it; asking so often that people stop looking. Proposed rules: the person chooses and removes their confirmers; a confirmer sees the service and the kind of request, nothing more; no one is ever the only way to get in.
 - [ ] Decide the rules for confirming someone to a service ^identity-decide needs:decide who:curt after:identity-abuse start:2027-07-01
   The first version uses the three answers in ^identity-screen. Decide who may confirm, what information they receive, and what fallback the person has after ^identity-abuse.
