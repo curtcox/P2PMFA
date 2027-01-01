@@ -37,6 +37,7 @@ passes. It stays off until all of these are set:
    Workers by name and **Workers Routes: Edit** on the three p2pmfa zones. Editor cannot create a
    Worker, so deploy new ones by hand first. The template "Edit Cloudflare Workers" also works, but
    it can change every Worker in the account.
+   The token in use expires on 2028-01-01: replace it before then, or deployments stop.
 3. Repository secret `CLOUDFLARE_ACCOUNT_ID`.
 4. Repository variable `P2PMFA_DEPLOY_ENABLED` set to `true`.
 
