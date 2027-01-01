@@ -155,14 +155,16 @@ and get a signed answer it can check. Today's signed checks stay between the two
 `spec/presence-v1.md` says a yes is not a DBA gate answer. That stays true: this is a separate format
 with its own question.
 
-- [/] Abuse analysis of confirming someone to a service ^identity-abuse needs:docs who:claude
+- [x] Abuse analysis of confirming someone to a service ^identity-abuse needs:docs who:claude done:2027-01-01
   docs/abuse-analysis-identity.md, before any code. A controlling relative who refuses to confirm, or is told what the person does; a scammer who talks the confirmer through it; asking so often that people stop looking. Proposed rules: the person chooses and removes their confirmers; a confirmer sees the service and the kind of request, nothing more; no one is ever the only way to get in.
+  docs/abuse-analysis-identity.md: nine harms, eleven proposed rules, four decisions for ^identity-decide, and what the tests must show. Two gaps are in DBA: its question tells a confirmer the exact action and device (filed there as ^private-identity-question), and the owner hears of a refusal but not of a yes (^identity-yes-notice). The receipt should be the format DBA already defines, not a second one.
 - [ ] Decide the rules for confirming someone to a service ^identity-decide needs:decide who:curt after:identity-abuse start:2027-07-01
   The first version uses the three answers in ^identity-screen. Decide who may confirm, what information they receive, and what fallback the person has after ^identity-abuse.
   Owner 2026-12-31 (asked in session): put off to 2027-07-01, since it waits on other work or a public launch. Agents may do the work it waits for before then.
   Owner 2026-12-31 (asked in session): “Use the three planned answers for the first version, with the abuse review before implementation.”
 - [ ] A signed receipt: I checked, it is them ^identity-receipt needs:js,python,docs,tests after:identity-decide
   spec/identity-v1.md, Python reference and vectors in one commit. Says who confirmed whom, how (in person, or a call back with request-bound words), when, the trust level of the pair, and the digest of the one request. Valid for minutes. Only an in-person or vouched pair may issue one. The service checks it without learning the pair secret; it needs a signing key it can recognize, bound to the confirmer's DBA account.
+  docs/abuse-analysis-identity.md §4: use DBA spec/identity-checks.md as the receipt (it refuses extra fields, so the trust level stays a rule on the device).
 - [ ] The screen that walks the confirmer through the check ^identity-screen needs:js,css,docs,tests after:identity-receipt
   Opens from an alert or a link. Says who asks and for what kind of thing, then guides the check: be together, or call back on a known number and compare words. Answers: "I checked, it is them", "It is not them", "I could not check". Never one bare Approve button, and no yes until the check is done. Disclosure file included.
 - [ ] More than one confirmer for one request ^identity-several needs:js,docs,tests after:identity-receipt

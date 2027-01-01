@@ -42,7 +42,7 @@ controlled by an attacker.
 | **Live relayer** | Holds the real person on a second line and gets them to produce a code, then passes it on. | [relay](scenarios/relay.md) |
 | **Recovery attacker** | Claims "I lost my phone" to get re-paired or to get protections removed. | [lost-phone recovery](scenarios/lost-phone-recovery.md) |
 | **Coach** | Stays on the line for hours, tells the victim what to say to the bank, family or our tool, and asks them to keep it secret. | [coached victim](scenarios/coached-victim.md) |
-| **Insider** | A relative, carer or circle member who is the attacker, or who wants to control the person. | Covered by per-pair secrets and principles 4–5, not by a scenario yet. |
+| **Insider** | A relative, carer or circle member who is the attacker, or who wants to control the person. | Covered by per-pair secrets and principles 4–5, not by a scenario yet. Confirming someone to a service has its own [abuse analysis](abuse-analysis-identity.md). |
 | **Physical thief** | Has a stolen or borrowed unlocked phone. | Covered by device unlock and re-pairing. |
 | **Tool impersonator** | Publishes a fake copy of our app or site, or sends links "from P2PMFA" asking for a code. | Covered by domains and published builds. |
 
