@@ -31,13 +31,17 @@ on first deploy if the zone is in the account.
 The `deploy` job in `.github/workflows/ci.yml` runs on pushes to `main` after every check
 passes. It stays off until all of these are set:
 
-1. A Cloudflare API token with **Workers Scripts: Edit**, **Workers Routes: Edit** and
-   **Zone: Read** for the three p2pmfa zones (template "Edit Cloudflare Workers" works).
-2. Repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-3. Repository variable `P2PMFA_DEPLOY_ENABLED` set to `true`.
+1. An environment `production` at GitHub, limited to the branch `main`, so that no other branch's
+   workflow can read the token.
+2. In it, the secret `CLOUDFLARE_API_TOKEN`: a Cloudflare account token with **Editor** on the three
+   Workers by name and **Workers Routes: Edit** on the three p2pmfa zones. Editor cannot create a
+   Worker, so deploy new ones by hand first. The template "Edit Cloudflare Workers" also works, but
+   it can change every Worker in the account.
+3. Repository secret `CLOUDFLARE_ACCOUNT_ID`.
+4. Repository variable `P2PMFA_DEPLOY_ENABLED` set to `true`.
 
 ```bash
-gh secret set CLOUDFLARE_API_TOKEN
+gh secret set CLOUDFLARE_API_TOKEN --env production
 gh secret set CLOUDFLARE_ACCOUNT_ID
 gh variable set P2PMFA_DEPLOY_ENABLED --body true
 ```
